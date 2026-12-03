@@ -11,12 +11,12 @@ data), [`CONTRIBUTING.md`](CONTRIBUTING.md) (contributions).
 
 | Item | Value |
 |---|---|
-| Version | TBD at release |
-| Source commit | TBD at release |
-| Release archive | `SteamU-v<version>.zip` (TBD at release) |
-| SHA-256 of the archive | TBD at release |
-| Signature file | `SteamU-v<version>.zip.sig.json`, attached to the same GitHub release |
-| Date of this page (UTC) | TBD at release |
+| Version | 0.3.0 |
+| Source commit | `c5d84f8` (tag `v0.3.0` of this repository) |
+| Release archive | `SteamU-v0.3.0.zip` |
+| SHA-256 of the archive | `def017390798dc36dff2723d039948426db7b285c6032a939acb4322194378ee` |
+| Signature file | `SteamU-v0.3.0.zip.sig.json`, attached to the same GitHub release |
+| Date of this page (UTC) | 2026-12-03 |
 
 ## Verify a release archive yourself
 
