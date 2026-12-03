@@ -37,6 +37,8 @@
     #pcv-dossiers .voile { position: absolute; inset: 0; background: var(--pcv-voile-fenetre); opacity: 0; transition: opacity .2s; }   
     #pcv-dossiers.boite-ouverte .voile { opacity: 1; }
     
+    #pcv-dossiers.sans-barre .voile { top: -98u; background: var(--pcv-fenetre-ombre); }
+    
     
     #pcv-dossiers .leg-bas { position: fixed; right: 34u; bottom: 24u; z-index: 2; }
     html.pcv-question .pcv-legende { visibility: hidden; } html.pcv-question #pcv-dossiers .pcv-legende { visibility: visible; }
@@ -155,9 +157,14 @@
     racine.style.setProperty("--pcv-appli-couleur", a ? a.style.getPropertyValue("--pcv-appli-couleur") : "");
     window.__pcvFenetreAppli?.(racine);
   };
+  const barreVue = () => {
+    const b = document.getElementById("pcv-barre");
+    return !!b && getComputedStyle(b).visibility === "visible" && b.getClientRects().length > 0;
+  };
   const montrer = (o) => {
     ouvert = o;
     couleurAppli();
+    racine.classList.toggle("sans-barre", !barreVue());
     racine.hidden = false;
     document.body.classList.add("pcv-dossiers-ouvert");
     document.body.classList.toggle("pcv-dispositions-ouvert", o.genre === "dispo" || o.dessous?.genre === "dispo");
@@ -270,7 +277,7 @@
     $(".sup .t span").textContent = o.titre;
     $(".sup p").textContent = o.texte;
     const k = o.danger === false ? o.autre ? 2 : 1 : 0;
-    montrer({ genre: "sup", k, plein: k, ok: o.ok, autre: o.autre, dessous: o.dessous, ailleurs: o.ailleurs, non: o.non, oui: o.oui });
+    montrer({ genre: "sup", k, plein: k, ok: o.ok, autre: o.autre, dessous: o.dessous, ailleurs: o.ailleurs, non: o.non, oui: o.oui, marque: o.marque });
     racine.classList.add("boite-ouverte");
     $(".carte.sup").classList.add("on");
     window.__pcvApparition($(".carte.sup"));
@@ -663,7 +670,7 @@
     delete window.__pcvManette?.dossiers;
   });
   ordre();
-  window.__pcvDossiers = { menu, choix, demander, liste, creer, renommer, supprimer, dispositions, modal: () => !!ouvert, fermer: (bruit) => fermer(bruit), etat: () => ouvert && { genre: ouvert.genre, k: ouvert.k } };
+  window.__pcvDossiers = { menu, choix, demander, liste, creer, renommer, supprimer, dispositions, modal: () => !!ouvert, fermer: (bruit) => fermer(bruit), etat: () => ouvert && { genre: ouvert.genre, k: ouvert.k, marque: ouvert.marque } };
   fins.push(() => {
     if (window.__pcvDossiers?.menu === menu) delete window.__pcvDossiers;
   });

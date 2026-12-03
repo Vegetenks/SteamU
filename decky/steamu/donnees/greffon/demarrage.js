@@ -46,15 +46,21 @@
   const COUPE_MS = 400, LOGO_S = 6.4, FIN_S = 7;
   const pret = {};
   let piste = null;
+  const musiqueAttendue = () => !termine && !document.getElementById("pcv-connexion");
   const prevoirMusique = () => {
     if (piste || !window.__pcvGreffon?.musique) return;
-    piste = fetch(window.__pcvGreffon.musique).then((r) => r.ok ? r.blob() : null).then((b) => b && Object.assign(new Audio(URL.createObjectURL(b)), { preload: "auto" })).catch(() => null);
+    const charger = () => {
+      if (!musiqueAttendue()) return Promise.resolve(null);
+      return fetch(window.__pcvGreffon.musique, { cache: "no-store" }).then((r) => r.ok ? r.blob() : null).then((b) => b && musiqueAttendue() && Object.assign(new Audio(URL.createObjectURL(b)), { preload: "auto" })).catch(() => null).then((a) => a || !musiqueAttendue() ? a : new Promise((ok) => setTimeout(() => ok(charger()), 500)));
+    };
+    piste = charger();
   };
   let vu = null;
   const musique = (t0, p0, f) => {
     if (!piste) return false;
     piste.then((a) => {
-      if (!a) {
+      if (!a || !musiqueAttendue()) {
+        if (a) URL.revokeObjectURL(a.src);
         if (f) f.muted = false;
         return;
       }
@@ -137,7 +143,7 @@
   const arrivee = () => {
     if (window.__pcvBienvenue?.ouvert?.()) return true;
     if (window.__pcvPlace3D?.etat?.()?.ouvert) return true;
-    return accueilAffiche && !window.__pcvConnexionArreter && !window.__pcvBienvenue?.attendu?.();
+    return accueilAffiche && !window.__pcvConnexionArreter && !window.__pcvBienvenue?.attendu?.() && window.__pcvJeux?.precharge?.() !== false;
   };
   const finir = () => {
     for (const t of TOUCHES) window.removeEventListener(t, bloquer, true);

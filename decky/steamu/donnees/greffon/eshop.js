@@ -18,18 +18,22 @@
       }
     }
     for (const p of installes) {
-      const d = [...par.values()].find((g) => g.installe && memeNom(p.nom, [g.nom]));
+      const nomInstalle = cle(p.nom), d = [...par.values()].find((g) => g.installe && g.nom && cle(g.nom) === nomInstalle);
       if (d) {
         d.dossiers.push(p.dossier);
         d.copies.push(p);
         if (versionPlusRecente(d.installee, p.version)) d.installee = p.version || "";
         continue;
       }
-      const libres = [...par.values()].filter((g) => !g.installe), c = par.get(p.nom) && !par.get(p.nom).installe ? par.get(p.nom) : libres.find((g) => g.noms?.includes(p.nom)) || libres.find((g) => memeNom(p.nom, [g.nom, ...g.noms || []]));
+      const libres = [...par.values()].filter((g) => !g.installe), c = par.get(p.nom) && !par.get(p.nom).installe ? par.get(p.nom) : libres.find((g) => g.noms?.includes(p.nom)) || libres.find((g) => [g.nom, ...g.noms || []].some((n) => n && cle(n) === nomInstalle));
       if (c) par.delete(c.nom);
       par.set(p.nom, { ...c || { ...p, origine: "manuel", versions: [], tags: [] }, nom: p.nom, nomCatalogue: c?.nom, installee: p.version || "", installe: true, dossiers: [p.dossier], copies: [p] });
     }
-    for (const g of [...par.values()]) if (!g.installe && [...par.values()].some((x) => x.installe && memeNom(g.nom, [x.nom, x.nomCatalogue]))) par.delete(g.nom);
+    const nomsInstalles = /* @__PURE__ */ new Set();
+    for (const x of par.values()) if (x.installe) {
+      for (const n of [x.nom, x.nomCatalogue]) if (n) nomsInstalles.add(cle(n));
+    }
+    for (const g of [...par.values()]) if (!g.installe && nomsInstalles.has(cle(g.nom))) par.delete(g.nom);
     return [...par.values()].filter((p) => !p.exclu || p.installe).sort((a, b) => a.nom.localeCompare(b.nom));
   };
   const POPULARITE = (a, b) => (b.telechargements || 0) - (a.telechargements || 0) || (b.etoiles || 0) - (a.etoiles || 0) || a.nom.localeCompare(b.nom);
@@ -129,8 +133,19 @@
       html += `<p>${e(p.description || "")}</p>${P.mentionAnglais(!!p.description)}`;
     } else if (cle2 === "reglages") html = gros(T("reglages"), "reglages", () => reglages(p));
     else if (cle2 === "presentation") html = `${fondImage("fond-r", p)}<div class="verre-r"><p>${e(p.description || T("sans_description"))}</p>${P.mentionAnglais(!!p.description)}</div>`;
-    else if (cle2 === "infos") html = [[T("auteur"), p.auteur], [T("version"), p.installee || derniere(p)?.version], [T("licence"), p.licence || T("inconnue")], [T("origine"), provenance(p)], [T("droits"), T(p.root ? "root" : "utilisateur")], [T("source"), p.source]].filter(([, v]) => v).map(([k, v]) => `<div class="rg verre"><div class="t"><b>${e(k)}</b><small>${e(v)}</small></div></div>`).join("");
-    else if (cle2 === "versions") html = (p.versions || []).map((v) => `<div class="rg verre"><div class="t"><b>${e(v.version)}</b><small>${e(v.date)}</small></div></div>`).join("") || e(T("aucune_version"));
+    else if (cle2 === "infos") {
+      if (p.origine === "deckyhub" && !p.licence && !p.licenceLue) {
+        p.licenceLue = true;
+        appel("licence", p.source).then((l) => {
+          if (l && typeof l === "string") {
+            p.licence = l;
+            if (!m.racine.hidden && m.vue === "fiche" && m.fiche === p) m.rendreFiche();
+          }
+        }).catch(() => {
+        });
+      }
+      html = [[T("auteur"), p.auteur], [T("version"), p.installee || derniere(p)?.version], [T("licence"), p.licence || T("inconnue")], [T("origine"), provenance(p)], [T("droits"), T(p.root ? "root" : "utilisateur")], [T("source"), p.source]].filter(([, v]) => v).map(([k, v]) => `<div class="rg verre"><div class="t"><b>${e(k)}</b><small>${e(v)}</small></div></div>`).join("");
+    } else if (cle2 === "versions") html = (p.versions || []).map((v) => `<div class="rg verre"><div class="t"><b>${e(v.version)}</b><small>${e(v.date)}</small></div></div>`).join("") || e(T("aucune_version"));
     else html = `<p>${e(T("desinstaller_question", { nom: p.nom }))}</p>${gros(T("desinstaller"), "supprimer", () => demander({ titre: T("desinstaller_titre", { nom: p.nom }), texte: T("desinstaller_texte"), oui: T("desinstaller"), ic: "suppr", svg: "", teinte: void 0, ok: () => desinstaller(p) }), true)}`;
     return html + (erreur ? `<p role="status">${e(erreur)}</p>` : "");
   };

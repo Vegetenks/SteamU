@@ -226,7 +226,7 @@
     im.src = S.urlSure(p.avatar_url_full || p.avatar_url_medium);
     racine.querySelector(".pseudo").textContent = p.m_strPlayerName || "";
     const e = racine.querySelector(".etat");
-    e.textContent = "\u25CF " + S.ligne(p);
+    e.innerHTML = '<span class="pcv-puce">\u25CF</span> ' + echap(S.ligne(p));
     e.style.color = S.COULEUR(p);
     racine.querySelector(".l1").textContent = T("ficheami.communs");
     racine.querySelector(".l2").textContent = T("ficheami.ensemble_recemment");
@@ -272,7 +272,7 @@
     racine.querySelector(".pseudo").textContent = p?.m_strPlayerName || "";
     const [libelle, couleur] = ETATS[p?.m_ePersonaState] || ETATS[1];
     const e = racine.querySelector(".etat");
-    e.textContent = "\u25CF " + libelle;
+    e.innerHTML = '<span class="pcv-puce">\u25CF</span> ' + echap(libelle);
     e.style.color = couleur;
     racine.querySelector(".nb").textContent = window.__pcvBridge?.resumeBibliotheque?.().nombreJeux ?? jeux.length;
     racine.querySelector(".heures").textContent = Math.round(jeux.reduce((s, a) => s + (a.minutes_playtime_forever || 0), 0) / 60).toLocaleString(L()) + " h";

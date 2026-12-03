@@ -6,8 +6,9 @@
 
 SteamU is a [Decky Loader](https://decky.xyz) plugin that gives Steam's Big Picture / gamepad UI a warm,
 Wii U / 3DS-inspired makeover: a grid home screen, a HOME menu, full-screen quick settings, a set of complete
-themes (day and night), a music player, a "plaza" screen, a Mii Maker, a badge-collecting casino mini-game, and
-more. This is `v0.2.2`, not yet a 1.0: expect rough edges, and please open an issue if something looks wrong.
+themes (day and night), a music player, a 3D "plaza", a Mii Maker, a Switch-style Controllers page, a Friends
+page, a badge-collecting casino mini-game, a shop for your games and one for Decky plugins, and more. This is
+`v0.3`, not yet a 1.0: expect rough edges, and please open an issue if something looks wrong.
 Questions, ideas and sharing your setup are welcome in the [Discussions](https://github.com/Vegetenks/SteamU/discussions).
 
 See [`ARCHITECTURE.md`](ARCHITECTURE.md) for how the plugin works internally.
@@ -24,7 +25,9 @@ See [`ARCHITECTURE.md`](ARCHITECTURE.md) for how the plugin works internally.
 <summary>Home grid and HOME menu</summary>
 <br>
 
-The grid home screen, and the HOME menu reachable from any screen.
+The grid home screen, and the HOME menu reachable from any screen: your plugins can have their own shortcuts
+there, in the order you choose, and a running game shows a live preview. Pause Games is built in: your game
+pauses when you open the HOME menu.
 
 <img src="docs/images/home-grid.jpg" alt="Home grid" width="100%">
 <img src="docs/images/home-menu.png" alt="HOME menu" width="100%">
@@ -34,10 +37,65 @@ The grid home screen, and the HOME menu reachable from any screen.
 <summary>Quick settings</summary>
 <br>
 
-Full-screen quick settings: brightness, volume, Wi-Fi, Bluetooth, Do Not Disturb, Night Mode, performance, and
-whatever is currently playing.
+Full-screen quick settings: brightness, volume, Wi-Fi (including networks with a password), Bluetooth, Do Not
+Disturb, Night Mode, performance, power saving, a Power menu (sleep, shut down, restart Steam), and whatever is
+currently playing.
 
 <img src="docs/images/quick-settings.png" alt="Quick settings" width="100%">
+</details>
+
+<details>
+<summary>The plaza and your Mii</summary>
+<br>
+
+A 3D plaza in the style of the Wii U and 3DS plazas, with a little island and a portal. A step-by-step
+assistant helps you import your own Mii (see [What needs YOUR OWN files](#what-needs-your-own-files)).
+
+</details>
+
+<details>
+<summary>Controllers</summary>
+<br>
+
+A Switch-style Controllers page with four player places, and a screen to change their order: each player
+signals from their own controller.
+
+</details>
+
+<details>
+<summary>Friends</summary>
+<br>
+
+A Friends page with square tiles sorted into tabs (online, all, requests, chats, add a friend), and a panel for
+Steamcord if you use it.
+
+</details>
+
+<details>
+<summary>Shop: games and plugins</summary>
+<br>
+
+A shop for your games (Steam's catalogue, and through Unifideck the other stores you already own games on) and a
+plugin shop that brings the Decky Store and DeckyHub together. Each plugin page says whether its archive was
+scanned by an antivirus.
+
+</details>
+
+<details>
+<summary>Notifications and updates</summary>
+<br>
+
+Notifications stack by app, with a history by day. Project announcements can reach you without an update (you
+can turn them off). Settings lets you choose an update channel (stable, release candidate, beta, alpha).
+
+</details>
+
+<details>
+<summary>Badge Arcade</summary>
+<br>
+
+A Badge Arcade-style casino mini-game: win badges to decorate your home screen. It needs your own files.
+
 </details>
 
 <details>
@@ -55,7 +113,7 @@ opt-in lyrics view synced to playback, fetched from LRCLIB.
 <summary>Themes</summary>
 <br>
 
-Complete themes, each with its own day and night look: four of the built-in Wii U family themes shown in both
+Complete themes, each with its own day and night look (it can switch automatically at sunset): four of the built-in Wii U family themes shown in both
 variants ("Glass", the default, looks much the same idea in a cooler white).
 
 <img src="docs/images/themes-panel.png" alt="Themes panel" width="100%">
@@ -73,8 +131,8 @@ variants ("Glass", the default, looks much the same idea in a cooler white).
 <summary>Settings</summary>
 <br>
 
-SteamU's own settings tab, next to Steam's own Settings app: contributors, importing files, and your apps'
-status.
+SteamU's own settings tab, next to Steam's own Settings app: contributors, importing files, update channels,
+and your apps' status.
 
 <img src="docs/images/settings.png" alt="SteamU settings page" width="100%">
 </details>
@@ -82,8 +140,10 @@ status.
 ## What works out of the box
 
 Grid home screen, HOME menu, quick settings, themes (light/grey/black variants), the music player, notifications,
-SteamU's own original interface sounds, and music by temcandoanything (see [Music credits](#music-credits)).
-No extra files needed.
+the Controllers and Friends pages, the game and plugin shops, update channels, SteamU's own original interface
+sounds, and music by temcandoanything (see [Music credits](#music-credits)). No extra files needed.
+Unifideck (an optional Decky plugin, installed separately) shows the games you own on other stores
+(Epic, GOG, Amazon, Xbox PC, Battle.net) next to your Steam games. SteamU itself sells and downloads no game.
 
 ## What needs YOUR OWN files
 
@@ -168,6 +228,14 @@ distinguished from this error alone. Do not post account names, avatars or full 
   before writing anything (see `py_modules/diagnostic.py`).
 - To go back entirely: uninstall the plugin from Decky.
 
+## Security & trust
+
+- [`TRUST.md`](TRUST.md): what was checked, how to verify a release archive and its signature, and
+  what is still open.
+- [`SECURITY.md`](SECURITY.md): supported versions and how to report a vulnerability privately.
+- [`PRIVACY.md`](PRIVACY.md): every network connection SteamU makes, what it sends, and how to turn it off.
+- [`CONTRIBUTING.md`](CONTRIBUTING.md): reporting bugs and contributions.
+
 ## Identifiers are mostly French
 
 The development team is French-speaking, and most function/variable names, and the code comments that existed
@@ -178,24 +246,25 @@ conversation best had in an issue first.
 ## How SteamU was made
 
 SteamU was written with help from AI. Most of the code was generated by Claude (Anthropic's AI model), following
-my direction. I designed the features and the look, then decided what to keep or drop. I tested everything on real
+my direction. I designed the features and the look, wrote the texts, then decided what to keep or drop. I tested everything on real
 hardware (a Lenovo Legion Go 2 running Bazzite) and on a test machine, and reviewed the parts that matter most
 (safety net, import tool, privacy, licenses). Not every line was reviewed by hand, so please treat it as a test
 build and report anything odd. Contributions and code reviews are gladly welcome.
 
 ## Status and scope
 
-This is a hobby project, built and tested on a single device (Lenovo Legion Go 2, 1920×1200) and a handful of
-testers' Steam Decks. Expect some screens to look better on one screen size than another, and some strings to
-still be French-only. No telemetry, no analytics, no network calls beyond the few documented, opt-in integrations
-described in `ARCHITECTURE.md`.
+This is a hobby project, built and tested on a Lenovo Legion Go 2 (1920×1200, Bazzite). It has not been tested
+on a real Steam Deck yet: reports from Steam Deck owners are very welcome. Expect some screens to look better on one
+screen size than another, and some strings to still be French-only. No telemetry, no analytics. Every network
+connection SteamU makes, what it sends and how to turn it off is listed in [`PRIVACY.md`](PRIVACY.md); a few are on
+by default (update check, announcements, artwork for non-Steam games).
 
 What's planned next (performance first) is in [`ROADMAP.md`](ROADMAP.md); what changed in each version is in
 [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Contributors
 
-- [@lieserlV](https://github.com/lieserlV): first tester; found the large-library crash (#1) and contributed the scrolling category row for libraries with many categories (#6, in v0.1.6).
+- [@lieserlV](https://github.com/lieserlV): first tester; found the large-library crash (#1) and contributed the scrolling category row for libraries with many categories (#6, in v0.1.6); brought Unifideck into SteamU (other stores in the shop, library, downloads, storage and achievements; pull requests #17, #27, #28 and #29).
 
 ## License
 

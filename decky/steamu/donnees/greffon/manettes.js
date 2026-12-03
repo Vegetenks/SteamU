@@ -101,23 +101,25 @@
   document.body.appendChild(page);
   window.__pcvFond?.(page);
   const frs = [...page.querySelectorAll(".fr")], aide = page.querySelector(".aide"), legende = page.querySelector(".pcv-legende");
-  let liste = [], place = /* @__PURE__ */ new Map(), signature = "", attente = 0;
+  let liste = [], place = /* @__PURE__ */ new Map(), places = [0, 1, 2, 3], signature = "", attente = 0;
   const indice = (j) => j.c.nControllerIndex;
   const dans = (k) => liste.find((j) => place.get(indice(j)) === k);
   const relire = async () => {
     if (performance.now() < attente) return;
-    const brut = await window.__pcvJoueurs?.(true) || [], virtuelle = brut.some((j) => j.integree && j.c.eControllerType === 100);
-    const l = virtuelle ? brut.filter((j) => !j.integree || j.c.eControllerType === 100) : brut, s = JSON.stringify(l.map((j) => [indice(j), j.c.nXInputIndex, j.picto, j.c.ucBatteryLevel, j.c.strName]));
+    const brut = await window.__pcvJoueurs?.(true) || [], l = window.__pcvSansDoublons?.(brut) ?? brut, s = JSON.stringify([l.map((j) => [indice(j), j.c.nXInputIndex, j.picto, j.c.ucBatteryLevel, j.c.strName]), brut.map((j) => j.c.nXInputIndex)]);
     if (s === signature || performance.now() < attente) return;
     signature = s;
     liste = l;
-    place = new Map(l.map((j) => [indice(j), j.c.nXInputIndex]));
+    const prises = new Set(brut.map((j) => j.c.nXInputIndex));
+    places = l.map((j) => j.c.nXInputIndex).filter((k) => k >= 0).sort((a, b) => a - b);
+    for (let k = 0; places.length < PLACES; k++) if (!prises.has(k)) places.push(k);
+    place = new Map(l.map((j) => [indice(j), places.indexOf(j.c.nXInputIndex)]));
     peindre();
   };
   const echanger = (a, b) => {
     if (a === b) return;
     try {
-      In()?.SwapControllerOrder(a, b);
+      In()?.SwapControllerOrder(places[a], places[b]);
     } catch (e) {
       return;
     }
@@ -129,11 +131,11 @@
     const p = j.integree ? Math.round((window.__pcvBridge?.battery?.()?.percent ?? 1) * 100) : j.c.ucBatteryLevel;
     return `${window.__pcvEtat?.pileA(document, p) ?? I.svg("pile-manette", { niveau: Math.min(3, Math.floor(p / 25)) })}<span>${p} %</span>`;
   };
-  const charge = (j) => j.integree || j.c.bWireless ? pile(j) : `<span class="cx" style="margin:0">${I.svg("prise")}${esc(T("manettes.branchee"))}</span>`;
+  const charge = (j) => j.integree || j.c.bWireless || j.c.bBluetooth ? pile(j) : `<span class="cx" style="margin:0">${I.svg("prise")}${esc(T("manettes.branchee"))}</span>`;
   const liaison = (j) => j.integree ? [j.picto, T("manettes.integree")] : j.c.bBluetooth ? ["bluetooth", T("compte.bluetooth")] : j.c.bWireless ? ["wifi", T("manettes.sans_fil")] : ["prise", "USB"];
   const carte = (j) => {
     const [ic, mot] = liaison(j);
-    return `<div class="socle">${I.svg(j.picto)}<i class="ondes"></i></div><div class="nom">${esc(j.integree && window.__pcvNomConsole?.(j.picto) || j.c.strName)}</div><div class="info">${charge(j)}<span class="cx">${I.svg(ic)}${esc(mot)}</span></div>`;
+    return `<div class="socle">${I.svg(j.picto)}<i class="ondes"></i></div><div class="nom">${esc(j.integree && window.__pcvNomConsole?.(j.picto) || (window.__pcvNomManette?.(j.c.strName) ?? j.c.strName))}</div><div class="info">${charge(j)}<span class="cx">${I.svg(ic)}${esc(mot)}</span></div>`;
   };
   let sel = 0, mode = null, porte = null, ordre = null, vibre = null;
   const visible = (j) => mode !== "ordre" || ordre.pris.includes(indice(j));

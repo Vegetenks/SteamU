@@ -318,11 +318,17 @@
   const RACCOURCI = 1073741824;
   const raccourci = (a) => a.app_type === RACCOURCI || !!a.BIsShortcut?.();
   const lanceurDe = (a) => O.appDetailsStore?.GetAppDetails?.(a.appid)?.strShortcutExe || "";
-  let appsMemo = null, appsT = -1e9;
+  let appsMemo = null, appsCle = null, appsT = -1e9;
   const apps = () => {
-    const t = performance.now();
-    if (appsMemo && t - appsT < 500) return appsMemo;
-    const m = new Map((O.appStore.allApps || []).filter((a) => a.app_type === 1 || raccourci(a) && !window.__pcvBridge?.unifideck?.outil?.(a.appid)).map((a) => [a.appid, a]));
+    const t = performance.now(), l = O.appStore.allApps || [], retires2 = O.__pcvRaccourcisRetires, cle = [l, l.length, window.__pcvBiblioFreq?.total, retires2?.size];
+    if (appsMemo && (t - appsT < 500 || cle.every((x, k) => x === appsCle[k]))) return appsMemo;
+    appsCle = cle;
+    appsT = t;
+    const m = new Map(l.filter((a) => a.app_type === 1 || raccourci(a) && !window.__pcvBridge?.unifideck?.outil?.(a.appid)).map((a) => [a.appid, a]));
+    if (retires2?.size) for (const id of [...retires2]) {
+      if (m.has(id)) m.delete(id);
+      else retires2.delete(id);
+    }
     if (BANC) {
       const vrais = [...m.values()].filter((a) => a.app_type === 1);
       for (let i = 0; i < BANC && vrais.length; i++) {
@@ -331,7 +337,6 @@
         m.set(id, Object.assign({}, src, { appid: id, display_name: `${src.display_name} ${i + 1}`, local_per_client_data: { installed: true }, rt_last_time_played: 0 }));
       }
     }
-    appsT = t;
     return appsMemo = m;
   };
   const installe = (a) => raccourci(a) ? window.__pcvBridge?.unifideck?.etat(a) ?? true : !!a.local_per_client_data?.installed;
@@ -467,12 +472,7 @@
     if (!principal.length) construireCases();
     if (vue) fermerDossier(false);
     if (oui) {
-      const sous = /* @__PURE__ */ new Set();
-      ZOOMS.forEach((z) => reserver(principal, z.r).ancreDe.forEach((_, i2) => sous.add(i2)));
-      let i = principal.findIndex((c, k) => libre(c) && !c.cache && !sous.has(k));
-      if (i < 0) i = principal.length;
-      principal[i] = { appli: cle };
-      sel = i;
+      sel = caser(principal, { appli: cle });
     } else for (const l of [principal, ...principal.filter((c) => c.dossier).map((c) => c.l)])
       l.forEach((c, i) => {
         if (c.appli === cle) l[i] = { vide: 1 };
@@ -555,7 +555,7 @@
     el.parentElement?.classList.toggle("pcv-verrou", verrou);
     el.innerHTML = icone(x, true) + (verrou ? CADENAS : "");
   };
-  const libre = (c) => !!c?.vide && c.bd == null;
+  const libre = (c) => !!c?.vide && c.bd == null && !c.cache;
   const reserver = (l, r = ZOOMS[zi].r) => {
     const grands = /* @__PURE__ */ new Set(), ancreDe = /* @__PURE__ */ new Map();
     l.forEach((c, i) => {
@@ -569,6 +569,11 @@
       }
     });
     return { grands, ancreDe };
+  };
+  const couvertesTousZooms = (l) => {
+    const sous = /* @__PURE__ */ new Set();
+    ZOOMS.forEach((z) => reserver(l, z.r).ancreDe.forEach((_, i) => sous.add(i)));
+    return sous;
   };
   const libres = (l, ancreDe = reserver(l).ancreDe) => l.filter((c, i) => libre(c) && !ancreDe.has(i)).length;
   let reserve = { grands: /* @__PURE__ */ new Set(), ancreDe: /* @__PURE__ */ new Map() };
@@ -588,21 +593,25 @@
     id: typeof c.id === "string" && c.id ? c.id : nouvelId(),
     nom: (typeof c.nom === "string" && c.nom.trim() ? c.nom.trim() : T("console.dossier_nom")).slice(0, DOSSIERS.nom),
     ...c.ec && c.ec.bd != null ? { ec: copie({ bd: c.ec.bd, bt: Array.isArray(c.ec.bt) ? c.ec.bt : void 0 }) } : {},
-    l: (Array.isArray(c.l) ? c.l : []).filter((x) => x && (x.vide || x.app || x.appli)).map((x) => x.app || x.appli || x.cache && x.bd == null ? garder(x) : x)
+    l: (Array.isArray(c.l) ? c.l : []).map((x) => !x || !(x.vide || x.app || x.appli) ? { vide: 1 } : x.app || x.appli || x.cache && x.bd == null ? garder(x) : x)
   });
   const caser = (l, x, depuis = 0) => {
-    const r = ZOOMS[zi].r, { ancreDe } = reserver(l, r);
+    const r = ZOOMS[zi].r, sous = couvertesTousZooms(l);
     const [w, hh] = x.bt && x.bt[1] <= r ? x.bt : [1, 1];
     const tient = (k2) => {
       if (k2 % r + hh > r) return false;
       for (let dc = 0; dc < w; dc++) for (let dr = 0; dr < hh; dr++) {
         const j = k2 + dc * r + dr;
-        if (j < l.length && (!libre(l[j]) || ancreDe.has(j))) return false;
+        if (j < l.length && (!libre(l[j]) || sous.has(j))) return false;
       }
       return true;
     };
     let k = Math.max(0, depuis);
-    while (!tient(k)) k++;
+    while (k < l.length && !tient(k)) k++;
+    if (k >= l.length) {
+      k = 0;
+      while (!tient(k)) k++;
+    }
     while (l.length < k + (w - 1) * r + hh) l.push({ vide: 1 });
     l[k] = x;
     return k;
@@ -636,7 +645,6 @@
       localStorage.getItem("pcv-accueil-retires"),
       reglageJeux(),
       familleTheme(),
-      zi,
       versionUnifideck(),
       window.__pcvDecky?.liste(true).map((p) => p.name).sort().join(","),
       l.map((a) => [a.appid, +distant(a), a.rt_last_time_played || a.rt_last_time_played_or_installed || 0].join(":")).sort().join(",")
@@ -681,6 +689,10 @@
   const deckyChange = () => {
     jeuxChanges = true;
   };
+  O.__pcvJeuxChanges = () => {
+    jeuxChanges = true;
+    appsMemo = null;
+  };
   const deckyBus = O.DeckyPluginLoader?.deckyState?.eventBus;
   deckyBus?.addEventListener("update", deckyChange);
   const applisDevant = (l) => {
@@ -705,11 +717,8 @@
       if (!grilles.some((l) => l.some((c) => c?.appli === "telechargements"))) {
         const l = grilles.find((l2) => l2.some((c) => c?.appli === "parametres")) || range;
         let i = l.findIndex((c) => c?.appli === "parametres");
-        if (i < 0) {
-          i = l.length;
-          l.push({ appli: "parametres" });
-        }
-        l.splice(i + 1, 0, { appli: "telechargements" });
+        if (i < 0) i = caser(l, { appli: "parametres" });
+        caser(l, { appli: "telechargements" }, i + 1);
       }
       ecrire("pcv-grille", range);
     }
@@ -746,7 +755,7 @@
       if (id ? tous.has(id) : APPLIS[c.appli] || c.appli?.startsWith(CLE_GREFFON) && !window.__pcvDecky?.pret()) return vus.has(k) ? { vide: 1 } : (vus.add(k), id ? { app: id, ...signe(c, tous.get(id)) } : { appli: c.appli });
       return id ? { vide: 1, cache: id, ...signe(c, connus.get(id)) } : { vide: 1 };
     };
-    let l = (range || []).filter((c) => c && (c.vide || c.biblio || c.app || c.appli || c.dossier)).map((c) => c.biblio ? { appli: "bibliotheque" } : c.cache && c.bd != null ? (({ cache, ...x }) => x)(c) : c).map((c) => c.dossier ? dossierSur(c, garder) : c.app || c.appli || c.cache && c.bd == null ? garder(c) : c);
+    let l = (range || []).map((c) => !c || !(c.vide || c.biblio || c.app || c.appli || c.dossier) ? { vide: 1 } : c.biblio ? { appli: "bibliotheque" } : c.cache && c.bd != null ? (({ cache, ...x }) => x)(c) : c).map((c) => c.dossier ? dossierSur(c, garder) : c.app || c.appli || c.cache && c.bd == null ? garder(c) : c);
     const deja = new Set(l.flatMap((c) => c.dossier ? c.l : [c]).filter((c) => c.app).map((c) => c.app));
     const orphelins = l.flatMap((c) => c.dossier ? c.l : [c]).filter((c) => c.cache && c.n != null && c.bd == null && !connus.has(c.cache));
     for (const a of orphelins.length ? tous.values() : []) {
@@ -762,36 +771,16 @@
     const nouveaux = recents2.filter((a) => !deja.has(a.appid)).map((a) => ({ app: a.appid }));
     if (!range) l = nouveaux;
     else {
-      const tient = (c) => c.bd != null;
       let debutJeux = 0;
       while (debutJeux < l.length && l[debutJeux].appli) debutJeux++;
-      l = [...l.slice(0, debutJeux), ...nouveaux, ...l.slice(debutJeux)];
-      const sortis = [];
-      nouveaux.forEach(() => {
-        const s = l.findIndex(tient);
-        if (s < 0) return;
-        const f = l.findIndex((c, i) => i < s && libre(c));
-        if (f >= 0) return l.splice(f, 1);
-        sortis.unshift(...l.splice(s - 1, 1));
+      nouveaux.forEach((c) => {
+        debutJeux = caser(l, c, debutJeux) + 1;
       });
-      if (sortis.length) {
-        const d = l.findLastIndex(tient), sous = /* @__PURE__ */ new Set();
-        ZOOMS.forEach((z) => reserver(l, z.r).ancreDe.forEach((_, k) => sous.add(k)));
-        sortis.forEach((t) => {
-          const g = l.findIndex((c, i) => i > d && libre(c) && !sous.has(i));
-          if (g >= 0) l[g] = t;
-          else l.push(t);
-        });
-      }
     }
     const placees = new Set(l.flatMap((c) => c.dossier ? c.l : [c]).filter((c) => c.appli).map((c) => c.appli));
     let apres = l.findLastIndex((c) => c.app || c.cache) + 1;
-    for (const k of Object.keys(APPLIS)) if (!k.startsWith(CLE_GREFFON) && !placees.has(k) && !(range && k === "telechargements")) {
-      const { ancreDe: sous } = reserver(l);
-      while (apres < l.length && !(libre(l[apres]) && !sous.has(apres) && !l[apres].cache)) apres++;
-      while (l.length <= apres) l.push({ vide: 1 });
-      l[apres++] = { appli: k };
-    }
+    for (const k of Object.keys(APPLIS)) if (!k.startsWith(CLE_GREFFON) && !placees.has(k) && !(range && k === "telechargements"))
+      apres = caser(l, { appli: k }, apres) + 1;
     if (!range) applisDevant(l);
     l.forEach((c) => {
       if (c.dossier) [c.l, c.masques] = compacter(c.l);
@@ -803,6 +792,7 @@
     sigGrille = signatureGrille();
     grilleARefaire = false;
     jeuxChanges = false;
+    window.__pcvJeux?.precharger?.(principal.flatMap((c) => c.dossier ? c.l : [c]).map(appDe).filter(Boolean).map((a) => [a, ZOOMS[zi].c * TUILE.agrandie]));
     const vide = mode2 === "installes" && !principal.some((c) => c.app || c.dossier && c.l.some((x) => x.app));
     $(".rien").classList.toggle("on", vide);
     if (vide) {
@@ -827,8 +817,9 @@
   };
   let deco = false;
   const sansFin = (l) => {
+    const sous = couvertesTousZooms(l);
     let n = l.length;
-    while (n && libre(l[n - 1])) n--;
+    while (n && libre(l[n - 1]) && !sous.has(n - 1)) n--;
     return l.slice(0, n);
   };
   let masques = [];
@@ -884,7 +875,7 @@
   const sauver = (epingle = false) => {
     if (!bibliothequePrete() || !apps().size && !epingle) return;
     fusionner();
-    const { ancreDe } = reserver(cases), min = minVue();
+    const ancreDe = couvertesTousZooms(cases), min = minVue();
     let n = libres(cases, ancreDe);
     while (porte < 0 && !deco && cases.length > min && n > 8 && libre(cases[cases.length - 1]) && !ancreDe.has(cases.length - 1)) {
       cases.pop();
@@ -902,22 +893,17 @@
     else principal = l;
     cases = l;
   };
-  const peutRetirerCase = (i) => porte < 0 && !deco && libre(cases[i]) && !reserve.ancreDe.has(i) && cases.slice(i + 1).some((c) => !libre(c));
+  const peutRetirerCase = (i) => porte < 0 && !deco && libre(cases[i]) && !couvertesTousZooms(cases).has(i) && cases.slice(i + 1).some((c) => c.bd == null && (c.app || c.appli || c.dossier));
   const retirerCase = (i) => {
     if (!peutRetirerCase(i)) return false;
-    const ancienne = reserver(cases);
-    const l = cases.map((c, k) => k < i || ancienne.ancreDe.has(k) && ancienne.ancreDe.get(k) < i ? c : { vide: 1 });
-    let suivant = i, fin = cases.length;
-    while (fin > i && libre(cases[fin - 1]) && !ancienne.ancreDe.has(fin - 1)) fin--;
-    for (let k = i + 1; k < fin; k++) {
-      if (ancienne.ancreDe.has(k)) continue;
-      const c = cases[k];
-      if (libre(c)) {
-        const r = reserver(l);
-        while (r.ancreDe.has(suivant)) suivant++;
-        suivant++;
-      } else suivant = caser(l, c, suivant) + 1;
+    const sous = couvertesTousZooms(cases), l = cases.slice();
+    let precedent = i;
+    for (let k = i + 1; k < l.length; k++) {
+      if (l[k].bd != null || l[k].cache || sous.has(k)) continue;
+      l[precedent] = l[k];
+      precedent = k;
     }
+    l[precedent] = { vide: 1 };
     remettre(l);
     sel = i;
     sauver();
@@ -1068,6 +1054,16 @@
   const logoVide = (v) => v.l != null && v.l < 0.03 && String(v.b) === "0,1,0,1";
   const AUTO = lire("pcv-tuile-auto", {}), enVerif = /* @__PURE__ */ new Map();
   for (const v of Object.values(AUTO)) if (v?.a && logoVide(v)) v.a = false;
+  let autoMinuteur = null;
+  const ecrireAuto = (immediat = false) => {
+    if (!immediat) {
+      if (autoMinuteur === null) autoMinuteur = setTimeout(() => ecrireAuto(true), TUILE.autoDelai);
+      return;
+    }
+    clearTimeout(autoMinuteur);
+    autoMinuteur = null;
+    ecrire("pcv-tuile-auto", AUTO);
+  };
   const charge = async (l, S = TUILE.pas, charger) => {
     for (const url of l.filter(Boolean)) {
       const u = await copieDe(absolu(url), S, charger);
@@ -1147,7 +1143,7 @@
       if (tuilesFinies || revision !== revisionsArt[id]) return;
       const lu = logo ? lireLogo(logo) : { l: null };
       AUTO[id] = { v: !!vert, a: !!(logo && fond) && !logoVide(lu), r: logo ? +(logo.naturalWidth / logo.naturalHeight).toFixed(2) : 0, ...lu, lu: logo?.__pcvOrigine, fu: fond?.__pcvOrigine, d: 1 };
-      ecrire("pcv-tuile-auto", AUTO);
+      ecrireAuto();
       tuilesDe(id).forEach((el2) => peindreJeu(el2, el2.__pcvJeu || a));
     }).catch(() => {
     }).finally(() => {
@@ -1178,6 +1174,8 @@
     // WebP pour les photos ; une image PNG reste en PNG (transparence et motifs fins d'un logo intacts)
     delai: 15e3,
     // une source muette ne retient pas indéfiniment une place de la file
+    autoDelai: 2e3,
+    // regrouper les sauvegardes des vérifications de tuiles (millisecondes)
     detailsDelai: 4e3,
     paralleles: 2,
     parallelesBoutique: 6,
@@ -1195,10 +1193,18 @@
     semaine: 7 * 24 * 3600 * 1e3,
     // âge maximal d'une copie de l'eShop avant de la revérifier
     adresseCache: "https://pcv.tuiles/",
-    // clé synthétique de Cache Storage, jamais une requête réseau
-    cache: "pcv-tuiles-v9",
-    anciens: ["pcv-tuiles-v8", "pcv-tuiles-v7", "pcv-tuiles-v6", "pcv-tuiles-legeres-v5", "pcv-tuiles-legeres-v4", "pcv-tuiles-legeres-v3"]
+    // clé synthétique du magasin des copies, jamais une requête réseau
+    lotEcriture: 32,
+    fileEcriture: 256,
+    // copies écrites dans IndexedDB par lots ; au-delà de la file, une copie n'est pas gardée
+    prechargement: 2,
+    prechargePause: 1e3,
+    // tuiles préparées en fond à la fois (une seule en économie) ; attente quand un jeu est devant
+    cache: "pcv-tuiles-v10",
+    anciens: ["pcv-eshop-images-v3", "pcv-tuiles-v9", "pcv-tuiles-v8", "pcv-tuiles-v7", "pcv-tuiles-v6", "pcv-tuiles-legeres-v5", "pcv-tuiles-legeres-v4", "pcv-tuiles-legeres-v3"]
   };
+  globalThis.navigator?.storage?.persist?.().catch(() => {
+  });
   window.__pcvTuilesLegeres?.arreter?.();
   delete window.__pcvTuilesLegeres;
   for (const n of ["__pcvReduits2", "__pcvDecorsReduits", "__pcvCopiesTuiles"]) {
@@ -1210,6 +1216,10 @@
   TUILE.anciens.forEach((n) => {
     caches.delete(n).catch(() => {
     });
+    try {
+      indexedDB.deleteDatabase(n);
+    } catch (e) {
+    }
     const ancien = window["__pcvTuiles-" + n];
     if (!ancien) return;
     for (const m of [ancien.copies, ancien.videos]) m?.forEach((v) => Promise.resolve(v).then((u) => {
@@ -1246,16 +1256,55 @@
   });
   let indexPetites;
   let magasin;
-  const ouvrirMagasin = async () => {
-    if (magasin === void 0) {
-      try {
-        magasin = await caches.open(TUILE.cache);
-      } catch (e) {
-        magasin = null;
-      }
+  const ouvrirMagasin = () => magasin ||= new Promise((ok) => {
+    try {
+      const o = indexedDB.open(TUILE.cache, 1), q = (r) => new Promise((oui, non) => {
+        r.onsuccess = () => oui(r.result);
+        r.onerror = () => non(r.error);
+      });
+      o.onupgradeneeded = () => o.result.createObjectStore("copies");
+      o.onsuccess = () => {
+        const db = o.result, table = (mode2) => db.transaction("copies", mode2).objectStore("copies"), file = [];
+        let enCours = false;
+        db.onversionchange = () => db.close();
+        const vider = () => {
+          const lot = file.splice(0, TUILE.lotEcriture);
+          if (!lot.length) {
+            enCours = false;
+            return;
+          }
+          try {
+            const t = db.transaction("copies", "readwrite"), s = t.objectStore("copies");
+            for (const [k, v] of lot) s.put(v, k);
+            t.oncomplete = t.onerror = t.onabort = vider;
+          } catch (e) {
+            file.length = 0;
+            enCours = false;
+          }
+        };
+        ok({
+          match: async (k) => {
+            const v = await q(table("readonly").get(k.url || k));
+            return v ? new Response(v.b, { headers: v.h }) : void 0;
+          },
+          put: async (k, r) => {
+            const b = await r.blob();
+            if (file.length >= TUILE.fileEcriture) return;
+            file.push([k, { b, h: Object.fromEntries(r.headers) }]);
+            if (!enCours) {
+              enCours = true;
+              Promise.resolve().then(vider);
+            }
+          },
+          keys: async () => (await q(table("readonly").getAllKeys())).map((url) => ({ url })),
+          delete: (k) => q(table("readwrite").delete(k.url || k)).then(() => true, () => false)
+        });
+      };
+      o.onerror = o.onblocked = () => ok(null);
+    } catch (e) {
+      ok(null);
     }
-    return magasin;
-  };
+  });
   const BLOBS = MEMOIRE.blobs;
   let purgeMemoire = 0;
   const toucherBlob = (u) => {
@@ -1483,6 +1532,50 @@
     }
     return [];
   };
+  const preparerTuile = async (el, a, c, images) => {
+    let tours = 0;
+    do {
+      const attentes = el.__pcvAttentes = [];
+      window.__pcvJeux.peindre(el, a, c, false, images);
+      if (enVerif.has(a.appid)) attentes.push(enVerif.get(a.appid));
+      if (!attentes.length) break;
+      await Promise.allSettled(attentes);
+    } while (!tuilesFinies && (el.isConnected || el.__pcvFond && ++tours < 8));
+    delete el.__pcvAttentes;
+  };
+  const PRECHARGE = MEMOIRE.precharge = { file: [], vues: /* @__PURE__ */ new Set(), actives: 0, pause: 0 };
+  const prechargerSuite = () => {
+    const P = PRECHARGE, max = window.__pcvCharge?.palier?.() > 0 ? 1 : TUILE.prechargement;
+    while (!tuilesFinies && P.file.length && P.actives < max) {
+      if (window.__pcvJeuDevant || document.hidden) {
+        P.pause ||= setTimeout(() => {
+          P.pause = 0;
+          prechargerSuite();
+        }, TUILE.prechargePause);
+        return;
+      }
+      const t = P.file.shift();
+      P.actives++;
+      new Promise((ok) => (window.requestIdleCallback || setTimeout)(ok, { timeout: TUILE.reposMax })).then(() => tuilesFinies ? null : preparerTuile(Object.assign(document.createElement("div"), { __pcvFond: true }), t.a, t.c, t.images)).catch(() => {
+      }).finally(() => {
+        P.actives--;
+        t.fin();
+        prechargerSuite();
+      });
+    }
+  };
+  const precharger = (liste) => {
+    const P = PRECHARGE, l = [];
+    for (const [a, c, images] of liste) {
+      const k = a.appid + "|" + c + (images ? "|b" : "");
+      if (P.vues.has(k)) continue;
+      P.vues.add(k);
+      l.push(new Promise((fin) => P.file.push({ a, c, images, fin })));
+    }
+    prechargerSuite();
+    return Promise.all(l);
+  };
+  const prechargeFini = () => !PRECHARGE.file.length && !PRECHARGE.actives;
   const couchesCss = (s) => {
     const r = [];
     let p = 0, c = "";
@@ -1661,7 +1754,7 @@
     });
   };
   const VIDEOS = MEMOIRE.videos;
-  const videoVisible = (el) => !window.__pcvModes?.coupe("anim") && !racine.hidden && !document.hidden && !window.__pcvJeuDevant && window.__pcvCharge?.reglage().videos !== false && el.__pcvProche === true;
+  const videoVisible = (el) => el.isConnected && !window.__pcvModes?.coupe("anim") && !racine.hidden && !document.hidden && !window.__pcvJeuDevant && window.__pcvCharge?.reglage().videos !== false && el.__pcvProche === true;
   const videoDe = (u, T2, position, el) => {
     const k = `${u}|${T2}|${position}`;
     let c = VIDEOS.get(k);
@@ -1755,14 +1848,23 @@
     el.prepend(v);
   };
   const PROCHE_MARGE = 0.5;
-  let prochesId = 0;
+  let prochesId = 0, grilleMesurable = true, zoomFin = 0;
   const majProches = () => {
     prochesId = 0;
     if (tuilesFinies || !racine.isConnected) return;
-    const cache = racine.hidden || document.hidden, z = ZOOMS[zi], pas = (z.c + z.g) * (innerHeight / 800);
+    let cache = racine.hidden || document.hidden;
+    const z = ZOOMS[zi], pas = (z.c + z.g) * (innerHeight / 800);
     const rr = cache ? null : racine.getBoundingClientRect(), rg = cache ? null : grille.getBoundingClientRect(), larg = rr?.width || innerWidth;
+    grilleMesurable = !!(rr?.width && rr?.height && rg?.width && rg?.height);
+    cache ||= !grilleMesurable;
+    if (cache) {
+      clearTimeout(rechauffe);
+      window.cancelIdleCallback?.(rechauffe);
+      rechauffe = 0;
+    }
     const c0 = cache ? 0 : Math.floor((rr.left - rg.left - larg * PROCHE_MARGE) / pas), c1 = cache ? -1 : Math.ceil((rr.left - rg.left + larg * (1 + PROCHE_MARGE)) / pas);
-    const aPeindre = [];
+    const debut2 = performance.now(), zoomEnCours = debut2 < zoomFin, aPeindre = [];
+    let reste = false;
     for (const el of grille.querySelectorAll(".cel.jeu > .im")) {
       const a = el.__pcvJeu;
       if (!a) continue;
@@ -1773,9 +1875,14 @@
     for (const [el, a, pres, avant2] of aPeindre) {
       el.__pcvProche = pres;
       if (pres) {
-        if (!avant2 || !el.dataset.appid || el.__pcvS && tailleTuile(el) !== el.__pcvS) peindreJeu(el, a);
-      } else if (avant2 && el.dataset.appid) peindreJeu(el, a);
+        if (!avant2 || el.__pcvRepeindre || !el.dataset.appid) peindreJeu(el, a);
+        else if (el.__pcvS && !zoomEnCours && tailleTuile(el) !== el.__pcvS) {
+          if (performance.now() - debut2 < 8) peindreJeu(el, a);
+          else reste = true;
+        }
+      } else if (avant2 && el.dataset.appid) animer(el);
     }
+    if (reste) prochesPlus();
     if (!cache) rechauffer();
   };
   const prochesPlus = () => {
@@ -1786,7 +1893,7 @@
     if (rechauffe) return;
     const suite = () => {
       rechauffe = 0;
-      if (tuilesFinies || !racine.isConnected || racine.hidden || document.hidden) return;
+      if (tuilesFinies || !racine.isConnected || racine.hidden || document.hidden || !grilleMesurable) return;
       if (aCopier.length >= TUILE.paralleles) {
         rechauffe = setTimeout(() => {
           rechauffe = 0;
@@ -1802,9 +1909,12 @@
     rechauffe = (window.requestIdleCallback || ((f) => setTimeout(f, TUILE.reposDelai)))(suite, { timeout: TUILE.reposMax });
   };
   let retailleId = 0;
-  const retailler = new ResizeObserver(() => {
+  const retailler = new ResizeObserver((entrees) => {
     clearTimeout(retailleId);
-    retailleId = setTimeout(prochesPlus, TUILE.tailleDelai);
+    if (entrees.some((e) => !e.contentRect.width || !e.contentRect.height)) {
+      grilleMesurable = false;
+      prochesPlus();
+    } else retailleId = setTimeout(prochesPlus, TUILE.tailleDelai);
   });
   retailler.observe(grille);
   window.__pcvTuilesProches?.disconnect?.();
@@ -1830,6 +1940,7 @@
     window.removeEventListener("pcv-decky-icones", repeindreGreffons);
     delete window.__pcvGreffonsAccueil;
     tuilesFinies = true;
+    if (autoMinuteur !== null) ecrireAuto(true);
     clearTimeout(rechauffe);
     window.cancelIdleCallback?.(rechauffe);
     rechauffe = 0;
@@ -1888,11 +1999,16 @@
       el.prepend(b);
       el.style.setProperty("--fond", window.__pcvFondRepli(0));
     }
-    b.textContent = a.display_name || "";
+    if (b.textContent !== (a.display_name || "")) b.textContent = a.display_name || "";
     el.classList.add("nomme");
   };
   const peindreJeu = (el, a) => {
     if (tuilesFinies) return;
+    if (!origine && grille.contains(el) && (!grilleMesurable || racine.hidden || document.hidden)) {
+      el.__pcvRepeindre = true;
+      return;
+    }
+    el.__pcvRepeindre = false;
     const avant2 = el.__pcvDessous && el.__pcvAvant || { image: el.style.backgroundImage, taille: el.style.backgroundSize, position: el.style.backgroundPosition };
     peindreCouches(el, a);
     const illustree = /url\(/.test(el.style.backgroundImage);
@@ -1906,42 +2022,47 @@
     }
   };
   const peindreCouches = (el, a) => {
+    const p = { style: { backgroundImage: el.style.backgroundImage }, dataset: { facon: el.dataset.facon } };
+    composerCouches(el, a, p);
+    for (const k of ["style", "dataset"]) for (const [n, v] of Object.entries(p[k])) if (v !== void 0 && el[k][n] !== String(v)) el[k][n] = v;
+  };
+  const composerCouches = (el, a, p) => {
     const id = a.appid;
-    el.dataset.appid = id;
-    el.dataset.logo = "";
-    el.style.backgroundSize = el.style.backgroundPosition = el.style.backgroundRepeat = "";
+    p.dataset.appid = id;
+    p.dataset.logo = "";
+    p.style.backgroundSize = p.style.backgroundPosition = p.style.backgroundRepeat = "";
     let m = a.__pcvImages ? "auto" : faconVoulue(a);
     const verts = AUTO[id]?.v === false ? [] : perso("GetCustomVerticalCapsuleURLs", a);
-    if (!el.__pcvPetite && raccourci(a) && (origine || el.__pcvProche)) {
+    if (!el.__pcvPetite && !el.__pcvFond && raccourci(a) && (origine || el.__pcvProche)) {
       essayerIcone(a);
       essayerArtAuto(a);
     }
     if (raccourci(a) && sansArt(a) && iconesLocales[id]) {
-      el.dataset.facon = "icone";
-      el.style.backgroundImage = `${urlCss(iconesLocales[id])},${window.__pcvFondRepli(0)}`;
-      el.style.backgroundSize = "auto 64%,cover";
-      el.style.backgroundPosition = "center";
-      el.style.backgroundRepeat = "no-repeat";
+      p.dataset.facon = "icone";
+      p.style.backgroundImage = `${urlCss(iconesLocales[id])},${window.__pcvFondRepli(0)}`;
+      p.style.backgroundSize = "auto 64%,cover";
+      p.style.backgroundPosition = "center";
+      p.style.backgroundRepeat = "no-repeat";
       return;
     }
     if (raccourci(a) || verts.length) {
       if (!el.__pcvPetite) verifier(a, el);
       if (m === "jaquette" && verts.length) {
-        el.dataset.facon = m;
-        el.style.backgroundImage = imageJeu(a, el);
+        p.dataset.facon = m;
+        p.style.backgroundImage = imageJeu(a, el);
         return;
       }
       if (AUTO[id]?.a && m !== "cadrage" && (!verts.length || [AUTO[id].lu, AUTO[id].fu].every((u) => u?.includes("/customimages/")))) m = "logo";
       else if (verts.length) {
-        el.dataset.facon = "cadrage";
-        el.style.backgroundImage = imageJeu(a, el);
-        if (CADRES[id] != null) el.style.backgroundPosition = `center ${CADRES[id]}%`;
+        p.dataset.facon = "cadrage";
+        p.style.backgroundImage = imageJeu(a, el);
+        if (CADRES[id] != null) p.style.backgroundPosition = `center ${CADRES[id]}%`;
         else if (!el.__pcvPetite) cadrer(id, el, verts);
         return;
       } else {
-        el.dataset.facon = "jaquette";
-        el.style.backgroundImage = imageJeu(a, el);
-        el.style.backgroundPosition = "center";
+        p.dataset.facon = "jaquette";
+        p.style.backgroundImage = imageJeu(a, el);
+        p.style.backgroundPosition = "center";
         return;
       }
     } else if (m === "auto") {
@@ -1952,42 +2073,42 @@
     }
     if (m === "logo" && AUTO[id] && !AUTO[id].a) m = "cadrage";
     if (m === "carre" && AUTO[id] && !AUTO[id].a) {
-      el.dataset.facon = m;
-      el.style.backgroundImage = [...couche(el, a, [CDN(id, "hero_capsule.jpg")]), imageJeu(a, el)].filter(Boolean).join(",");
-      el.style.backgroundSize = "cover";
-      el.style.backgroundRepeat = "no-repeat";
-      el.style.backgroundPosition = "center 30%";
+      p.dataset.facon = m;
+      p.style.backgroundImage = [...couche(el, a, [CDN(id, "hero_capsule.jpg")]), imageJeu(a, el)].filter(Boolean).join(",");
+      p.style.backgroundSize = "cover";
+      p.style.backgroundRepeat = "no-repeat";
+      p.style.backgroundPosition = "center 30%";
       return;
     }
-    el.dataset.facon = m;
+    p.dataset.facon = m;
     if (m === "jaquette") {
-      el.style.backgroundImage = imageJeu(a, el);
+      p.style.backgroundImage = imageJeu(a, el);
       return;
     }
     if (m === "cadrage") {
-      el.style.backgroundImage = imageJeu(a, el);
+      p.style.backgroundImage = imageJeu(a, el);
       if (a.__pcvImages) {
-        const im = el.style.backgroundImage;
+        const im = p.style.backgroundImage;
         if (!im) return;
-        el.style.backgroundImage = `${im},linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,.35)),${im}`;
-        el.style.backgroundSize = "contain,100% 100%,auto 600%";
-        el.style.backgroundPosition = "center";
-        el.style.backgroundRepeat = "no-repeat";
+        p.style.backgroundImage = `${im},linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,.35)),${im}`;
+        p.style.backgroundSize = "contain,100% 100%,auto 600%";
+        p.style.backgroundPosition = "center";
+        p.style.backgroundRepeat = "no-repeat";
         return;
       }
-      if (CADRES[id] != null) el.style.backgroundPosition = `center ${CADRES[id]}%`;
+      if (CADRES[id] != null) p.style.backgroundPosition = `center ${CADRES[id]}%`;
       else if (!el.__pcvPetite) cadrer(id, el, [...sourcesTuile(a, "library_600x900.jpg"), ...a.__pcvImages ? [a.__pcvImages.repli] : perso("GetCachedVerticalCapsuleURL", a).map(absolu)]);
       return;
     }
     const v = AUTO[id], logos = couche(el, a, [...v?.lu ? [] : perso("GetCustomLogoImageURLs", a), ...sourcesTuile(a, "logo.png", v?.lu)]);
     const fonds = couche(el, a, [...v?.fu ? [] : perso("GetCustomHeroImageURLs", a), ...sourcesTuile(a, "library_hero.jpg", v?.fu), ...!v?.fu ? [CDN(id, "header.jpg")] : []]);
     const carres = m === "carre" ? couche(el, a, [CDN(id, "hero_capsule.jpg")]) : [], [tl, pl] = placeLogo(id);
-    el.dataset.logo = logos.length ? "1" : "";
+    p.dataset.logo = logos.length ? "1" : "";
     const l = v?.l, halo = !logos.length || l == null ? [] : [`radial-gradient(ellipse 60% 42% at center, ${l < 0.45 ? "rgb(var(--pcv-halo-rgb) / .66)" : "rgba(0,0,0,.5)"}, transparent)`];
-    el.style.backgroundImage = [...carres, ...logos, ...halo, ...fonds].join(",");
-    el.style.backgroundSize = [...carres.map(() => "cover"), ...logos.map(() => tl), ...halo.map(() => "100% 100%"), ...fonds.map(() => "cover")].join(",");
-    el.style.backgroundRepeat = "no-repeat";
-    el.style.backgroundPosition = [...carres.map(() => "center 30%"), ...logos.map(() => pl), ...halo.map(() => "center"), ...fonds.map(() => "center")].join(",");
+    p.style.backgroundImage = [...carres, ...logos, ...halo, ...fonds].join(",");
+    p.style.backgroundSize = [...carres.map(() => "cover"), ...logos.map(() => tl), ...halo.map(() => "100% 100%"), ...fonds.map(() => "cover")].join(",");
+    p.style.backgroundRepeat = "no-repeat";
+    p.style.backgroundPosition = [...carres.map(() => "center 30%"), ...logos.map(() => pl), ...halo.map(() => "center"), ...fonds.map(() => "center")].join(",");
   };
   window.__pcvImageJeu = (a, el) => {
     origine = true;
@@ -2150,10 +2271,10 @@
     const z = ZOOMS[zi], f = forme(z);
     vueFamille = familleTheme();
     for (const [k, v] of Object.entries({ c: z.c, g: z.g, ...f, ...selection(z, f) })) grille.style.setProperty("--" + k, +v.toFixed(3));
-    const cd = cadreDossier(z);
+    const cd = cadreDossier(z), zone = $(".zone");
     for (const [k, x] of [["--dos-g", cd.g], ["--dos-bord", cd.bord]]) {
       const v = x.toFixed(2);
-      if (racine.style.getPropertyValue(k) !== v) racine.style.setProperty(k, v);
+      if (zone.style.getPropertyValue(k) !== v) zone.style.setProperty(k, v);
     }
     grille.style.setProperty("grid-template-rows", `repeat(${z.r}, calc(var(--u) * ${z.c}))`, "important");
     racine.classList.toggle("une-rangee", zi === 0);
@@ -2252,7 +2373,10 @@
     }
     if (grille.style.transform) grille.style.transform = "";
     const t = `#pcv-console .grille { transform: translateX(calc(var(--u) * ${-decal * (z.c + z.g)})); }`;
-    if (decalCss.firstChild.data !== t) decalCss.firstChild.data = t;
+    if (decalCss.firstChild.data !== t) {
+      decalCss.firstChild.data = t;
+      bouger(300);
+    }
     prochesPlus();
   };
   const texte = (el, t) => {
@@ -2369,15 +2493,21 @@
     return k;
   };
   const crans = (o) => {
-    let vise2 = -1, fin = 0, id = 0;
+    let vise2 = -1, fin = 0, id = 0, attendre = false;
+    const aller = (n) => {
+      const t0 = performance.now();
+      o.aller(n);
+      attendre = performance.now() - t0 > 1e3 / 30;
+    };
     return (d) => {
       o.demande?.(d);
+      if (attendre && performance.now() < fin) return;
       const de = vise2 < 0 ? o.cran() : vise2, n = Math.max(0, Math.min(o.max(), de + d));
       if (n === de) return void window.__pcvSon?.("bord");
       window.__pcvSon?.(d > 0 ? "zoom+" : "zoom-");
       const t = performance.now(), calme = vise2 < 0 && t >= fin;
       fin = t + ANIM.duree;
-      if (calme) return void o.aller(n);
+      if (calme) return void aller(n);
       vise2 = n;
       o.barre(n);
       clearTimeout(id);
@@ -2385,7 +2515,7 @@
         const v = vise2;
         vise2 = -1;
         fin = performance.now() + ANIM.duree;
-        if (v !== o.cran()) o.aller(v);
+        if (v !== o.cran()) aller(v);
       }, RAFALE);
     };
   };
@@ -2405,6 +2535,9 @@
       infosDe = -1;
       decal = -1;
       completer(cases, minVue());
+      zoomFin = performance.now() + ANIM.duree;
+      setTimeout(prochesPlus, ANIM.duree + 20);
+      window.__pcvMiiSuivre?.();
       grille.style.transition = "none";
       dessiner(false, true);
       void grille.offsetWidth;
@@ -2773,7 +2906,7 @@
       window.__pcvSon?.("bord");
       return null;
     }
-    const { ancreDe } = reserver(cases), ok = (k) => libre(cases[k]) && !ancreDe.has(k);
+    const sous = couvertesTousZooms(cases), ok = (k) => libre(cases[k]) && !sous.has(k);
     if (!ok(i)) i = cases.findIndex((c, k) => ok(k));
     if (i < 0) {
       cases.push({ vide: 1 });
@@ -3077,7 +3210,9 @@
   };
   racine.addEventListener("contextmenu", (e) => e.preventDefault());
   const pince = pincer(racine, (d) => zoomer(d), () => !appui?.long && porte < 0);
+  const ECRANS_DESSUS = "#pcv-lancement:not([hidden]), #pcv-fermeture:not([hidden])";
   racine.addEventListener("pointerdown", (e) => {
+    if (document.querySelector(ECRANS_DESSUS)) return;
     if (pince.deux()) {
       if (appui?.balaye) finBalayage(appui, performance.now());
       else if (appui?.arrete) finElan();
@@ -3156,6 +3291,16 @@
   const poser3d = () => {
     grille.style.transform = `translate3d(${pos}px, 0, 0)`;
     prochesPlus();
+    bouger(100);
+  };
+  let bougeFin = 0;
+  const bouger = (ms) => {
+    bougeFin = Math.max(bougeFin, performance.now() + ms);
+    window.__pcvMiiSuivre?.();
+  };
+  window.__pcvGrilleBouge = () => {
+    const t = performance.now();
+    return t < zoomFin ? "zoom" : t < bougeFin ? "glisse" : "";
   };
   const arreterElan = () => {
     if (!elan) return false;
@@ -3855,8 +4000,15 @@
     sortie: 200,
     pret: 700,
     // préparation bornée, animation habituelle sinon
+    // (27/11) jeuLong : le jeu tourne (ou Steam le prépare) sans encore d'image ; une limite quand même, jamais bloqué à vie
     jeuMax: 6e4,
+    jeuLong: 3e5,
     essai: 3e3,
+    // (27/11) le jeu tourne mais Steam reste devant (pas allé à sa page « jeu en cours ») : « Reprendre » pour lui
+    // après versJeu ms, puis toutes les versJeuPas ms, versJeuMax fois en tout
+    versJeu: 5e3,
+    versJeuPas: 2e4,
+    versJeuMax: 3,
     // (16/11) un jeu d'Unifideck qui prépare son préfixe ou ses bibliothèques : jusqu'à 3 min sans nouvelle étape
     etapeMax: 18e4,
     // (29/10, l'auteur : « la boutique s'ouvre beaucoup trop vite », la musique d'attente à peine entendue)
@@ -3876,6 +4028,7 @@
       background: linear-gradient(color-mix(in srgb, var(--lanc-a) 8%, var(--pcv-carte)) 0%, color-mix(in srgb, var(--lanc-a) 18%, var(--pcv-carte)) 60%, color-mix(in srgb, var(--lanc-a) 34%, var(--pcv-carte)) 100%);
       font-family: var(--pcv-police); animation: pcvLancFond .18s ease-out backwards; }
     #pcv-lancement[hidden] { display: none; }
+    #pcv-lancement:not([hidden]) { pointer-events: auto; }   
     #pcv-lancement.sort { opacity: 0; transition: opacity ${LANCEMENT.sortie}ms ease-in; }
     #pcv-lancement .ic { position: relative; width: calc(var(--u) * 168); height: calc(var(--u) * 168); border-radius: calc(var(--u) * 30);
       animation: pcvLancVol .3s cubic-bezier(.2,.8,.25,1) both; will-change: transform; }
@@ -4057,6 +4210,7 @@
     lancEtat = null;
     clearInterval(lancTic);
     clearTimeout(lancFin);
+    lanc.style.visibility = "";
     removeEventListener("vgp_onbuttondown", lancTouche, true);
     removeEventListener("keydown", lancTouche, true);
     if (vite) {
@@ -4071,7 +4225,7 @@
     }, LANCEMENT.sortie + 20);
   };
   const lancTouche = () => {
-    if (lancEtat && Date.now() - lancEtat.depuis > 120) lancRetirer(false, "touche");
+    if (lancEtat && !lancEtat.jeu && Date.now() - lancEtat.depuis > 120) lancRetirer(false, "touche");
   };
   const affichee = (e) => e.style.display !== "none" && e.getClientRects().length > 0;
   const lancModale = () => [...document.querySelectorAll(".FullModalOverlay, .ModalPosition, .contextMenu")].some(affichee) || !!window.__pcvMenuOuvert?.();
@@ -4117,15 +4271,39 @@
     void lanc.offsetWidth;
     if (jeu && lancMarque.firstChild) lancMarque.style.setProperty("--w", lancMarque.offsetWidth + "px");
   };
+  const versJeu = (e) => {
+    if (!tourne(e.appid)) return void (e.tourne = 0);
+    const t = Date.now();
+    e.tourne ||= t;
+    if (EN_COURS.test(pageAct()) || window.__pcvBridge?.menuState?.() || (e.versJeu || 0) >= LANCEMENT.versJeuMax || t - e.tourne < LANCEMENT.versJeu + (e.versJeu || 0) * LANCEMENT.versJeuPas) return;
+    let focus = 0;
+    try {
+      focus = O.FocusedAppWindowStore.GetFocusedAppID() >>> 0;
+    } catch (x) {
+    }
+    if (focus === e.appid >>> 0) return;
+    e.versJeu = (e.versJeu || 0) + 1;
+    noter({ versJeu: e.versJeu, page: pageAct() });
+    window.__pcvBridge?.allerAuJeuEnCours?.();
+  };
   const lancSurveiller = () => {
     clearInterval(lancTic);
     lancTic = setInterval(() => {
       const e = lancEtat;
       if (!e) return clearInterval(lancTic);
-      if (lancModale()) return lancRetirer(false, "fenetre");
+      if (e.jeu) {
+        const fenetre = [...document.querySelectorAll(".FullModalOverlay, .ModalPosition, .contextMenu")].some(affichee);
+        lanc.style.visibility = fenetre ? "hidden" : "";
+        if (fenetre) {
+          e.depuis = Date.now();
+          return;
+        }
+      } else if (lancModale()) return lancRetirer(false, "fenetre");
       const age = Date.now() - e.depuis;
       if (e.jeu) {
-        if (pageAct() !== e.page && !pageSteam(e.appid) && !EN_COURS.test(pageAct()) || age > (e.etape ? LANCEMENT.etapeMax : LANCEMENT.jeuMax)) lancRetirer(false, "page " + pageAct());
+        if (pageAct() !== e.page && !pageSteam(e.appid) && !EN_COURS.test(pageAct())) return lancRetirer(false, "page " + pageAct());
+        versJeu(e);
+        if (age > (e.etape ? LANCEMENT.etapeMax : tourne(e.appid) || e.action != null ? LANCEMENT.jeuLong : LANCEMENT.jeuMax)) echecLancement(e.appid, "d\xE9lai");
         return;
       }
       let pret = e.preparee === true;
@@ -4233,6 +4411,7 @@
   const revenir = (m = lancModale()) => {
     const r = lancRetour;
     if (!r || Date.now() > r.fin || m || !pageSteam(r.appid) || Date.now() < r.essai) return;
+    if (!r.fini && (lancEtat?.jeu && lancEtat.appid === r.appid || tourne(r.appid))) return;
     r.essai = Date.now() + 600;
     noter({ retour: r.page });
     window.__pcvBridge?.revenirA?.(r.page);
@@ -4307,16 +4486,27 @@
     recents.delete(id);
     if (raison === "AppError_16") return void setTimeout(() => window.__pcvJeuDevant || dejaLance(id), 1500);
     const a = apps().get(id), etape = lancRetour?.appid === id && lancRetour.etape;
-    window.__pcvDossiers?.demander?.({
+    const long = tourne(id), marque = "echec-" + id, D = window.__pcvDossiers;
+    D?.demander?.({
       ailleurs: true,
       ic: "reglages",
       svg: window.__pcvIcones.trace("info"),
-      titre: T("console.echec_titre"),
-      texte: T("console.echec_texte", { nom: nomJeu(id) }) + (etape ? " " + T("console.echec_etape", { etape }) : ""),
+      marque,
+      titre: T(long ? "console.echec_long_titre" : "console.echec_titre"),
+      texte: T(long ? "console.echec_long_texte" : "console.echec_texte", { nom: nomJeu(id) }) + (etape ? " " + T("console.echec_etape", { etape }) : ""),
       non: T("dispo.fermer"),
       oui: T("console.reessayer"),
       ok: () => a && jouerJeu(a)
     });
+    if (long) {
+      const t = setInterval(() => {
+        if (D?.etat?.()?.marque !== marque) return clearInterval(t);
+        if (O.__pcvJeuDevant?.() || !tourne(id)) {
+          clearInterval(t);
+          D.fermer(false);
+        }
+      }, 500);
+    }
   };
   const dejaLance = (id) => window.__pcvDossiers?.demander?.({
     ailleurs: true,
@@ -4379,11 +4569,17 @@
     }))
   ];
   removeEventListener("pcv-jeu-devant", window.__pcvLancDevant);
+  const DEVANT_TIENT = 1e3;
+  let devantTic = 0;
   addEventListener("pcv-jeu-devant", window.__pcvLancDevant = (ev) => {
     noter({ devant: ev.detail });
+    clearTimeout(devantTic);
     if (ev.detail) {
-      if (lancRetour) lancRetour.vu = true;
-      if (lancEtat?.jeu) lancRetirer(false, "jeu devant");
+      devantTic = setTimeout(() => {
+        if (!window.__pcvJeuDevant) return;
+        if (lancRetour) lancRetour.vu = true;
+        if (lancEtat?.jeu) lancRetirer(true, "jeu devant");
+      }, DEVANT_TIENT);
       return;
     }
     couvrir();
@@ -4393,7 +4589,7 @@
   fermeture.id = "pcv-fermeture";
   fermeture.hidden = true;
   fermeture.innerHTML = `<style>
-    #pcv-fermeture { position: fixed; inset: 0; z-index: 9701; pointer-events: none; }
+    #pcv-fermeture { position: fixed; inset: 0; z-index: 9701; pointer-events: auto; }   
     #pcv-fermeture[hidden] { display: none; }
     
     #pcv-fermeture .image { position: absolute; inset: 0; background: var(--pcv-fond-page); background-size: cover; background-position: center; background-repeat: no-repeat; transform-origin: 0 0; }
@@ -4468,18 +4664,19 @@
         window.__pcvApparition?.(fermBulle);
         setTimeout(() => {
           if (fermEtat !== e) return;
-          window.__pcvApparition?.(fermBulle, true);
           fermNettoyer();
         }, 2500);
       };
     }, Math.max(180, 250 - (Date.now() - e.depuis)));
   };
+  const VU_DEVANT = 3e3;
+  let devantDepuis = 0;
   const fermSuivre = () => {
     const a = window.__pcvBridge?.runningApp?.();
     if (a && window.__pcvJeuDevant) {
       if (fermEtat?.range) fermNettoyer();
-      fermJeu = a;
-    }
+      if (Date.now() - (devantDepuis ||= Date.now()) >= VU_DEVANT) fermJeu = a;
+    } else devantDepuis = 0;
     if (fermJeu && !tourne(+fermJeu.appid)) {
       fermCommencer(fermJeu.appid);
       fermJeu = null;
@@ -4563,16 +4760,12 @@
       el.__pcvProche = true;
       peindreJeu(el, a);
     },
-    preparer: async (el, a, c, images) => {
-      do {
-        const attentes = el.__pcvAttentes = [];
-        window.__pcvJeux.peindre(el, a, c, false, images);
-        if (enVerif.has(a.appid)) attentes.push(enVerif.get(a.appid));
-        if (!attentes.length) break;
-        await Promise.allSettled(attentes);
-      } while (!tuilesFinies && el.isConnected);
-      delete el.__pcvAttentes;
-    },
+    preparer: preparerTuile,
+    // precharger(liste), precharge() : la file de préchargement (plus haut) ; magasin() : le magasin des copies (IndexedDB),
+    // partagé avec les images de l'eShop (presentation.js)
+    precharger,
+    precharge: prechargeFini,
+    magasin: ouvrirMagasin,
     mesuresImages: () => MESURES_IMAGES.slice(),
     sansImage: (a) => raccourci(a) && sansArt(a),
     // hero(a) : le décor du jeu (sans titre), l'image choisie par l'utilisateur d'abord, en adresses de repli successives
@@ -4611,7 +4804,7 @@
       delete AUTO[id];
       delete CADRES[id];
       enCadrage.delete(id);
-      ecrire("pcv-tuile-auto", AUTO);
+      ecrireAuto(true);
       ecrire("pcv-cadrage", CADRES);
       tuilesDe(id).forEach((el) => peindreJeu(el, el.__pcvJeu || apps().get(id)));
       window.dispatchEvent(new CustomEvent("pcv-images-jeu", { detail: { id } }));
@@ -4660,6 +4853,8 @@
     jeu: (appid) => lancJeu(appid, null),
     essai: (appid) => lancJeu(appid, null, true),
     fermer: () => lancRetirer(),
+    bloque: () => !!lancEtat?.jeu,
+    // (27/11) un jeu se lance : aucune touche pour l'accueil ni pour Steam (barre-haut.js)
     etape: lancEtapeMontrer,
     etat: () => lancEtat && { ...lancEtat, pret: void 0 },
     journal

@@ -127,12 +127,13 @@ html[data-pcv-apparence="gris"]:root, html[data-pcv-apparence="noir"]:root, html
 }
 
 .pcv-marque-relief > svg[data-ico="logo-u"] { width: 100%; height: 100%; filter: drop-shadow(0 .0164em .0131em rgb(60 85 120 / .15)); }
+.pcv-puce { font-family: var(--pcv-police-puce) !important; }
 .pcv-logo-u { width: 100%; height: 100%;
   background: linear-gradient(rgb(from var(--pcv-relief-couleur) calc(r + 48) calc(g + 24) b) 24.78%, rgb(from var(--pcv-relief-couleur) calc(r - 21) calc(g - 41) calc(b - 31)) 74.02%);
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='8.3675 8.3675 83.265 83.265'%3E%3Cpath d='M33 29L33 51C33 63 40 70 50 70C60 70 67 63 67 51L67 29' fill='none' stroke='%23000' stroke-width='11.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
 
 .pcv-logo-steamu { display: inline-flex; flex-direction: column; align-items: center; gap: .15em; font: 900 1em/1 var(--pcv-police); color: var(--pcv-texte); letter-spacing: -.01em; }
-.pcv-logo-steamu > .pcv-marque-relief { --pcv-relief-taille: 2.3em; }
+.pcv-logo-steamu > :is(.pcv-marque-relief, .pcv-logo-officiel) { --pcv-relief-taille: 2.3em; }
 .pcv-logo-steamu > b { font-weight: 900; white-space: nowrap; } .pcv-logo-steamu > b > i { font-style: normal; color: var(--pcv-bleu-steamu); }
 .pcv-marque-relief > i { position: absolute; width: 58%; height: 8%; bottom: 12%; border-radius: 50%; background: color-mix(in srgb, var(--pcv-relief-couleur) 13%, transparent); }
 .pcv-marque-relief::before, .pcv-marque-relief::after {
@@ -218,7 +219,8 @@ html:is([data-pcv-apparence="gris"], [data-pcv-apparence="noir"]) .pcv-marque-re
   --pcv-rouge: #e5484d;
   --pcv-c-telech: #1597b8; --pcv-c-telech-clair: #4fdce8;   
   --pcv-c-spotpass: #1f8fff;   
-  --pcv-police: 'Nunito', 'Motiva Sans', sans-serif;
+  --pcv-police: 'Nunito', 'Motiva Sans', 'Noto Sans CJK JP', 'Noto Sans CJK SC', 'Noto Sans CJK KR', 'Source Han Sans', sans-serif;
+  --pcv-police-puce: 'Nunito', 'Motiva Sans', sans-serif;   
   --pcv-marge: 12px;
   --pcv-rayon: 30px;
   
@@ -279,7 +281,7 @@ html:is([data-pcv-apparence="gris"], [data-pcv-apparence="noir"]) .pcv-marque-re
 
 {{Menu@ItemOuter}} > :first-child::before {
   content: "● " var(--pcv-txt-en-ligne, "En ligne"); position: absolute; z-index: 5; left: calc(var(--u) * 86); top: calc(var(--u) * 51);
-  font-family: var(--pcv-police); font-size: calc(var(--u) * 14); font-weight: 800; color: #2fbf71; pointer-events: none;
+  font-family: var(--pcv-police-puce); font-size: calc(var(--u) * 14); font-weight: 800; color: #2fbf71; pointer-events: none;
 }
 
 {{ItemOuter@Item}} { overflow: visible !important; width: 100% !important; height: auto !important; min-height: 0 !important; max-height: none !important; }  
@@ -487,11 +489,12 @@ html:is([data-pcv-apparence="gris"], [data-pcv-apparence="noir"]) .pcv-marque-re
 :where(html:not([data-pcv-apparence="gris"]):not([data-pcv-apparence="noir"])) :is([data-appid][role="button"], {{AppBody@DriveUsage}}):focus-within {
   background: var(--pcv-cyan-plein) !important; color: var(--pcv-sur-accent) !important; border-radius: calc(var(--u) * 12) !important;
 }
-:where(html:not([data-pcv-apparence="gris"]):not([data-pcv-apparence="noir"])) :is([data-appid][role="button"], {{AppBody@DriveUsage}}):focus-within :not(img, svg, svg *) { color: inherit !important; }
 
-:where(html:not([data-pcv-apparence="gris"]):not([data-pcv-apparence="noir"]))
-:where({{PagedSettingDialog_ContentColumn@PagedSettingsDialog_PageList}} *, [data-pcv-greffon-tiers] *,
-  .ModalOverlayContent:where(:not(:has(.sc-xv-side))) {{GamepadDialogContent@ModalPosition}} *) {
+:where(html:not([data-pcv-apparence="gris"]):not([data-pcv-apparence="noir"])) [data-appid][role="button"]:focus-within :not(img, svg):where(:not(svg *)),
+:where(html:not([data-pcv-apparence="gris"]):not([data-pcv-apparence="noir"])) {{AppBody@DriveUsage}}{{AppBody@DriveUsage}}:focus-within :not(img, svg):where(:not(svg *)) { color: inherit !important; }
+
+:where(html:not([data-pcv-apparence="gris"]):not([data-pcv-apparence="noir"])) :where({{PagedSettingDialog_ContentColumn@PagedSettingsDialog_PageList}}) *, :where(html:not([data-pcv-apparence="gris"]):not([data-pcv-apparence="noir"])) :where([data-pcv-greffon-tiers]) *,
+:where(html:not([data-pcv-apparence="gris"]):not([data-pcv-apparence="noir"])) :where(.ModalOverlayContent:not(.pcv-steamcord)) :where({{GamepadDialogContent@ModalPosition}}) * {
   color: inherit !important;
 }
 
@@ -588,45 +591,45 @@ html.pcv-clavier {{PagedSettingDialog_ContentColumn@PagedSettingsDialog_PageList
 {{PagedSettingDialog_ContentColumn@PagedSettingsDialog_PageList}} .DialogHeader,
 {{PagedSettingDialog_ContentColumn@PagedSettingsDialog_PageList}} .SettingsTitle { display: none !important; }
 
-:is({{PagedSettingDialog_ContentColumn@PagedSettingsDialog_PageList}}, [data-pcv-greffon-tiers], body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}}:not(:has({{PagedSettingsDialog@PagedSettingsDialog_PageList}}, #sgdb-wrap))) {{Field@FieldLabel}}, :is({{PagedSettingDialog_ContentColumn@PagedSettingsDialog_PageList}}, [data-pcv-greffon-tiers], body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}}:not(:has({{PagedSettingsDialog@PagedSettingsDialog_PageList}}, #sgdb-wrap))) .pcv-ligne, body[data-pcv-page="greffon"] :is(.amd-bar, .amd-row:not(.amd-sep), .amd-card), body[data-pcv-page="greffon"] .Panel:has(> .Panel + hr) > .Panel {
+:is({{PagedSettingDialog_ContentColumn@PagedSettingsDialog_PageList}}, [data-pcv-greffon-tiers], body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}}:not(.pcv-page-a-part, #pcv-jamais)) {{Field@FieldLabel}}, :is({{PagedSettingDialog_ContentColumn@PagedSettingsDialog_PageList}}, [data-pcv-greffon-tiers], body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}}:not(.pcv-page-a-part, #pcv-jamais)) .pcv-ligne, body[data-pcv-page="greffon"] :is(.amd-bar, .amd-row:not(.amd-sep), .amd-card), body[data-pcv-page="greffon"] .Panel.pcv-panneau-filet-voisin:not(hr) > .Panel {
   min-height: calc(var(--u) * 64) !important; box-sizing: border-box !important; margin: 0 !important;
   padding: calc(var(--u) * 12) calc(var(--u) * 14) calc(var(--u) * 12) calc(var(--u) * 22) !important;
   border-radius: calc(var(--u) * 24) !important; background: var(--pcv-verre) !important; box-shadow: var(--pcv-reflet), var(--pcv-ombre) !important;
   color: var(--pcv-texte) !important; transform: none !important;
 }
-:is({{PagedSettingDialog_ContentColumn@PagedSettingsDialog_PageList}}, [data-pcv-greffon-tiers], body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}}:not(:has({{PagedSettingsDialog@PagedSettingsDialog_PageList}}, #sgdb-wrap))) {{Field@FieldLabel}}::after,
-:is({{PagedSettingDialog_ContentColumn@PagedSettingsDialog_PageList}}, [data-pcv-greffon-tiers], body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}}:not(:has({{PagedSettingsDialog@PagedSettingsDialog_PageList}}, #sgdb-wrap))) {{Field@FieldLabel}}::before { background: none !important; display: none !important; }
-:is({{PagedSettingDialog_ContentColumn@PagedSettingsDialog_PageList}}, [data-pcv-greffon-tiers], body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}}:not(:has({{PagedSettingsDialog@PagedSettingsDialog_PageList}}, #sgdb-wrap))) {{FieldLabel@FieldLeftColumn}}, :is({{PagedSettingDialog_ContentColumn@PagedSettingsDialog_PageList}}, [data-pcv-greffon-tiers], body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}}:not(:has({{PagedSettingsDialog@PagedSettingsDialog_PageList}}, #sgdb-wrap))) .pcv-lib, body[data-pcv-page="greffon"] :is(.amd-grow > :first-child, .amd-name), body[data-pcv-page="greffon"] .Panel:has(> .Panel + hr) > .Panel > div:first-child > div:first-child, body[data-pcv-page="greffon"] .DialogButton > div:first-child:nth-last-child(2) { font-size: calc(var(--u) * 17) !important; font-weight: 900 !important; color: inherit !important; }
-:is({{PagedSettingDialog_ContentColumn@PagedSettingsDialog_PageList}}, [data-pcv-greffon-tiers], body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}}:not(:has({{PagedSettingsDialog@PagedSettingsDialog_PageList}}, #sgdb-wrap))) {{FieldDescription@FieldLabel}}, body[data-pcv-page="greffon"] :is(.amd-tag, .amd-sub), body[data-pcv-page="greffon"] .Panel:has(> .Panel + hr) > .Panel > div:first-child > div:nth-child(2), body[data-pcv-page="greffon"] .DialogButton > div:nth-child(2):last-child { font-size: calc(var(--u) * 13) !important; font-weight: 800 !important; color: inherit !important; opacity: .75; }
-:is({{PagedSettingDialog_ContentColumn@PagedSettingsDialog_PageList}}, [data-pcv-greffon-tiers], body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}}:not(:has({{PagedSettingsDialog@PagedSettingsDialog_PageList}}, #sgdb-wrap))) {{FieldLabelValue@FieldLabel}} { color: var(--pcv-texte2) !important; font-weight: 800 !important; }
+:is({{PagedSettingDialog_ContentColumn@PagedSettingsDialog_PageList}}, [data-pcv-greffon-tiers], body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}}:not(.pcv-page-a-part, #pcv-jamais)) {{Field@FieldLabel}}::after,
+:is({{PagedSettingDialog_ContentColumn@PagedSettingsDialog_PageList}}, [data-pcv-greffon-tiers], body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}}:not(.pcv-page-a-part, #pcv-jamais)) {{Field@FieldLabel}}::before { background: none !important; display: none !important; }
+:is({{PagedSettingDialog_ContentColumn@PagedSettingsDialog_PageList}}, [data-pcv-greffon-tiers], body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}}:not(.pcv-page-a-part, #pcv-jamais)) {{FieldLabel@FieldLeftColumn}}, :is({{PagedSettingDialog_ContentColumn@PagedSettingsDialog_PageList}}, [data-pcv-greffon-tiers], body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}}:not(.pcv-page-a-part, #pcv-jamais)) .pcv-lib, body[data-pcv-page="greffon"] :is(.amd-grow > :first-child, .amd-name), body[data-pcv-page="greffon"] .Panel.pcv-panneau-filet-voisin:not(hr) > .Panel > div:first-child > div:first-child, body[data-pcv-page="greffon"] .DialogButton > div:first-child:nth-last-child(2) { font-size: calc(var(--u) * 17) !important; font-weight: 900 !important; color: inherit !important; }
+:is({{PagedSettingDialog_ContentColumn@PagedSettingsDialog_PageList}}, [data-pcv-greffon-tiers], body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}}:not(.pcv-page-a-part, #pcv-jamais)) {{FieldDescription@FieldLabel}}, body[data-pcv-page="greffon"] :is(.amd-tag, .amd-sub), body[data-pcv-page="greffon"] .Panel.pcv-panneau-filet-voisin:not(hr) > .Panel > div:first-child > div:nth-child(2), body[data-pcv-page="greffon"] .DialogButton > div:nth-child(2):last-child { font-size: calc(var(--u) * 13) !important; font-weight: 800 !important; color: inherit !important; opacity: .75; }
+:is({{PagedSettingDialog_ContentColumn@PagedSettingsDialog_PageList}}, [data-pcv-greffon-tiers], body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}}:not(.pcv-page-a-part, #pcv-jamais)) {{FieldLabelValue@FieldLabel}} { color: var(--pcv-texte2) !important; font-weight: 800 !important; }
 
-:is({{PagedSettingDialog_ContentColumn@PagedSettingsDialog_PageList}}, [data-pcv-greffon-tiers], body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}}:not(:has({{PagedSettingsDialog@PagedSettingsDialog_PageList}}, #sgdb-wrap))) {{Field@FieldLabel}}.gpfocus:not([data-pcv-sans-focus]), :is({{PagedSettingDialog_ContentColumn@PagedSettingsDialog_PageList}}, [data-pcv-greffon-tiers], body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}}:not(:has({{PagedSettingsDialog@PagedSettingsDialog_PageList}}, #sgdb-wrap))) {{Field@FieldLabel}}.gpfocuswithin:not([data-pcv-sans-focus]):not(:has(.DialogButton.gpfocus)), :is({{PagedSettingDialog_ContentColumn@PagedSettingsDialog_PageList}}, [data-pcv-greffon-tiers], body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}}:not(:has({{PagedSettingsDialog@PagedSettingsDialog_PageList}}, #sgdb-wrap))) .pcv-ligne.gpfocus, body[data-pcv-page="greffon"] :is(.amd-row, .amd-card).amd-focus {
+:is({{PagedSettingDialog_ContentColumn@PagedSettingsDialog_PageList}}, [data-pcv-greffon-tiers], body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}}:not(.pcv-page-a-part, #pcv-jamais)) {{Field@FieldLabel}}.gpfocus:not([data-pcv-sans-focus]), :is({{PagedSettingDialog_ContentColumn@PagedSettingsDialog_PageList}}, [data-pcv-greffon-tiers], body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}}:not(.pcv-page-a-part, #pcv-jamais)) {{Field@FieldLabel}}.gpfocuswithin:not([data-pcv-sans-focus]):not(:has(.DialogButton.gpfocus)), :is({{PagedSettingDialog_ContentColumn@PagedSettingsDialog_PageList}}, [data-pcv-greffon-tiers], body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}}:not(.pcv-page-a-part, #pcv-jamais)) .pcv-ligne.gpfocus, body[data-pcv-page="greffon"] :is(.amd-row, .amd-card).amd-focus {
   background: var(--pcv-cyan) !important; color: var(--pcv-sur-accent) !important;
   box-shadow: inset 0 6px 10px -4px rgba(255,255,255,.45), inset 0 -6px 10px -6px rgba(0,40,90,.25), 0 0 0 calc(var(--u) * 4) var(--pcv-anneau-c),
               0 0 0 calc(var(--u) * 7) color-mix(in srgb, var(--pcv-cyan-plein) 35%, transparent), 0 calc(var(--u) * 10) calc(var(--u) * 22) color-mix(in srgb, var(--pcv-cyan-plein) 40%, transparent) !important;
 }
 
-:is({{PagedSettingDialog_ContentColumn@PagedSettingsDialog_PageList}}, [data-pcv-greffon-tiers], body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}}:not(:has({{PagedSettingsDialog@PagedSettingsDialog_PageList}}, #sgdb-wrap))) .DialogButton, :is({{PagedSettingDialog_ContentColumn@PagedSettingsDialog_PageList}}, [data-pcv-greffon-tiers], body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}}:not(:has({{PagedSettingsDialog@PagedSettingsDialog_PageList}}, #sgdb-wrap))) {{DropDownControlButton@DropDownControlButton}}, {{ScreenshotShareDialog@CaptionField}} {{Combobox@ScreenshotShareDialog}} {
+:is({{PagedSettingDialog_ContentColumn@PagedSettingsDialog_PageList}}, [data-pcv-greffon-tiers], body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}}:not(.pcv-page-a-part, #pcv-jamais)) .DialogButton, :is({{PagedSettingDialog_ContentColumn@PagedSettingsDialog_PageList}}, [data-pcv-greffon-tiers], body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}}:not(.pcv-page-a-part, #pcv-jamais)) {{DropDownControlButton@DropDownControlButton}}, {{ScreenshotShareDialog@CaptionField}} {{Combobox@ScreenshotShareDialog}} {
   min-height: 0 !important; height: auto !important;
   padding: calc(var(--u) * 10) calc(var(--u) * 16) !important; border-radius: calc(var(--u) * 18) !important;
   border: 0 !important; font-size: calc(var(--u) * 15) !important; font-weight: 900 !important; text-transform: none !important;
 }
 
-:is({{PagedSettingDialog_ContentColumn@PagedSettingsDialog_PageList}}, [data-pcv-greffon-tiers], body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}}:not(:has({{PagedSettingsDialog@PagedSettingsDialog_PageList}}, #sgdb-wrap))) .DialogButton:not(.gpfocus:not([data-pcv-sans-focus] *)), :is({{PagedSettingDialog_ContentColumn@PagedSettingsDialog_PageList}}, [data-pcv-greffon-tiers], body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}}:not(:has({{PagedSettingsDialog@PagedSettingsDialog_PageList}}, #sgdb-wrap))) {{DropDownControlButton@DropDownControlButton}}:not(.gpfocus:not([data-pcv-sans-focus] *)), {{ScreenshotShareDialog@CaptionField}} {{Combobox@ScreenshotShareDialog}} {
+:is({{PagedSettingDialog_ContentColumn@PagedSettingsDialog_PageList}}, [data-pcv-greffon-tiers], body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}}:not(.pcv-page-a-part, #pcv-jamais)) .DialogButton:not(.gpfocus:not([data-pcv-sans-focus] *)), :is({{PagedSettingDialog_ContentColumn@PagedSettingsDialog_PageList}}, [data-pcv-greffon-tiers], body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}}:not(.pcv-page-a-part, #pcv-jamais)) {{DropDownControlButton@DropDownControlButton}}:not(.gpfocus:not([data-pcv-sans-focus] *)), {{ScreenshotShareDialog@CaptionField}} {{Combobox@ScreenshotShareDialog}} {
   background: var(--pcv-verre) !important; box-shadow: var(--pcv-reflet), var(--pcv-ombre) !important; color: var(--pcv-texte) !important; }
 
 {{PagedSettingDialog_ContentColumn@PagedSettingsDialog_PageList}} .DialogButton, {{PagedSettingDialog_ContentColumn@PagedSettingsDialog_PageList}} {{DropDownControlButton@DropDownControlButton}}, {{ScreenshotShareDialog@CaptionField}} {{Combobox@ScreenshotShareDialog}} { width: auto !important; min-width: 0 !important; }
-:is({{PagedSettingDialog_ContentColumn@PagedSettingsDialog_PageList}}, [data-pcv-greffon-tiers], body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}}:not(:has({{PagedSettingsDialog@PagedSettingsDialog_PageList}}, #sgdb-wrap))) .DialogButton *, :is({{PagedSettingDialog_ContentColumn@PagedSettingsDialog_PageList}}, [data-pcv-greffon-tiers], body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}}:not(:has({{PagedSettingsDialog@PagedSettingsDialog_PageList}}, #sgdb-wrap))) {{DropDownControlButton@DropDownControlButton}} *, {{ScreenshotShareDialog@CaptionField}} {{Combobox@ScreenshotShareDialog}} * { color: inherit !important; }
+:is({{PagedSettingDialog_ContentColumn@PagedSettingsDialog_PageList}}, [data-pcv-greffon-tiers], body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}}:not(.pcv-page-a-part, #pcv-jamais)) .DialogButton *, :is({{PagedSettingDialog_ContentColumn@PagedSettingsDialog_PageList}}, [data-pcv-greffon-tiers], body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}}:not(.pcv-page-a-part, #pcv-jamais)) {{DropDownControlButton@DropDownControlButton}} *, {{ScreenshotShareDialog@CaptionField}} {{Combobox@ScreenshotShareDialog}} * { color: inherit !important; }
 
-.deckyFilePicker {{Toggle@ToggleRail}}, body[data-pcv-page="greffon"] {{Toggle@ToggleRail}}, {{PagedSettingsDialog@PagedSettingsDialog_PageList}} {{Toggle@ToggleRail}}, {{PagedSettingsDialog@PagedSettingsDialog_PageList}} .pcv-inter, body:not(.pcv-compte-ouvert) form:has({{Existing@UserList}}) {{Toggle@ToggleRail}} { width: calc(var(--u) * 64) !important; height: calc(var(--u) * 34) !important; }
-.deckyFilePicker {{ToggleRail@ToggleSwitch}}, body[data-pcv-page="greffon"] {{ToggleRail@ToggleSwitch}}, {{PagedSettingsDialog@PagedSettingsDialog_PageList}} {{ToggleRail@ToggleSwitch}}, {{PagedSettingsDialog@PagedSettingsDialog_PageList}} .pcv-inter > i:first-child, body:not(.pcv-compte-ouvert) form:has({{Existing@UserList}}) {{ToggleRail@ToggleSwitch}} { width: 100% !important; height: 100% !important; border-radius: calc(var(--u) * 17) !important; background: color-mix(in srgb, var(--pcv-filet) 86%, transparent) !important; box-shadow: inset 0 2px 3px rgba(0,0,0,.18) !important; }
-body[data-pcv-page="greffon"] {{ToggleRail@ToggleSwitch}}::before, body[data-pcv-page="greffon"] {{Highlight@ToggleRail}}, {{PagedSettingsDialog@PagedSettingsDialog_PageList}} {{ToggleRail@ToggleSwitch}}::before, {{PagedSettingsDialog@PagedSettingsDialog_PageList}} {{Highlight@ToggleRail}}, body:not(.pcv-compte-ouvert) form:has({{Existing@UserList}}) {{ToggleRail@ToggleSwitch}}::before, body:not(.pcv-compte-ouvert) form:has({{Existing@UserList}}) {{Highlight@ToggleRail}} { display: none !important; }
-.deckyFilePicker {{Toggle@ToggleRail}}{{On@ToggleRail}} {{ToggleRail@ToggleSwitch}}, body[data-pcv-page="greffon"] {{Toggle@ToggleRail}}{{On@ToggleRail}} {{ToggleRail@ToggleSwitch}}, {{PagedSettingsDialog@PagedSettingsDialog_PageList}} {{Toggle@ToggleRail}}{{On@ToggleRail}} {{ToggleRail@ToggleSwitch}}, {{PagedSettingsDialog@PagedSettingsDialog_PageList}} .pcv-inter.pcv-oui > i:first-child, body:not(.pcv-compte-ouvert) form:has({{Existing@UserList}}) {{Toggle@ToggleRail}}{{On@ToggleRail}} {{ToggleRail@ToggleSwitch}} { background: var(--pcv-cyan) !important; }
-.deckyFilePicker {{ToggleSwitch@ToggleRail}}, body[data-pcv-page="greffon"] {{ToggleSwitch@ToggleRail}}, {{PagedSettingsDialog@PagedSettingsDialog_PageList}} {{ToggleSwitch@ToggleRail}}, {{PagedSettingsDialog@PagedSettingsDialog_PageList}} .pcv-inter > i:last-child, body:not(.pcv-compte-ouvert) form:has({{Existing@UserList}}) {{ToggleSwitch@ToggleRail}} {
+.deckyFilePicker {{Toggle@ToggleRail}}, body[data-pcv-page="greffon"] {{Toggle@ToggleRail}}, {{PagedSettingsDialog@PagedSettingsDialog_PageList}} {{Toggle@ToggleRail}}, {{PagedSettingsDialog@PagedSettingsDialog_PageList}} .pcv-inter, body:not(.pcv-compte-ouvert) form.pcv-liste-comptes {{Toggle@ToggleRail}} { width: calc(var(--u) * 64) !important; height: calc(var(--u) * 34) !important; }
+.deckyFilePicker {{ToggleRail@ToggleSwitch}}, body[data-pcv-page="greffon"] {{ToggleRail@ToggleSwitch}}, {{PagedSettingsDialog@PagedSettingsDialog_PageList}} {{ToggleRail@ToggleSwitch}}, {{PagedSettingsDialog@PagedSettingsDialog_PageList}} .pcv-inter > i:first-child, body:not(.pcv-compte-ouvert) form.pcv-liste-comptes {{ToggleRail@ToggleSwitch}} { width: 100% !important; height: 100% !important; border-radius: calc(var(--u) * 17) !important; background: color-mix(in srgb, var(--pcv-filet) 86%, transparent) !important; box-shadow: inset 0 2px 3px rgba(0,0,0,.18) !important; }
+body[data-pcv-page="greffon"] {{ToggleRail@ToggleSwitch}}::before, body[data-pcv-page="greffon"] {{Highlight@ToggleRail}}, {{PagedSettingsDialog@PagedSettingsDialog_PageList}} {{ToggleRail@ToggleSwitch}}::before, {{PagedSettingsDialog@PagedSettingsDialog_PageList}} {{Highlight@ToggleRail}}, body:not(.pcv-compte-ouvert) form.pcv-liste-comptes {{ToggleRail@ToggleSwitch}}::before, body:not(.pcv-compte-ouvert) form.pcv-liste-comptes {{Highlight@ToggleRail}} { display: none !important; }
+.deckyFilePicker {{Toggle@ToggleRail}}{{On@ToggleRail}} {{ToggleRail@ToggleSwitch}}, body[data-pcv-page="greffon"] {{Toggle@ToggleRail}}{{On@ToggleRail}} {{ToggleRail@ToggleSwitch}}, {{PagedSettingsDialog@PagedSettingsDialog_PageList}} {{Toggle@ToggleRail}}{{On@ToggleRail}} {{ToggleRail@ToggleSwitch}}, {{PagedSettingsDialog@PagedSettingsDialog_PageList}} .pcv-inter.pcv-oui > i:first-child, body:not(.pcv-compte-ouvert) form.pcv-liste-comptes {{Toggle@ToggleRail}}{{On@ToggleRail}} {{ToggleRail@ToggleSwitch}} { background: var(--pcv-cyan) !important; }
+.deckyFilePicker {{ToggleSwitch@ToggleRail}}, body[data-pcv-page="greffon"] {{ToggleSwitch@ToggleRail}}, {{PagedSettingsDialog@PagedSettingsDialog_PageList}} {{ToggleSwitch@ToggleRail}}, {{PagedSettingsDialog@PagedSettingsDialog_PageList}} .pcv-inter > i:last-child, body:not(.pcv-compte-ouvert) form.pcv-liste-comptes {{ToggleSwitch@ToggleRail}} {
   width: calc(var(--u) * 28) !important; height: calc(var(--u) * 28) !important; top: calc(var(--u) * 3) !important; left: calc(var(--u) * 3) !important;
   border-radius: 50% !important; background: linear-gradient(180deg, var(--pcv-pastille), var(--pcv-creux)) !important; box-shadow: inset 0 2px 0 var(--pcv-reflet-haut), 0 2px 5px rgba(0,0,0,.25) !important; transform: none !important;
 }
-.deckyFilePicker {{Toggle@ToggleRail}}{{On@ToggleRail}} {{ToggleSwitch@ToggleRail}}, body[data-pcv-page="greffon"] {{Toggle@ToggleRail}}{{On@ToggleRail}} {{ToggleSwitch@ToggleRail}}, {{PagedSettingsDialog@PagedSettingsDialog_PageList}} {{Toggle@ToggleRail}}{{On@ToggleRail}} {{ToggleSwitch@ToggleRail}}, {{PagedSettingsDialog@PagedSettingsDialog_PageList}} .pcv-inter.pcv-oui > i:last-child, body:not(.pcv-compte-ouvert) form:has({{Existing@UserList}}) {{Toggle@ToggleRail}}{{On@ToggleRail}} {{ToggleSwitch@ToggleRail}} { left: calc(var(--u) * 33) !important; }
+.deckyFilePicker {{Toggle@ToggleRail}}{{On@ToggleRail}} {{ToggleSwitch@ToggleRail}}, body[data-pcv-page="greffon"] {{Toggle@ToggleRail}}{{On@ToggleRail}} {{ToggleSwitch@ToggleRail}}, {{PagedSettingsDialog@PagedSettingsDialog_PageList}} {{Toggle@ToggleRail}}{{On@ToggleRail}} {{ToggleSwitch@ToggleRail}}, {{PagedSettingsDialog@PagedSettingsDialog_PageList}} .pcv-inter.pcv-oui > i:last-child, body:not(.pcv-compte-ouvert) form.pcv-liste-comptes {{Toggle@ToggleRail}}{{On@ToggleRail}} {{ToggleSwitch@ToggleRail}} { left: calc(var(--u) * 33) !important; }
 
 [id$="/settings/system"] {{PageListItem_Icon@PageListItem_Title}} { --pcv-param-icone: parametres; --pcv-param-couleur: #1a9ae6; }
 [id$="/settings/system"] {{PageListItem_Icon@PageListItem_Title}}::before { -webkit-mask-image: var(--pcv-masque-parametres); mask-image: var(--pcv-masque-parametres); background-color: var(--pcv-param-couleur); }
@@ -957,10 +960,10 @@ body.pcv-loupe-active {{SearchAndTitleContainer@SearchBox}}::before { left: calc
 
 body:not([data-pcv-page=recherche]) {{SearchAndTitleContainer@SearchBox}}::after { transform: translate(calc(var(--u) * .46), calc(-1.5px + var(--u) * .46)); }
 
-svg:has(> path.pcv-chemin-wifi) > path:nth-child(1) { d: var(--pcv-wifi-d0); }
-svg:has(> path.pcv-chemin-wifi) > path:nth-child(2) { d: var(--pcv-wifi-d1); }
-svg:has(> path.pcv-chemin-wifi) > path:nth-child(3) { d: var(--pcv-wifi-d2); }
-svg:has(> path.pcv-chemin-wifi) > path:nth-child(4) { d: var(--pcv-wifi-d3); }
+svg.pcv-svg-wifi:not(path) > path:nth-child(1) { d: var(--pcv-wifi-d0); }
+svg.pcv-svg-wifi:not(path) > path:nth-child(2) { d: var(--pcv-wifi-d1); }
+svg.pcv-svg-wifi:not(path) > path:nth-child(3) { d: var(--pcv-wifi-d2); }
+svg.pcv-svg-wifi:not(path) > path:nth-child(4) { d: var(--pcv-wifi-d3); }
 {{HeaderItem@Header}}{{NotificationsIcon@Header}} svg { visibility: hidden !important; }
 {{HeaderItem@Header}}{{NotificationsIcon@Header}}::after {
   content: ""; position: absolute; left: 50%; top: 50%; width: calc(var(--u) * 22); height: calc(var(--u) * 22); margin: calc(var(--u) * -11) 0 0 calc(var(--u) * -11);
@@ -2274,7 +2277,7 @@ body[data-pcv-page=recherche] {{SearchAndTitleContainer@SearchBox}}::after { z-i
 {{miniProfilePlayer@playerContent}} img { border-radius: 50% !important; box-shadow: 0 0 0 calc(var(--u) * 3) var(--pcv-lisere) !important; }
 
 .FullModalOverlay { z-index: 20000 !important; }   
-.ModalOverlayBackground:where(:not(.FullModalOverlay:has(.sc-xv-side) *)), .FullModalOverlay > .ModalOverlayBackground:where(:not(.FullModalOverlay:has(.sc-xv-side) *)) { background: var(--pcv-voile) !important; backdrop-filter: blur(calc(var(--u) * 3)) !important; }
+.ModalOverlayBackground:where(:not(.FullModalOverlay.pcv-steamcord *)), .FullModalOverlay > .ModalOverlayBackground:where(:not(.FullModalOverlay.pcv-steamcord *)) { background: var(--pcv-voile) !important; backdrop-filter: blur(calc(var(--u) * 3)) !important; }
 
 :is({{ControllerConfiguratorMain@ControllerConfiguratorGamepadPage}}, {{TopSection@ControllerConfiguratorMain}}, {{ControllerConfiguratorBackgroundContainer@ControllerConfiguratorMain}}) {
   background: var(--pcv-fond-page) !important; color: var(--pcv-texte) !important;
@@ -2295,23 +2298,23 @@ body[data-pcv-page=recherche] {{SearchAndTitleContainer@SearchBox}}::after { z-i
   box-shadow: inset 0 6px 10px -4px rgba(255,255,255,.45), inset 0 -6px 10px -6px rgba(0,40,90,.25), 0 8px 20px color-mix(in srgb, var(--pcv-cyan-plein) 35%, transparent) !important;
 }
 
-.ModalOverlayContent:where(:not(:has(.sc-xv-side))) {{GamepadDialogContent@ModalPosition}} {
+.ModalOverlayContent:where(:not(.pcv-steamcord)) {{GamepadDialogContent@ModalPosition}} {
   background: var(--pcv-verre) !important; box-shadow: var(--pcv-reflet), var(--pcv-ombre) !important; border: 0 !important; border-radius: calc(var(--u) * 30) !important;
   padding: calc(var(--u) * 28) calc(var(--u) * 32) calc(var(--u) * 30) !important; color: var(--pcv-texte) !important; font-family: var(--pcv-police) !important;
   width: auto !important; max-width: calc(var(--u) * 820) !important; overflow: visible !important;
 }
-.ModalOverlayContent:where(:not(:has(.sc-xv-side))) {{GamepadDialogContent@ModalPosition}} * { font-family: var(--pcv-police) !important; text-shadow: none !important; }
-.ModalOverlayContent:where(:not(:has(.sc-xv-side))) {{GamepadDialogContent@ModalPosition}} .DialogHeader {
+.ModalOverlayContent:where(:not(.pcv-steamcord)) {{GamepadDialogContent@ModalPosition}} * { font-family: var(--pcv-police) !important; text-shadow: none !important; }
+.ModalOverlayContent:where(:not(.pcv-steamcord)) {{GamepadDialogContent@ModalPosition}} .DialogHeader {
   color: var(--pcv-texte) !important; font-size: calc(var(--u) * 24) !important; font-weight: 900 !important; text-transform: none !important; letter-spacing: 0 !important;
   padding: 0 0 calc(var(--u) * 16) !important; margin: 0 !important; background: none !important;
 }
-.ModalOverlayContent:where(:not(:has(.sc-xv-side))) {{GamepadDialogContent@ModalPosition}} .DialogSubHeader {
+.ModalOverlayContent:where(:not(.pcv-steamcord)) {{GamepadDialogContent@ModalPosition}} .DialogSubHeader {
   color: var(--pcv-texte2) !important; font-size: calc(var(--u) * 14) !important; font-weight: 900 !important; text-transform: none !important; letter-spacing: 0 !important; margin: 0 0 calc(var(--u) * 12) !important;
 }
-.ModalOverlayContent:where(:not(:has(.sc-xv-side))) {{GamepadDialogContent@ModalPosition}} .DialogFooter { margin-top: calc(var(--u) * 24) !important; padding: 0 !important; background: none !important; border: 0 !important; display: flex !important; justify-content: flex-end !important; }
+.ModalOverlayContent:where(:not(.pcv-steamcord)) {{GamepadDialogContent@ModalPosition}} .DialogFooter { margin-top: calc(var(--u) * 24) !important; padding: 0 !important; background: none !important; border: 0 !important; display: flex !important; justify-content: flex-end !important; }
 
-*:where(:not(.ModalOverlayContent:has(.sc-xv-side) *)):has(> .DialogButton + .DialogButton) { gap: var(--pcv-ecart-choix) !important; }
-.ModalOverlayContent:where(:not(:has(.sc-xv-side))) {{GamepadDialogContent@ModalPosition}} .DialogButton {
+*:where(:not(.ModalOverlayContent.pcv-steamcord *)):has(> .DialogButton + .DialogButton) { gap: var(--pcv-ecart-choix) !important; }
+.ModalOverlayContent:where(:not(.pcv-steamcord)) {{GamepadDialogContent@ModalPosition}} .DialogButton {
   width: auto !important; min-width: calc(var(--u) * 160) !important; height: calc(var(--u) * 46) !important; padding: 0 calc(var(--u) * 28) !important; border-radius: 999px !important; border: 0 !important;
   background: var(--pcv-verre) !important; box-shadow: var(--pcv-reflet), var(--pcv-ombre) !important; color: var(--pcv-texte) !important; font-size: calc(var(--u) * 16) !important; font-weight: 900 !important;
 }
@@ -2356,18 +2359,18 @@ body.pcv-import-ouvert .FullModalOverlay { z-index: 2147483001 !important; }
 
 {{Content@DesktopApps}} { background: var(--pcv-verre) !important; color: var(--pcv-texte) !important; border-radius: calc(var(--u) * 28) !important; box-shadow: var(--pcv-reflet), var(--pcv-ombre) !important; }
 {{Content@DesktopApps}} * { color: var(--pcv-texte2) !important; font-family: var(--pcv-police) !important; }
-.DialogButton._DialogLayout:where(:not(.ModalOverlayContent:has(.sc-xv-side) *)) { border-radius: 999px !important; font-family: var(--pcv-police) !important; font-weight: 900 !important; background: var(--pcv-verre) !important; color: var(--pcv-texte) !important; box-shadow: var(--pcv-reflet), 0 6px 18px rgb(from var(--pcv-ombre-c) r g b / .13) !important; border: 0 !important; }
-.DialogButton._DialogLayout.Primary:where(:not(.ModalOverlayContent:has(.sc-xv-side) *)) { background: var(--pcv-cyan) !important; color: var(--pcv-sur-accent) !important; box-shadow: inset 0 6px 10px -4px rgba(255,255,255,.45), inset 0 -6px 10px -6px rgba(0,40,90,.25), 0 8px 20px color-mix(in srgb, var(--pcv-cyan-plein) 35%, transparent) !important; }
+.DialogButton._DialogLayout:where(:not(.ModalOverlayContent.pcv-steamcord *)) { border-radius: 999px !important; font-family: var(--pcv-police) !important; font-weight: 900 !important; background: var(--pcv-verre) !important; color: var(--pcv-texte) !important; box-shadow: var(--pcv-reflet), 0 6px 18px rgb(from var(--pcv-ombre-c) r g b / .13) !important; border: 0 !important; }
+.DialogButton._DialogLayout.Primary:where(:not(.ModalOverlayContent.pcv-steamcord *)) { background: var(--pcv-cyan) !important; color: var(--pcv-sur-accent) !important; box-shadow: inset 0 6px 10px -4px rgba(255,255,255,.45), inset 0 -6px 10px -6px rgba(0,40,90,.25), 0 8px 20px color-mix(in srgb, var(--pcv-cyan-plein) 35%, transparent) !important; }
 
-.DialogButton._DialogLayout.gpfocus:not([data-pcv-sans-focus] *):where(:not(.ModalOverlayContent:has(.sc-xv-side) *)), .DialogButton._DialogLayout.Primary.gpfocus:not([data-pcv-sans-focus] *):where(:not(.ModalOverlayContent:has(.sc-xv-side) *)), .pcv-ligne.gpfocus > .DialogButton { background: var(--pcv-cyan, linear-gradient(180deg, #5fd0ff, #1a9ae6)) !important; color: var(--pcv-sur-accent) !important;
+.DialogButton._DialogLayout.gpfocus:not([data-pcv-sans-focus] *):where(:not(.ModalOverlayContent.pcv-steamcord *)), .DialogButton._DialogLayout.Primary.gpfocus:not([data-pcv-sans-focus] *):where(:not(.ModalOverlayContent.pcv-steamcord *)), .pcv-ligne.gpfocus > .DialogButton { background: var(--pcv-cyan, linear-gradient(180deg, #5fd0ff, #1a9ae6)) !important; color: var(--pcv-sur-accent) !important;
   box-shadow: var(--pcv-bombe), var(--pcv-anneau-choisi) !important; }   
-.DialogButton._DialogLayout.gpfocus:not([data-pcv-sans-focus] *):where(:not(.ModalOverlayContent:has(.sc-xv-side) *)) *, .pcv-ligne.gpfocus > .DialogButton * { color: var(--pcv-sur-accent) !important; }
+.DialogButton._DialogLayout.gpfocus:not([data-pcv-sans-focus] *):where(:not(.ModalOverlayContent.pcv-steamcord *)) *, .pcv-ligne.gpfocus > .DialogButton * { color: var(--pcv-sur-accent) !important; }
 
 {{QuickAccessMenu@PanelOuterNav}} {{TabGroupPanel@QuickAccessMenu}} .gpfocus:not(.DialogButton):not(:has(.gpfocus)) {
   box-shadow: var(--pcv-anneau-choisi) !important; border-radius: calc(var(--u) * 16) !important; }
 
-.ModalOverlayContent:where(:not(:has(.sc-xv-side))) {{GamepadDialogContent@ModalPosition}} .DialogBody, .ModalOverlayContent:where(:not(:has(.sc-xv-side))) {{GamepadDialogContent@ModalPosition}} .DialogBodyText { color: var(--pcv-texte) !important; background: none !important; overflow: visible !important; }
-.ModalOverlayContent:where(:not(:has(.sc-xv-side))) {{GamepadDialogContent@ModalPosition}} .DialogButton.gpfocus, .ModalOverlayContent:where(:not(:has(.sc-xv-side))) {{GamepadDialogContent@ModalPosition}} .DialogButton:hover {
+.ModalOverlayContent:where(:not(.pcv-steamcord)) {{GamepadDialogContent@ModalPosition}} .DialogBody, .ModalOverlayContent:where(:not(.pcv-steamcord)) {{GamepadDialogContent@ModalPosition}} .DialogBodyText { color: var(--pcv-texte) !important; background: none !important; overflow: visible !important; }
+.ModalOverlayContent:where(:not(.pcv-steamcord)) {{GamepadDialogContent@ModalPosition}} .DialogButton.gpfocus, .ModalOverlayContent:where(:not(.pcv-steamcord)) {{GamepadDialogContent@ModalPosition}} .DialogButton:hover {
   background: var(--pcv-cyan) !important; color: var(--pcv-sur-accent) !important;
   box-shadow: inset 0 6px 10px -4px rgba(255,255,255,.45), inset 0 -6px 10px -6px rgba(0,40,90,.25), 0 0 0 calc(var(--u) * 4) var(--pcv-anneau-c), 0 0 0 calc(var(--u) * 7) color-mix(in srgb, var(--pcv-cyan-plein) 35%, transparent), 0 calc(var(--u) * 10) calc(var(--u) * 22) color-mix(in srgb, var(--pcv-cyan-plein) 40%, transparent) !important;
 }
@@ -2645,36 +2648,36 @@ html body .PageListColumn[data-pcv-proprietes] { z-index: 30 !important; pointer
 html body .PageListColumn[data-pcv-proprietes] [role=tab], html body .PageListColumn[data-pcv-proprietes] [role=button] { pointer-events: auto; }
 html body [role=tab][role=tab][id*="/properties/"] > div > div { pointer-events: none; }
 
-:is({{PagedSettingsDialog@PagedSettingsDialog_PageList}}, .ModalOverlayContent:where(:not(:has(.sc-xv-side))), body[data-pcv-page="decky"], #quickaccess_content_999, body.pcv-compte-ouvert) .DialogInput {
+:is({{PagedSettingsDialog@PagedSettingsDialog_PageList}}, .ModalOverlayContent:where(:not(.pcv-steamcord)), body[data-pcv-page="decky"], #quickaccess_content_999, body.pcv-compte-ouvert) .DialogInput {
   background: var(--pcv-carte) !important; color: var(--pcv-texte) !important; border: 0 !important;
   border-radius: calc(var(--u) * 14) !important; min-height: calc(var(--u) * 44) !important; padding: 0 calc(var(--u) * 16) !important;
   box-shadow: inset 0 2px 4px rgb(from var(--pcv-ombre-c) r g b / .14), inset 0 0 0 1px color-mix(in srgb, var(--pcv-bord-fort) 88%, transparent) !important;
   font-weight: 700 !important; caret-color: var(--pcv-cyan-plein);
 }
-:is({{PagedSettingsDialog@PagedSettingsDialog_PageList}}, .ModalOverlayContent:where(:not(:has(.sc-xv-side))), body[data-pcv-page="decky"], #quickaccess_content_999, body.pcv-compte-ouvert) .DialogInput::placeholder { color: var(--pcv-texte2) !important; opacity: .8; }
-:is({{PagedSettingsDialog@PagedSettingsDialog_PageList}}, .ModalOverlayContent:where(:not(:has(.sc-xv-side))), body[data-pcv-page="decky"], #quickaccess_content_999, body.pcv-compte-ouvert) .DialogInput:focus,
-:is({{PagedSettingsDialog@PagedSettingsDialog_PageList}}, .ModalOverlayContent:where(:not(:has(.sc-xv-side))), body[data-pcv-page="decky"], #quickaccess_content_999, body.pcv-compte-ouvert) .DialogInput_Wrapper.gpfocus .DialogInput {
+:is({{PagedSettingsDialog@PagedSettingsDialog_PageList}}, .ModalOverlayContent:where(:not(.pcv-steamcord)), body[data-pcv-page="decky"], #quickaccess_content_999, body.pcv-compte-ouvert) .DialogInput::placeholder { color: var(--pcv-texte2) !important; opacity: .8; }
+:is({{PagedSettingsDialog@PagedSettingsDialog_PageList}}, .ModalOverlayContent:where(:not(.pcv-steamcord)), body[data-pcv-page="decky"], #quickaccess_content_999, body.pcv-compte-ouvert) .DialogInput:focus,
+:is({{PagedSettingsDialog@PagedSettingsDialog_PageList}}, .ModalOverlayContent:where(:not(.pcv-steamcord)), body[data-pcv-page="decky"], #quickaccess_content_999, body.pcv-compte-ouvert) .DialogInput_Wrapper.gpfocus .DialogInput {
   box-shadow: inset 0 2px 4px rgb(from var(--pcv-ombre-c) r g b / .14), 0 0 0 calc(var(--u) * 3) var(--pcv-cyan-plein), 0 0 calc(var(--u) * 14) color-mix(in srgb, var(--pcv-cyan-plein) 45%, transparent) !important; outline: none !important;
 }
-:is({{PagedSettingsDialog@PagedSettingsDialog_PageList}}, .ModalOverlayContent:where(:not(:has(.sc-xv-side)))) .DialogCheckbox_Container {
+:is({{PagedSettingsDialog@PagedSettingsDialog_PageList}}, .ModalOverlayContent:where(:not(.pcv-steamcord))) .DialogCheckbox_Container {
   background: var(--pcv-verre) !important; box-shadow: var(--pcv-reflet), var(--pcv-ombre) !important; color: var(--pcv-texte) !important;
   border-radius: calc(var(--u) * 18) !important; min-height: calc(var(--u) * 56) !important; padding: 0 calc(var(--u) * 18) !important;
   display: flex !important; align-items: center !important; gap: calc(var(--u) * 14) !important; font-weight: 800 !important;
 }
-:is({{PagedSettingsDialog@PagedSettingsDialog_PageList}}, .ModalOverlayContent:where(:not(:has(.sc-xv-side)))) .DialogCheckbox_Container.gpfocus {
+:is({{PagedSettingsDialog@PagedSettingsDialog_PageList}}, .ModalOverlayContent:where(:not(.pcv-steamcord))) .DialogCheckbox_Container.gpfocus {
   box-shadow: var(--pcv-reflet), 0 0 0 calc(var(--u) * 3) var(--pcv-cyan-plein), 0 0 calc(var(--u) * 16) color-mix(in srgb, var(--pcv-cyan-plein) 40%, transparent) !important;
 }
-:is({{PagedSettingsDialog@PagedSettingsDialog_PageList}}, .ModalOverlayContent:where(:not(:has(.sc-xv-side)))) .DialogCheckbox_Container .DialogToggle_Label { color: var(--pcv-texte) !important; font-size: calc(var(--u) * 17) !important; }
-:is({{PagedSettingsDialog@PagedSettingsDialog_PageList}}, .ModalOverlayContent:where(:not(:has(.sc-xv-side)))) .DialogCheckbox {
+:is({{PagedSettingsDialog@PagedSettingsDialog_PageList}}, .ModalOverlayContent:where(:not(.pcv-steamcord))) .DialogCheckbox_Container .DialogToggle_Label { color: var(--pcv-texte) !important; font-size: calc(var(--u) * 17) !important; }
+:is({{PagedSettingsDialog@PagedSettingsDialog_PageList}}, .ModalOverlayContent:where(:not(.pcv-steamcord))) .DialogCheckbox {
   width: calc(var(--u) * 30) !important; height: calc(var(--u) * 30) !important; flex: none !important; border-radius: calc(var(--u) * 9) !important;
   background: var(--pcv-carte) !important; box-shadow: inset 0 2px 3px rgb(from var(--pcv-ombre-c) r g b / .18), inset 0 0 0 1px var(--pcv-bord-fort) !important;
   display: flex !important; align-items: center !important; justify-content: center !important;
 }
-:is({{PagedSettingsDialog@PagedSettingsDialog_PageList}}, .ModalOverlayContent:where(:not(:has(.sc-xv-side)))) .DialogCheckbox svg { opacity: 0; width: 70% !important; height: 70% !important; }
-:is({{PagedSettingsDialog@PagedSettingsDialog_PageList}}, .ModalOverlayContent:where(:not(:has(.sc-xv-side)))) .DialogCheckbox:is(.Active, .Checked, [aria-checked=true]) {
+:is({{PagedSettingsDialog@PagedSettingsDialog_PageList}}, .ModalOverlayContent:where(:not(.pcv-steamcord))) .DialogCheckbox svg { opacity: 0; width: 70% !important; height: 70% !important; }
+:is({{PagedSettingsDialog@PagedSettingsDialog_PageList}}, .ModalOverlayContent:where(:not(.pcv-steamcord))) .DialogCheckbox:is(.Active, .Checked, [aria-checked=true]) {
   background: var(--pcv-cyan) !important; box-shadow: inset 0 2px 0 rgba(255,255,255,.45), 0 2px 6px color-mix(in srgb, var(--pcv-cyan-plein) 35%, transparent) !important;
 }
-:is({{PagedSettingsDialog@PagedSettingsDialog_PageList}}, .ModalOverlayContent:where(:not(:has(.sc-xv-side)))) .DialogCheckbox:is(.Active, .Checked, [aria-checked=true]) svg { opacity: 1; color: var(--pcv-sur-accent) !important; fill: var(--pcv-sur-accent) !important; stroke: var(--pcv-sur-accent) !important; }
+:is({{PagedSettingsDialog@PagedSettingsDialog_PageList}}, .ModalOverlayContent:where(:not(.pcv-steamcord))) .DialogCheckbox:is(.Active, .Checked, [aria-checked=true]) svg { opacity: 1; color: var(--pcv-sur-accent) !important; fill: var(--pcv-sur-accent) !important; stroke: var(--pcv-sur-accent) !important; }
 
 {{BetaHeaderRow@BetasTable}} {{BetaName@BetaRow}} { color: var(--pcv-texte2) !important; }
 {{BetasTable@BetaRow}} { border: 0 !important; background: transparent !important; }
@@ -2879,9 +2882,6 @@ body[data-pcv-page=fiche] .BasicUI { --basicui-header-height: calc(var(--u) * 96
 
 body.pcv-zone-jaquettes.pcv-zone-jaquettes :is(#pcv-barre .rond, #pcv-bascule) { opacity: 1 !important; transform: none !important; pointer-events: auto !important; }
 
-body.pcv-menu-ouvert:not(#pcv-rien) :is(#pcv-barre .rond, #pcv-bascule) { opacity: 0 !important; pointer-events: none !important; transition: opacity .12s !important; }
-
-body.pcv-menu-ouvert:not(#pcv-rien) {{SearchAndTitleContainer@SearchBox}}{{SearchAndTitleContainer@SearchBox}} { opacity: 0 !important; pointer-events: none !important; transition: opacity .12s !important; }
 body:not(.pcv-zone-jaquettes) #pcv-accueil .jaq.sel { box-shadow: 0 0 0 calc(var(--u) * 4) var(--pcv-lisere), 0 calc(var(--u) * 8) calc(var(--u) * 18) rgb(from var(--pcv-ombre-c) r g b / .25) !important; }
 
 {{TabGroupPanel@QuickAccessMenu}} { padding: calc(var(--u) * 18) !important; margin: calc(var(--u) * -12) calc(var(--u) * -18) calc(var(--u) * -18) !important; width: calc(100% + var(--u) * 36) !important; box-sizing: border-box !important; }
@@ -2892,26 +2892,26 @@ body:not(.pcv-zone-jaquettes) #pcv-accueil .jaq.sel { box-shadow: 0 0 0 calc(var
 body[data-pcv-page="decky"] {{TabRow@TabRowTabs}} { top: calc(var(--u) * 96 - 40px) !important; }
 body[data-pcv-page="decky"] {{TabContentsScroll@TabRow}} { padding-top: calc(var(--u) * 152 - 40px) !important; }
 
-body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}}:not(:has({{PagedSettingsDialog@PagedSettingsDialog_PageList}}, #sgdb-wrap)) { top: calc(var(--u) * 96 - 40px) !important; }
+body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}}:not(.pcv-page-a-part, #pcv-jamais) { top: calc(var(--u) * 96 - 40px) !important; }
 
 body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}} [style*="height: 100vh"][style*="padding-top: 40px"] { margin-top: 40px !important; padding-top: 0 !important; height: calc(100vh - var(--u) * 96) !important; }
 body[data-pcv-page="greffon"] {{TabHeaderRowWrapper@TabRow}} { height: calc(var(--u) * 64) !important; }
 body[data-pcv-page="greffon"] {{TabContentsScroll@TabRow}} { padding-top: calc(var(--u) * 72) !important; }
 
-body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}}:not(:has(#sgdb-wrap)) { color: var(--pcv-texte); }
-body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}}:not(:has(#sgdb-wrap)) :is({{PanelSection@PanelSectionTitle}}, {{PanelSection@PanelSectionTitle}} *),
-body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}}:not(:has(#sgdb-wrap)) [style^="color: rgba(255, 255, 255,"],
-body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}}:not(:has(#sgdb-wrap)) [style*="; color: rgba(255, 255, 255,"] { color: var(--pcv-texte2) !important; }
+body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}}:not(.pcv-page-sgdb, #pcv-jamais) { color: var(--pcv-texte); }
+body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}}:not(.pcv-page-sgdb, #pcv-jamais) :is({{PanelSection@PanelSectionTitle}}, {{PanelSection@PanelSectionTitle}} *),
+body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}}:not(.pcv-page-sgdb, #pcv-jamais) [style^="color: rgba(255, 255, 255,"],
+body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}}:not(.pcv-page-sgdb, #pcv-jamais) [style*="; color: rgba(255, 255, 255,"] { color: var(--pcv-texte2) !important; }
 
-body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}}:not(:has({{PagedSettingsDialog@PagedSettingsDialog_PageList}}, #sgdb-wrap)) * { font-family: var(--pcv-police) !important; }
-body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}}:not(:has({{PagedSettingsDialog@PagedSettingsDialog_PageList}}, #sgdb-wrap)) :is({{GamepadTabbedPage@TabRow}}, :has(> {{GamepadTabbedPage@TabRow}})) { background: transparent !important; }
+body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}}:not(.pcv-page-a-part, #pcv-jamais) * { font-family: var(--pcv-police) !important; }
+body[data-pcv-page="greffon"] {{AbsoluteDiv@TopLevelTransition}}:not(.pcv-page-a-part, #pcv-jamais) :is({{GamepadTabbedPage@TabRow}}, :has(> {{GamepadTabbedPage@TabRow}})) { background: transparent !important; }
 body[data-pcv-page="greffon"] {{TabRow@TabRowTabs}} { top: calc(var(--u) * -8) !important; height: calc(var(--u) * 80) !important; left: calc(var(--u) * 24) !important; }
 body[data-pcv-page="greffon"] {{FixCenterAlignScroll@TabRow}} { box-sizing: border-box !important; align-items: center !important; padding: calc(var(--u) * 20) calc(var(--u) * 44) calc(var(--u) * 20) calc(var(--u) * 20) !important; }
 
-body[data-pcv-page="greffon"] :is(.amd-status, .amd-row.amd-sep), body[data-pcv-page="greffon"] .Panel:has(> .Panel > hr) > div:not([class]) { font-size: calc(var(--u) * 15) !important; font-weight: 900 !important; color: var(--pcv-texte2) !important; opacity: 1 !important; border: 0 !important; text-transform: none !important; letter-spacing: 0 !important; }
+body[data-pcv-page="greffon"] :is(.amd-status, .amd-row.amd-sep), body[data-pcv-page="greffon"] .Panel.pcv-panneau-filet:not(hr) > div:not([class]) { font-size: calc(var(--u) * 15) !important; font-weight: 900 !important; color: var(--pcv-texte2) !important; opacity: 1 !important; border: 0 !important; text-transform: none !important; letter-spacing: 0 !important; }
 body[data-pcv-page="greffon"] :is(.amd-stack, .amd-list) { gap: var(--pcv-ecart-choix) !important; }
-body[data-pcv-page="greffon"] .Panel[style*="width: 95%"]:has(> .Panel + hr) { display: flex !important; flex-direction: column !important; gap: var(--pcv-ecart-choix) !important; margin: calc(var(--u) * 8) auto calc(var(--u) * 16) !important; }
-body[data-pcv-page="greffon"] .Panel:has(> .Panel + hr) > hr { display: none !important; }
+body[data-pcv-page="greffon"] .Panel[style*="width: 95%"].pcv-panneau-filet-voisin:not(hr) { display: flex !important; flex-direction: column !important; gap: var(--pcv-ecart-choix) !important; margin: calc(var(--u) * 8) auto calc(var(--u) * 16) !important; }
+body[data-pcv-page="greffon"] .Panel.pcv-panneau-filet-voisin:not(hr) > hr { display: none !important; }
 
 body[data-pcv-page="greffon"] .DialogButton._DialogLayout[style*="padding: 0px;"] { padding: var(--pcv-ligne-marge) !important; }
 
@@ -3114,6 +3114,8 @@ html[data-pcv-jeu-carte] [data-pcv-jeu]{{Disabled@ItemOuter}} { opacity: .5 !imp
 
 html[data-pcv-pe] body > :not(.pcv-pe, #pcv-osd) { opacity: 0 !important; pointer-events: none !important; }
 
+html[data-pcv-pe]:not([data-pcv-pe-cadre]) body > :not(.pcv-pe, #pcv-osd) { display: none !important; }
+
 html[data-pcv-pe-sous] {{AppColumn@ItemOuter}} { display: flex !important; }
 .pcv-titre-appli svg.ico, .pcv-pe svg.ico { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 
@@ -3134,6 +3136,8 @@ html[data-pcv-pe-sous] {{AppColumn@ItemOuter}} { display: flex !important; }
 body:is(.pcv-ouvert-home, .pcv-ouvert-ar) #header {{HeaderItem@Header}} { visibility: hidden !important; }   
 
 body:is(.pcv-ouvert-home, .pcv-ouvert-ar) {{BackgroundGlass@Blur}}{{Visible@BackgroundGlass}} { display: none !important; }
+
+body.pcv-menu-ouvert {{BackgroundGlass@Blur}}{{Visible@BackgroundGlass}} { background: transparent !important; backdrop-filter: none !important; }
 .pcv-pe .nacre { position: absolute; inset: 0; background: var(--pcv-menu-voile); }
 
 .pcv-pe { --halo: 0 0 4px rgb(var(--pcv-halo-rgb) / .95), 0 0 12px rgb(var(--pcv-halo-rgb) / .85), 0 0 22px rgb(var(--pcv-halo-rgb) / .6); }
@@ -3176,7 +3180,8 @@ body:is(.pcv-ouvert-home, .pcv-ouvert-ar) {{BackgroundGlass@Blur}}{{Visible@Back
 
 #pcv-home .instantane, .pcv-zoom .zoom i { background-color: var(--pcv-bulle); background-image: var(--pcv-home-image, none), var(--pcv-home-flou, none);
   background-position: center; background-size: var(--pcv-home-taille, cover), cover; background-repeat: no-repeat; }
-#pcv-home .instantane canvas.direct, .pcv-zoom .zoom i canvas.direct, #pcv-home .instantane canvas.brute { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity .15s; }
+
+#pcv-home .instantane canvas.direct, .pcv-zoom .zoom i canvas.direct, #pcv-home .instantane canvas.brute { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; }
 #pcv-home .instantane canvas.flou, .pcv-zoom .zoom i canvas.flou { object-fit: cover; z-index: -1; }
 #pcv-home.en-direct .instantane canvas.direct, .pcv-zoom .zoom i canvas.direct, #pcv-home .instantane canvas.brute { opacity: 1; }
 #pcv-home .instantane .logo { position: absolute; z-index: 1; left: 26px; bottom: 18px; width: 230px; height: 110px; background: left bottom / contain no-repeat; background-image: var(--pcv-home-logo); filter: drop-shadow(0 3px 6px rgba(0,0,0,.6)); }
@@ -3234,7 +3239,7 @@ body:is(.pcv-ouvert-home, .pcv-ouvert-ar) {{BackgroundGlass@Blur}}{{Visible@Back
 :is(#pcv-home, #pcv-ar) { --pcv-rangement-u: 1.5px; }
 #pcv-home .icone.porte .pcv-marque-relief { position: relative; z-index: 9; transform: var(--pcv-porte-transform); box-shadow: var(--pcv-porte-ombre) !important; }
 #pcv-home.en-rangement .pilule.titre { visibility: hidden; }
-:is(#pcv-home, #pcv-ar).anim .deplacee { animation: none; }   
+
 #pcv-home .rangement { position: absolute; left: 50%; top: 45px; transform: translateX(-50%); margin: 0; }
 #pcv-ar .tuile-g.porte { position: relative; z-index: 9; transform: var(--pcv-porte-transform); box-shadow: var(--pcv-porte-ombre) !important; }
 #pcv-ar .sousecran > .rangement { position: absolute; left: 50%; top: 48px; transform: translateX(-50%); margin: 0; }   
@@ -3364,23 +3369,17 @@ body:is(.pcv-ouvert-home, .pcv-ouvert-ar) {{BackgroundGlass@Blur}}{{Visible@Back
 .pcv-pe.masque-ouverture { opacity: 0; }
 @keyframes pcv-home-entre { from { opacity: 0; transform: translateY(40px) scale(.94); } to { opacity: 1; transform: none; } }
 @keyframes pcv-home-entre-c { from { opacity: 0; transform: translate(-50%, 40px) scale(.94); } to { opacity: 1; transform: translateX(-50%); } }
-@keyframes pcv-home-apparait { from { opacity: 0; } to { opacity: 1; } }
-
-.pcv-pe.anim .entre { animation: pcv-home-entre var(--pcv-panneau-duree) var(--pcv-panneau-courbe) both; animation-delay: var(--d, 0s); }
 
 .pcv-pe.anim .entre { will-change: transform, opacity; }
-#pcv-home.anim .titre.entre { animation-name: pcv-home-entre-c; }
-.pcv-pe.anim :is(.fond, .nacre) { animation: pcv-home-apparait var(--pcv-panneau-duree) ease-out both; }
+
+@keyframes pcv-home-parait { from { opacity: 0; } to { opacity: 1; } }
 
 .pcv-pe { --pcv-sortie-duree: .12s; --pcv-sortie-cascade: .08s;
   --pcv-sortie-k: .174; }   
 @keyframes pcv-pe-sort { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(40px) scale(.94); } }
 @keyframes pcv-pe-sort-c { from { opacity: 1; transform: translateX(-50%); } to { opacity: 0; transform: translate(-50%, 40px) scale(.94); } }
 @keyframes pcv-pe-sort-fond { from { opacity: 1; } to { opacity: 0; } }
-.pcv-pe.fermeture .entre { animation: pcv-pe-sort var(--pcv-sortie-duree) ease-in both;
-  animation-delay: max(0s, calc(var(--pcv-sortie-cascade) - var(--d, 0s) * var(--pcv-sortie-k))); will-change: transform, opacity; }
-#pcv-home.fermeture .titre.entre { animation-name: pcv-pe-sort-c; }
-.pcv-pe.fermeture :is(.fond, .nacre) { animation: pcv-pe-sort-fond calc(var(--pcv-sortie-cascade) + var(--pcv-sortie-duree)) linear both; }
+
 .pcv-pe.fermeture { pointer-events: none; }
 
 .pcv-pe.attente { visibility: hidden; }
@@ -3577,7 +3576,7 @@ html[data-pcv-pe-cadre] [id^="quickaccess_content_"] { translate: calc(var(--pcv
 #pcv-ar .bande-g > .tuile-c.on > b { opacity: 1; }
 #pcv-ar .ico-c svg { width: 55%; height: 55%; color: var(--pcv-cyan-plein); }
 
-#pcv-ar .ico-c > :not(svg):has(> svg) { display: flex !important; align-items: center; justify-content: center; width: 100%; height: 100%; }
+#pcv-ar .ico-c > [data-pcv-enveloppe] { display: flex !important; align-items: center; justify-content: center; width: 100%; height: 100%; }
 #pcv-ar .cadre.greffons .panneau { top: calc(124px + var(--u) * 216); }
 
 :is(#pcv-steamu, #pcv-stockage, #pcv-parametres, #pcv-spotpass-page, #pcv-ar) :is(.colonne, .contenu), #pcv-miimaker .colonne-mm { padding: var(--pcv-marge-ombre); margin: calc(var(--pcv-marge-ombre) * -1); scroll-padding: var(--pcv-marge-ombre); pointer-events: none;
@@ -3616,7 +3615,7 @@ html [data-pcv-greffon-tiers]::-webkit-scrollbar, html [data-pcv-greffon-tiers] 
 #quickaccess_content_999[data-pcv-greffon-tiers] > .Panel > {{Title@QuickAccessMenu}}:not(:has(> :not(:first-child):is(button, .Focusable), > :not(:first-child) :is(button, .Focusable))) { display: none !important; }
 #quickaccess_content_999[data-pcv-greffon-tiers] > .Panel > {{Title@QuickAccessMenu}} > :first-child { display: none !important; }
 #quickaccess_content_999[data-pcv-greffon-tiers] > .Panel > div:not({{Title@QuickAccessMenu}}) { padding-top: 0 !important; }
-#quickaccess_content_999[data-pcv-greffon-tiers] > .Panel > {{Title@QuickAccessMenu}} div[style*="margin-right: auto"]:not(:has(button, .Focusable)) { visibility: hidden !important; }
+#quickaccess_content_999[data-pcv-greffon-tiers] > .Panel > {{Title@QuickAccessMenu}} div[style*="margin-right: auto"][data-pcv-sans-commande] { visibility: hidden !important; }
 
 #quickaccess_content_999[data-pcv-greffon-tiers] {{Field@FieldLabel}}:is(.gpfocus, .gpfocuswithin):not(:has(.DialogButton.gpfocus)),
 #quickaccess_content_999[data-pcv-greffon-tiers] .DialogButton._DialogLayout.gpfocus { background: var(--pcv-verre) !important; color: var(--pcv-texte) !important; box-shadow: var(--pcv-reflet), var(--pcv-anneau-choisi) !important; }
@@ -3627,7 +3626,7 @@ html [data-pcv-greffon-tiers]::-webkit-scrollbar, html [data-pcv-greffon-tiers] 
 
 #quickaccess_content_999[data-pcv-greffon-tiers] {{Field@FieldLabel}}[data-pcv-sans-cadre] { background: none !important; box-shadow: none !important; padding: 0 !important; min-height: 0 !important; }
 #quickaccess_content_999[data-pcv-greffon-tiers] {{Field@FieldLabel}}[data-pcv-sans-cadre]::before, #quickaccess_content_999[data-pcv-greffon-tiers] {{Field@FieldLabel}}[data-pcv-sans-cadre]::after { display: none !important; }
-#quickaccess_content_999[data-pcv-greffon-tiers] {{Field@FieldLabel}}[data-pcv-sans-cadre] > {{FieldLabelRow@FieldLabel}}:not(:has(*:not(:empty))) { display: none !important; }
+#quickaccess_content_999[data-pcv-greffon-tiers] {{Field@FieldLabel}}[data-pcv-sans-cadre] > {{FieldLabelRow@FieldLabel}}[data-pcv-vide] { display: none !important; }
 
 #quickaccess_content_999[data-pcv-greffon-tiers] {{PanelSection@PanelSectionTitle}} { padding-bottom: 14px !important; }
 #quickaccess_content_999[data-pcv-greffon-tiers] {{PanelSectionTitle@PanelSectionRow}} { margin: 12px 0 10px !important; padding: 0 8px !important; line-height: 1.3 !important; height: auto !important; }
@@ -3671,7 +3670,7 @@ html [data-pcv-greffon-tiers]::-webkit-scrollbar, html [data-pcv-greffon-tiers] 
 
 #quickaccess_content_999#quickaccess_content_999 [data-pcv-cache] { display: none !important; }   
 #quickaccess_content_999[data-pcv-greffon-tiers] [data-pcv-cartes] { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; align-items: stretch; padding-left: 0 !important; padding-right: 0 !important; }
-#quickaccess_content_999[data-pcv-greffon-tiers] [data-pcv-cartes] > :is({{PanelSectionTitle@PanelSectionRow}}, [data-pcv-large], [data-pcv-repli-titre], :has([data-pcv-repli])) { grid-column: 1 / -1; }
+#quickaccess_content_999[data-pcv-greffon-tiers] [data-pcv-cartes] > :is({{PanelSectionTitle@PanelSectionRow}}, [data-pcv-large], [data-pcv-repli-titre], :has(.DialogButton[data-pcv-repli])) { grid-column: 1 / -1; }
 #quickaccess_content_999[data-pcv-greffon-tiers] [data-pcv-cartes] > {{PanelSectionRow@PanelSectionTitle}} { margin: 0 !important; min-width: 0; }
 #quickaccess_content_999[data-pcv-greffon-tiers] [data-pcv-cartes] > {{PanelSectionRow@PanelSectionTitle}} > {{Field@FieldLabel}}:only-child { height: 100% !important; box-sizing: border-box !important; }
 
@@ -3689,7 +3688,7 @@ html [data-pcv-greffon-tiers]::-webkit-scrollbar, html [data-pcv-greffon-tiers] 
 #quickaccess_content_999[data-pcv-greffon-tiers] {{FieldLabelRow@FieldLabel}} > {{FieldChildrenInner@FieldIcon}} { flex: none !important; margin-left: auto !important; white-space: nowrap !important; }
 
 #quickaccess_content_999[data-pcv-greffon="Speed Test"] svg[preserveAspectRatio="none"] { width: 100% !important; height: 90px !important; }
-#quickaccess_content_999[data-pcv-greffon="Speed Test"] div:has(> svg[preserveAspectRatio="none"]) { height: auto !important; }
+#quickaccess_content_999[data-pcv-greffon="Speed Test"] div[data-pcv-courbe] { height: auto !important; }
 
 #quickaccess_content_999[data-pcv-greffon="Decky-Framegen"] {{PanelSectionRow@PanelSectionTitle}} img { max-height: 72px !important; width: auto !important; }
 
@@ -3882,6 +3881,9 @@ html[data-pcv-pe-cadre] [id^="quickaccess_content_"][data-pcv-main] { visibility
   background: var(--pcv-verre); box-shadow: var(--pcv-reflet), var(--pcv-ombre); font-family: var(--pcv-police); color: var(--pcv-texte);
   opacity: 0; transform: translate(-50%, calc(var(--u) * -16)) scale(.96); transition: opacity .22s ease-out, transform .22s ease-out; pointer-events: none; will-change: transform, opacity; touch-action: none; }
 #pcv-osd.vu { opacity: 1; transform: translate(-50%, 0) scale(1); pointer-events: auto; }
+
+#pcv-home .titre { transition: opacity .22s ease-out; }
+body.pcv-osd-vu #pcv-home .titre { opacity: 0 !important; }
 
 #pcv-osd.vu.large { transform: translate(-50%, calc(var(--u) * 6)) scale(1.35); }
 
@@ -4152,17 +4154,17 @@ body {{New@UserList}}.gpfocus {{Icon@UserList}}::after { content: ""; position: 
 body:not(.pcv-compte-ouvert) :is({{Existing@UserList}}, {{New@UserList}}) {{Name@UserList}} { font-family: var(--pcv-police) !important; font-weight: 800 !important; font-size: calc(var(--u) * 15) !important;
   color: var(--pcv-texte2) !important; opacity: 1 !important; margin-top: calc(var(--u) * 10) !important; }
 
-body:not(.pcv-compte-ouvert) form:has({{Existing@UserList}}) .DialogBody > div > div:first-child { margin-bottom: calc(var(--u) * 22) !important; }
-body:not(.pcv-compte-ouvert) form:has({{Existing@UserList}}) .DialogBody > div > div:nth-child(2) { margin-bottom: calc(var(--u) * 24) !important; }
-body:not(.pcv-compte-ouvert) form:has({{Existing@UserList}}) :is({{Existing@UserList}}, {{New@UserList}}) { width: max-content !important; min-width: calc(var(--u) * 126) !important; margin: 0 calc(var(--u) * 14) !important; }
-body:not(.pcv-compte-ouvert) form:has({{Existing@UserList}}) .DialogBody > div > div:last-child { min-height: calc(var(--u) * 56) !important; padding: 0 calc(var(--u) * 14) 0 calc(var(--u) * 22) !important; border: 0 !important; border-radius: calc(var(--u) * 28) !important;
+body:not(.pcv-compte-ouvert) form.pcv-liste-comptes .DialogBody > div > div:first-child { margin-bottom: calc(var(--u) * 22) !important; }
+body:not(.pcv-compte-ouvert) form.pcv-liste-comptes .DialogBody > div > div:nth-child(2) { margin-bottom: calc(var(--u) * 24) !important; }
+body:not(.pcv-compte-ouvert) form.pcv-liste-comptes :is({{Existing@UserList}}, {{New@UserList}}) { width: max-content !important; min-width: calc(var(--u) * 126) !important; margin: 0 calc(var(--u) * 14) !important; }
+body:not(.pcv-compte-ouvert) form.pcv-liste-comptes .DialogBody > div > div:last-child { min-height: calc(var(--u) * 56) !important; padding: 0 calc(var(--u) * 14) 0 calc(var(--u) * 22) !important; border: 0 !important; border-radius: calc(var(--u) * 28) !important;
   background: var(--pcv-verre) !important; box-shadow: var(--pcv-reflet), var(--pcv-ombre) !important; display: flex !important; align-items: center !important; gap: calc(var(--u) * 16) !important; }
-body:not(.pcv-compte-ouvert) form:has({{Existing@UserList}}) .DialogBody > div > div:last-child * { font-family: var(--pcv-police) !important; font-size: calc(var(--u) * 16) !important; font-weight: 800 !important; color: var(--pcv-texte) !important;
+body:not(.pcv-compte-ouvert) form.pcv-liste-comptes .DialogBody > div > div:last-child * { font-family: var(--pcv-police) !important; font-size: calc(var(--u) * 16) !important; font-weight: 800 !important; color: var(--pcv-texte) !important;
   white-space: normal !important; overflow: visible !important; line-height: 1.25 !important; }
 
-body:not(.pcv-compte-ouvert) form:has({{Existing@UserList}}) :is({{Existing@UserList}}, {{New@UserList}}) { box-shadow: none !important; background: transparent !important; outline: 0 !important; }
-body:not(.pcv-compte-ouvert) form:has({{Existing@UserList}}) :is({{Existing@UserList}}, {{New@UserList}}) {{Icon@UserList}} { transition: transform .22s cubic-bezier(.3,1.5,.5,1) !important; }
-body:not(.pcv-compte-ouvert) form:has({{Existing@UserList}}) :is({{Existing@UserList}}, {{New@UserList}}).gpfocus {{Icon@UserList}} { transform: translateY(calc(var(--u) * -6)) scale(1.05) !important; }
+body:not(.pcv-compte-ouvert) form.pcv-liste-comptes :is({{Existing@UserList}}, {{New@UserList}}) { box-shadow: none !important; background: transparent !important; outline: 0 !important; }
+body:not(.pcv-compte-ouvert) form.pcv-liste-comptes :is({{Existing@UserList}}, {{New@UserList}}) {{Icon@UserList}} { transition: transform .22s cubic-bezier(.3,1.5,.5,1) !important; }
+body:not(.pcv-compte-ouvert) form.pcv-liste-comptes :is({{Existing@UserList}}, {{New@UserList}}).gpfocus {{Icon@UserList}} { transform: translateY(calc(var(--u) * -6)) scale(1.05) !important; }
 
 #pcv-compte { position: fixed; inset: 0; z-index: 1; pointer-events: none; background: var(--pcv-fond-page); font-family: var(--pcv-police); color: var(--pcv-texte); }
 
@@ -4295,6 +4297,8 @@ html.pcv-sans-mouvement :is([id^="pcv-"], [id^="pcv-"] *)::before,
 html.pcv-sans-mouvement :is([id^="pcv-"], [id^="pcv-"] *)::after {
   animation: none !important; transition: none !important; scroll-behavior: auto !important;
 }
+
+.pilule.etat .pcv-mode-npd:not([hidden]) { display: flex; margin: 0 calc(var(--u) * 10) 0 calc(var(--u) * -3); }
 .pilule.etat .pcv-mode-npd svg { width: calc(var(--u) * 22); height: calc(var(--u) * 22); }
 .pilule.etat .pile { position: relative; }
 
@@ -4320,8 +4324,8 @@ html #sgdb-wrap .sgdb-asset-toolbar .filter-buttons { flex: 0 0 auto; }
 html #sgdb-wrap .sgdb-asset-toolbar .size-slider { flex: 0 1 calc(var(--u) * 420); margin-left: auto; padding: calc(var(--u) * 12) !important; }
 html #sgdb-wrap #images-container { gap: calc(var(--u) * 28); padding: calc(var(--u) * 18) calc(var(--u) * 10) calc(var(--u) * 40);
   grid-template-columns: repeat(auto-fill, minmax(min(calc(var(--asset-size) * 1.4), 100%), calc(var(--asset-size) * 1.4))) !important; }
-html #sgdb-wrap #images-container:not(:has(.asset-box-wrap)) { display: flex; min-height: calc(var(--u) * 360); align-items: center; justify-content: center; font: 800 calc(var(--u) * 22) var(--pcv-police); color: var(--pcv-texte2); }
-html #sgdb-wrap #images-container:not(:has(.asset-box-wrap)) > :first-child:empty { display: none; }
+html #sgdb-wrap #images-container:not(.pcv-images-pleines) { display: flex; min-height: calc(var(--u) * 360); align-items: center; justify-content: center; font: 800 calc(var(--u) * 22) var(--pcv-police); color: var(--pcv-texte2); }
+html #sgdb-wrap #images-container:not(.pcv-images-pleines) > :first-child:empty { display: none; }
 html #sgdb-wrap .asset-box-wrap .image-wrap { border-radius: calc(var(--u) * 16); overflow: hidden; box-shadow: var(--pcv-reflet), var(--pcv-ombre); }
 html #sgdb-wrap .asset-box-wrap .image-wrap:is(.gpfocus, :focus-visible) { outline: none !important; box-shadow: var(--pcv-reflet), 0 0 0 calc(var(--u) * 4) var(--pcv-anneau-c), 0 0 0 calc(var(--u) * 7) var(--pcv-cyan-plein); }
 body:has(#sgdb-wrap) {{BasicFooter@FooterLegend}} { display: flex !important; background: none !important; }

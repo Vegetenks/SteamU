@@ -9,7 +9,8 @@ HAUTEURS, RATIO, DEFAUT = (800, 1200, 2400), 16 / 10, 1200
 POSE = threading.Lock()             
 NOTRE = "/uioverrides/movies/" + FILM   
 NOTRE_IMAGE = "/uioverrides/movies/" + IMAGE
-MUSIQUE = "steamu-musique.webm"   
+MUSIQUE = "steamu/steamu-musique.webm"   
+ANCIENNE_MUSIQUE = "steamu-musique.webm"   
 NOTRE_MUSIQUE = "/uioverrides/movies/" + MUSIQUE
 STEAM = {"id": "0", "chemin": "", "melange": False}   
 CHAMPS = {"id": 16000, "chemin": 16001, "melange": 16002}
@@ -76,7 +77,7 @@ def source(apparence, ext="webm", haut=DEFAUT):
     return "demarrage-%s-%d.%s" % (apparence if apparence in APPARENCES else "clair", haut if haut in HAUTEURS else DEFAUT, ext)
 
 def poser(donnees, films, apparence, son, haut=DEFAUT):
-    films.mkdir(parents=True, exist_ok=True)
+    (films / MUSIQUE).parent.mkdir(parents=True, exist_ok=True); (films / ANCIENNE_MUSIQUE).unlink(missing_ok=True)
     film, tmp = donnees / source(apparence, "webm", haut), films / (FILM + ".tmp")
     with POSE:
         shutil.copy(donnees / source(apparence, "jpg", haut), films / (IMAGE + ".tmp")); os.replace(films / (IMAGE + ".tmp"), films / IMAGE)

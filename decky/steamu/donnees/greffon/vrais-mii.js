@@ -558,6 +558,31 @@
       P[K.hz] = 0.03 * s;
       P[K.plat] = 1;
     },
+    // (21/11) marcher fatigué : pas lents et lourds (le corps s'affaisse à chaque appui), épaules basses, bras ballants, buste
+    // et tête penchés, souffle court
+    fatigue: (P, t, m) => {
+      ANIMS.marcher(P, t * 0.62, m);
+      const c = t * 0.62 * PI2 * 1.7 * m.cadence + m.ph, co = Math.cos(c), r = Math.sin(t * PI2 * 1.9);
+      P[K.egx] *= 0.35;
+      P[K.edx] *= 0.35;
+      P[K.egz] = P[K.edz] = 0.06;
+      P[K.cg] = P[K.cd] = 0.12;
+      P[K.by] = -0.022 * Math.abs(co) - 0.01;
+      P[K.tx] = 0.3 + 0.03 * r;
+      P[K.hx] = 0.22 + 0.04 * r;
+      P[K.ty] *= 0.5;
+    },
+    // (21/11) reprendre son souffle : penché, les mains sur les genoux, le dos qui se soulève vite
+    souffler: (P, t, m) => {
+      const r = Math.sin(t * PI2 * 2.2);
+      accroupir(P, 0.3, m);
+      P[K.tx] = 0.75 + 0.05 * r;
+      P[K.egx] = P[K.edx] = -0.75;
+      P[K.egz] = P[K.edz] = 0.3;
+      P[K.cg] = P[K.cd] = 0.2;
+      P[K.hx] = -0.25 + 0.06 * r;
+      P[K.by] += 4e-3 * r;
+    },
     courir: (P, t, m) => {
       const c = t * PI2 * 2.6 * m.cadence + m.ph, s = Math.sin(c), co = Math.cos(c);
       P[K.hgx] = -0.85 * s - 0.15;
@@ -728,6 +753,23 @@
       P[K.gd] = 0.8 * q;
       P[K.hx] = -0.25 + 0.25 * q;
       P[K.tx] = 0.25 * q;
+    },
+    // (22/11, l'auteur : « il reste tout droit, raide, tout pointu ») mis hors combat : les genoux cèdent, le buste s'affaisse,
+    // la tête et les bras suivent en retard, mous, avec un petit ballant qui s'amortit ; m.plonge (0 à 1, tenu par la scène)
+    // le plie en avant par-dessus un bord (les bras pendent vers le sol, la tête rentre)
+    affaisser: (P, t, m) => {
+      const k = lisse(t / 0.35), b = lisse((t - 0.12) / 0.45), r = lisse((t - 0.22) / 0.5), p = lisse(m.plonge ?? 0), am = Math.exp(-2.6 * t);
+      accroupir(P, 0.72 * k * (1 - 0.45 * p), m);
+      P[K.tx] += 0.3 * b + 1.05 * p;
+      P[K.tz] = 0.08 * b * Math.sin(t * 2.1 + m.ph) * (1 - p);
+      P[K.hx] = 0.42 * r + 0.25 * p + 0.12 * am * Math.sin(t * 9);
+      P[K.hz] = 0.14 * r * (1 - p);
+      const pend = -(0.3 * b + 1.05 * p) * 0.85;
+      P[K.egx] = pend + 0.2 * am * Math.sin(t * 7);
+      P[K.edx] = pend + 0.2 * am * Math.sin(t * 7 + 1.3);
+      P[K.egz] = P[K.edz] = 0.2 + 0.18 * (1 - r);
+      P[K.cg] = 0.25 + 0.15 * am * Math.sin(t * 8);
+      P[K.cd] = 0.3 + 0.15 * am * Math.sin(t * 8 + 2);
     },
     tomber: (P, t, m) => {
       const f = Math.sin(t * 16), g = Math.sin(t * 13 + 1);
@@ -1080,6 +1122,21 @@
       accroupir(P, 0.25 * r, m);
       P[K.tx] += 0.2 * r;
     },
+    // miner : le bras droit lève l'outil au-dessus de l'épaule et l'abat devant soi, encore et encore (cycle de 1 / 2,4 s :
+    // levée lente, coup sec à 0,62 du cycle, outil au contact jusqu'à la levée suivante) (21/11)
+    miner: (P, t, m) => {
+      const c = t * 2.4 % 1, l = c < 0.62 ? lisse(c / 0.62) : 1 - lisse((c - 0.62) / 0.12);
+      accroupir(P, 0.12, m);
+      P[K.edx] = -0.7 - 1.9 * l;
+      P[K.edz] = 0.2;
+      P[K.cd] = 0.2 + 0.7 * l;
+      P[K.tx] = 0.26 - 0.16 * l;
+      P[K.ty] = 0.12;
+      P[K.egz] = 0.4;
+      P[K.egx] = -0.3;
+      P[K.cg] = 0.9;
+      P[K.hx] = 0.18 - 0.12 * l;
+    },
     // poings sur les hanches, le pied qui tape (impatient)
     impatient: (P, t, m) => {
       P[K.egz] = P[K.edz] = 0.55;
@@ -1361,6 +1418,7 @@
     "hisser",
     "suspendu",
     "tomber",
+    "affaisser",
     "porter",
     "porterMarche",
     "pousser",
@@ -1397,6 +1455,9 @@
     "brasTendus",
     "deposer",
     "fin",
+    "miner",
+    "fatigue",
+    "souffler",
     "pose1",
     "pose2",
     "pose3",
@@ -1448,6 +1509,9 @@
     garde: "fache",
     coupPied: "fache",
     brandir: "effort",
+    miner: "effort",
+    fatigue: "effort",
+    souffler: "effort",
     brasTendus: "neutre",
     deposer: "neutre",
     plaque: "neutre",
@@ -1596,7 +1660,7 @@
     };
     m.allerVers = (but, o = {}) => {
       const v = FOULEE[o.courir ? "courir" : "marcher"] * (o.vitesse || 1) * m.taille, pos = objet.position;
-      m.jouer(o.courir ? "courir" : "marcher");
+      m.jouer(o.anim || (o.courir ? "courir" : "marcher"));
       return lancer("aller", (dt) => {
         const dx = but.x - pos.x, dz = but.z - pos.z, d = Math.hypot(dx, dz), pas = v * dt;
         if (d <= pas) {
@@ -2061,6 +2125,7 @@
       m.salto.rotation.x = p.salto.rotation.x;
       m.amplitude = p.amplitude;
       m.hisse = p.hisse;
+      m.plonge = p.plonge;
       m.bras = p.bras;
       m.sens = p.sens;
       m.regard = p.regard;

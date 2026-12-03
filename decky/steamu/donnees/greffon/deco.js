@@ -33,7 +33,9 @@
   racine.id = "pcv-deco";
   racine.hidden = true;
   racine.innerHTML = `<style>${css(`
-    #pcv-deco { position: fixed; inset: 98u 0 0 0; z-index: 8510; pointer-events: none; font-family: var(--pcv-police); color: var(--pcv-texte);
+    
+    #pcv-deco, #pcv-deco-boite { position: fixed; inset: 98u 0 0 0; pointer-events: none; } #pcv-deco-boite { z-index: 8520; }
+    #pcv-deco { z-index: 8510; font-family: var(--pcv-police); color: var(--pcv-texte);
       user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
     #pcv-deco[hidden] { display: none; }
     #pcv-deco.cache { visibility: hidden; }
@@ -81,7 +83,9 @@
     #pcv-deco .it .tag { position: absolute; left: 50%; bottom: -6u; transform: translateX(-50%); padding: 1u 7u; border-radius: 8u; background: #8a63ff; color: var(--pcv-sur-accent); font-size: 10u; font-weight: 900; white-space: nowrap; }
     #pcv-deco .it .tag.mo { background: var(--pcv-texte2); }
     #pcv-deco .it.main { background: var(--pcv-carte); transform: translateY(-5u); box-shadow: 0 0 0 4u var(--pcv-anneau-c), 0 0 0 8u var(--pcv-cyan-plein), 0 8u 16u rgba(30,120,190,.3); }
-    #pcv-deco.manette .it.choisi { box-shadow: 0 0 0 4u var(--pcv-anneau-c), 0 0 0 8u #ff8a1f; }
+    #pcv-deco .boite-b { align-self: center; }
+    #pcv-deco .boite-b .ic { width: 26u; text-align: center; font-size: 20u; }
+    #pcv-deco.manette .it.choisi, #pcv-deco.manette .boite-b.choisi { box-shadow: 0 0 0 4u var(--pcv-anneau-c), 0 0 0 8u #ff8a1f; }
     #pcv-deco .vide-p { margin: 0 auto; padding: 0 20u; text-align: center; font-size: 16u; font-weight: 800; color: var(--pcv-texte2); }
     
     #pcv-deco .aide { position: absolute; right: 24u; top: 6u; display: flex; align-items: center; gap: 10u; height: 42u; padding: 0 18u 0 8u; border-radius: 21u;
@@ -124,6 +128,11 @@
   document.body.appendChild(racine);
   fins.push(() => racine.remove());
   const $ = (s) => racine.querySelector(s), bande = $(".bande"), tiroir = $(".tiroir");
+  const fondBoite = document.createElement("div");
+  fondBoite.id = "pcv-deco-boite";
+  document.body.appendChild(fondBoite);
+  fins.push(() => fondBoite.remove());
+  let boiteOuverte = false;
   let actif = false, zone = "palette", manette = false, ong = 0, it = 0, choisie = -1, chargement = null;
   let main = null;
   let porte = null;
@@ -285,15 +294,17 @@
   const dessinerBande = () => {
     observateur?.disconnect();
     it = Math.min(it, Math.max(0, items().length - 1));
+    const bouton = `<button class="bt boite-b" data-k="-1"><span class="ic">\u{1F3C5}</span>${T("arcade.boite_titre")}</button>`;
     if (chargement) {
       bande.innerHTML = `<div class="vide-p">${T("deco.boite_ouvre")}</div>`;
       return;
     }
     if (!series.length) {
-      bande.innerHTML = `<div class="vide-p">${T("deco.pas_de_badges")}</div>`;
+      bande.innerHTML = bouton + `<div class="vide-p">${T("deco.pas_de_badges")}</div>`;
+      majNombres();
       return;
     }
-    bande.innerHTML = items().map((o, k) => {
+    bande.innerHTML = bouton + items().map((o, k) => {
       const large = o.w > o.h, bw = large ? 170 : 80, s = Math.min((bw - 14) / o.w, 66 / o.h);
       return `<div class="it${large ? " large" : ""}" data-k="${k}" data-id="${echap(o.id)}"><img alt="" draggable="false" style="width:calc(var(--u) * ${(o.w * s).toFixed(1)});height:calc(var(--u) * ${(o.h * s).toFixed(1)})">` + (o.morceaux ? `<span class="tag">${o.w}\xD7${o.h}</span>` : o.morceau ? `<span class="tag mo">${T("deco.morceau_n", { k: o.morceau.k + 1, n: o.morceau.sur })}</span>` : "") + `<em></em></div>`;
     }).join("");
@@ -307,17 +318,28 @@
     majNombres();
   };
   fins.push(() => observateur?.disconnect());
-  const majNombres = () => bande.querySelectorAll(".it").forEach((e) => {
-    const o = items()[+e.dataset.k];
-    if (!o) return;
-    const n = nombre(o);
-    e.querySelector("em").textContent = "\xD7" + n;
-    e.classList.toggle("zero", n <= 0);
-    e.hidden = !!o.freres && n <= 0;
-    e.classList.toggle("main", main?.o === o);
-    e.classList.toggle("choisi", zone === "palette" && +e.dataset.k === it);
-  });
-  const montrerItem = () => montrer(bande, bande.querySelector(`.it[data-k="${it}"]`));
+  const majNombres = () => {
+    bande.querySelectorAll(".it").forEach((e) => {
+      const o = items()[+e.dataset.k];
+      if (!o) return;
+      const n = nombre(o);
+      e.querySelector("em").textContent = "\xD7" + n;
+      e.classList.toggle("zero", n <= 0);
+      e.hidden = !!o.freres && n <= 0;
+      e.classList.toggle("main", main?.o === o);
+      e.classList.toggle("choisi", zone === "palette" && +e.dataset.k === it);
+    });
+    bande.querySelector(".boite-b")?.classList.toggle("choisi", zone === "palette" && it < 0);
+  };
+  const montrerItem = () => montrer(bande, bande.querySelector(`[data-k="${it}"]`));
+  const ouvrirBoite = () => {
+    if (boiteOuverte || !arc()?.boite) return son("bord");
+    boiteOuverte = true;
+    arc().boite(fondBoite, () => {
+      boiteOuverte = false;
+      apres();
+    });
+  };
   const choisirSerie = (i) => {
     if (!series.length) return son("bord");
     ong = (i + series.length) % series.length;
@@ -351,6 +373,7 @@
       h = `${u ? `<img src="${u}" alt="">` : ""}<b>\xD7${n}</b> ${manette ? T("deco.aide_main_manette", { a: glyphe(1), b: glyphe(2) }) : T("deco.aide_main")}`;
     } else if (chargement) h = T("deco.boite_ouvre");
     else if (!series.length) h = T("deco.aide_sans_series");
+    else if (manette && zone === "palette" && it < 0) h = T("deco.aide_boite_manette", { a: glyphe(1), lb: glyphe(5), rb: glyphe(6), b: glyphe(2) });
     else h = manette ? T("deco.aide_manette", { a: glyphe(1), lb: glyphe(5), rb: glyphe(6), b: glyphe(2) }) : T("deco.aide");
     el.innerHTML = h;
   };
@@ -759,6 +782,9 @@
     son("bouge");
   };
   $(".bt.place").onclick = () => plusDePlace();
+  bande.addEventListener("click", (e) => {
+    if (e.target.closest(".boite-b")) ouvrirBoite();
+  });
   $(".bt.fin").onclick = () => fermer();
   $(".choix-b button").onclick = () => rendre(choisie);
   racine.querySelectorAll(".zm button").forEach((b) => b.onclick = () => zoomer(+b.dataset.z));
@@ -802,6 +828,10 @@
       manette = true;
       racine.classList.add("manette");
     }
+    if (boiteOuverte) {
+      arc()?.touche(b);
+      return true;
+    }
     const a = acc();
     if (b === 2) {
       if (porte) {
@@ -834,11 +864,12 @@
       };
       if (b === 11 || b === 12) {
         const k = pas(b === 12 ? 1 : -1);
-        if (k < 0 || k >= l.length) return son("bord"), true;
+        if (k < (bande.querySelector(".boite-b") ? -1 : 0) || k >= l.length) return son("bord"), true;
         it = k;
         montrerItem();
         son("bouge");
-      } else if (b === 1) {
+      } else if (b === 1 && it < 0) ouvrirBoite();
+      else if (b === 1) {
         if (!l[it] || nombre(l[it]) <= 0) return son("bord"), true;
         main = { o: l[it] };
         zone = "grille";
@@ -959,6 +990,10 @@
   };
   const fermer = (silence) => {
     if (!actif) return;
+    if (boiteOuverte) {
+      boiteOuverte = false;
+      arc()?.fermer();
+    }
     const meme = !!acc() && acc() === grilleOuverte;
     if (meme) reposerPorte();
     porte = null;

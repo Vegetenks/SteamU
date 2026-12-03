@@ -17700,7 +17700,7 @@ if (window.__pcvCasinoPhysique?.version !== "417cd8e3405c") {
   const basique = (o) => garder(new T.MeshBasicMaterial(o));
   const garnir = (bo, m) => {
     if (bo.interieur) return;
-    defaireRepos(bo);
+    defaireRepos(bo, true);
     bo.repos = null;
     const I = new T.Group();
     I.name = "int\xE9rieur";
@@ -18335,7 +18335,11 @@ if (window.__pcvCasinoPhysique?.version !== "417cd8e3405c") {
     b.scale.y = ech;
     b.position.y = BOUTON.y - (BOUTON.ech - ech) * 1.3;
   };
-  const defaireRepos = (bo) => {
+  const defaireRepos = (bo, tout) => {
+    if (tout && bo.atlasRepos) {
+      bo.atlasRepos.atlas.dispose();
+      bo.atlasRepos = null;
+    }
     const f = bo.fusionRepos;
     if (!f) return;
     f.groupe.removeFromParent();
@@ -18353,24 +18357,33 @@ if (window.__pcvCasinoPhysique?.version !== "417cd8e3405c") {
       images2.set(t, t.image);
     });
     if (liste.length < 2) return;
-    const bord = 16, cote = Math.max(...[...images2.values()].map((im) => Math.max(im.width, im.height))) + bord * 2;
-    const cols = Math.ceil(Math.sqrt(images2.size)), taille = 2 ** Math.ceil(Math.log2(cols * cote));
-    if (taille > rendu.capabilities.maxTextureSize) return;
-    const [cv, cx] = toile(taille, taille), cases = /* @__PURE__ */ new Map();
-    let i = 0;
-    for (const [t, im] of images2) {
-      const x = i % cols * cote + bord, y = Math.floor(i++ / cols) * cote + bord, w = im.width, h = im.height;
-      cx.drawImage(im, x, y);
-      cx.drawImage(im, 0, 0, w, 1, x, y - bord, w, bord);
-      cx.drawImage(im, 0, h - 1, w, 1, x, y + h, w, bord);
-      cx.drawImage(cv, x, y - bord, 1, h + 2 * bord, x - bord, y - bord, bord, h + 2 * bord);
-      cx.drawImage(cv, x + w - 1, y - bord, 1, h + 2 * bord, x + w, y - bord, bord, h + 2 * bord);
-      cases.set(t, { x, y, w, h });
+    const sig = [...images2].map(([t, im]) => [t, im, t.version]).flat(), A = bo.atlasRepos;
+    let atlas2, cases, taille;
+    if (A && A.sig.length === sig.length && A.sig.every((x, k) => x === sig[k])) ({ atlas: atlas2, cases, taille } = A);
+    else {
+      const bord = 16, cote = Math.max(...[...images2.values()].map((im) => Math.max(im.width, im.height))) + bord * 2;
+      const cols = Math.ceil(Math.sqrt(images2.size));
+      taille = 2 ** Math.ceil(Math.log2(cols * cote));
+      if (taille > rendu.capabilities.maxTextureSize) return;
+      const [cv, cx] = toile(taille, taille);
+      cases = /* @__PURE__ */ new Map();
+      let i = 0;
+      for (const [t, im] of images2) {
+        const x = i % cols * cote + bord, y = Math.floor(i++ / cols) * cote + bord, w = im.width, h = im.height;
+        cx.drawImage(im, x, y);
+        cx.drawImage(im, 0, 0, w, 1, x, y - bord, w, bord);
+        cx.drawImage(im, 0, h - 1, w, 1, x, y + h, w, bord);
+        cx.drawImage(cv, x, y - bord, 1, h + 2 * bord, x - bord, y - bord, bord, h + 2 * bord);
+        cx.drawImage(cv, x + w - 1, y - bord, 1, h + 2 * bord, x + w, y - bord, bord, h + 2 * bord);
+        cases.set(t, { x, y, w, h });
+      }
+      atlas2 = new T.CanvasTexture(cv);
+      atlas2.colorSpace = T.SRGBColorSpace;
+      atlas2.anisotropy = 4;
+      A?.atlas.dispose();
+      bo.atlasRepos = { sig, atlas: atlas2, cases, taille };
     }
-    const atlas2 = new T.CanvasTexture(cv);
-    atlas2.colorSpace = T.SRGBColorSpace;
-    atlas2.anisotropy = 4;
-    const parMat = /* @__PURE__ */ new Map(), groupe = new T.Group(), jet = [atlas2], originaux = [];
+    const parMat = /* @__PURE__ */ new Map(), groupe = new T.Group(), jet = [], originaux = [];
     I.updateWorldMatrix(true, true);
     const inv = I.matrixWorld.clone().invert();
     for (const o of liste) {
@@ -18413,10 +18426,7 @@ if (window.__pcvCasinoPhysique?.version !== "417cd8e3405c") {
         o.visible = false;
       }
     }
-    if (!originaux.length) {
-      atlas2.dispose();
-      return;
-    }
+    if (!originaux.length) return;
     groupe.name = "int\xE9rieur au repos";
     I.add(groupe);
     groupe.updateMatrixWorld(true);
@@ -19895,8 +19905,17 @@ if (window.__pcvCasinoPhysique?.version !== "417cd8e3405c") {
     if (m.entrainement) return dire(Tr("luigi.borne_entrainement"));
     if (Math.random() < 0.75) dire(auHasard(REPLIQUES.borne).replace("%s", nomMachine(m)));
   };
+  let succesLus = Promise.resolve([]);
   const accueillir = async () => {
     if (!ouvert || vue !== "salle" || pilote && opts.sansAccueil) return;
+    const noms = await succesLus || [];
+    if (!ouvert || vue !== "salle") return;
+    if (noms.length) {
+      son("tombe");
+      majHud();
+      await dialogue([{ texte: noms.length === 1 ? Tr("arcade.dire_succes_1", { nom: noms[0].nom, jeu: noms[0].jeu }) : Tr("arcade.dire_succes_n", { n: noms.length }), geste: "bravo" }]);
+      if (!ouvert || vue !== "salle") return;
+    }
     const e = lire(ENTR, {}), n = totalParties(), auj = jourDe(), deja = lire("pcv-casino-visite", "") === auj;
     ecrire("pcv-casino-visite", auj);
     if (!e.fait) {
@@ -21716,6 +21735,12 @@ if (window.__pcvCasinoPhysique?.version !== "417cd8e3405c") {
       dernier = 0;
       return;
     }
+    {
+      const brut = t - (tourner.prec || t);
+      tourner.prec = t;
+      if (qualite && brut > 0 && qualite.bruts.length < 600) qualite.bruts.push(brut);
+    }
+    if (dernier && t - dernier + (qualite?.ecran || 0) / 2 < pasImage()) return;
     const dt = dernier ? Math.min(0.1, (t - dernier) / 1e3) : 0;
     dernier = t;
     const c0 = performance.now(), q = gpuDebut();
@@ -21752,7 +21777,11 @@ if (window.__pcvCasinoPhysique?.version !== "417cd8e3405c") {
     } catch (e) {
     }
     p = Math.min(p, Math.ceil(Math.log(QUALITE.min / plafond) / Math.log(QUALITE.pas)));
-    return { ...window.__pcvCharge.etatQualite(p), r: Math.max(QUALITE.min, plafond * QUALITE.pas ** p), plafond, requetes: [], libres: [], gpu: [], dts: [], cpu: [], t0: 0, ext: null, aff: null, bilan: null };
+    return { ...window.__pcvCharge.etatQualite(p), r: Math.max(QUALITE.min, plafond * QUALITE.pas ** p), plafond, requetes: [], libres: [], gpu: [], dts: [], bruts: [], cpu: [], t0: 0, ext: null, aff: null, bilan: null };
+  };
+  const pasImage = () => {
+    const ri = qualite?.ecran;
+    return ri ? Math.ceil(1e3 / 60 / ri - 0.05) * ri : 1e3 / 60;
   };
   const gpuDebut = () => {
     const Q = qualite;
@@ -21799,8 +21828,8 @@ if (window.__pcvCasinoPhysique?.version !== "417cd8e3405c") {
     const moy = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0, med = (a) => a.length ? a.slice().sort((x, y) => x - y)[a.length >> 1] : 0;
     const gpu = med(Q.gpu), inter = med(Q.dts);
     Q.bilan = { ips: Q.dts.length ? +(1e3 / moy(Q.dts)).toFixed(1) : 0, pire: Math.round(Math.max(0, ...Q.dts)), gpu: Q.gpu.length ? +gpu.toFixed(2) : null, cpu: +moy(Q.cpu).toFixed(2), echelle: +Q.r.toFixed(2), taille: [rendu.domElement.width, rendu.domElement.height], dessins: rendu.info.render.calls };
-    if (Q.dts.length > 20) Q.ecran = Math.min(Q.ecran || 17, Q.dts.slice().sort((x, y) => x - y)[Q.dts.length / 10 | 0]);
-    Q.gpu.length = Q.dts.length = Q.cpu.length = 0;
+    if (Q.bruts.length > 20) Q.ecran = Math.min(Q.ecran || 17, Q.bruts.slice().sort((x, y) => x - y)[Q.bruts.length / 10 | 0]);
+    Q.gpu.length = Q.dts.length = Q.cpu.length = Q.bruts.length = 0;
     if (Q.aff) Q.aff.textContent = `${Q.bilan.ips} i/s, pire ${Q.bilan.pire} ms, GPU ${Q.bilan.gpu ?? "?"} ms, CPU ${Q.bilan.cpu} ms, \xD7${Q.bilan.echelle} ${Q.bilan.taille.join("\xD7")}`;
     if (window.__pcvCasinoPerf && !Q.aff && racine) {
       Q.aff = document.createElement("div");
@@ -21814,7 +21843,7 @@ if (window.__pcvCasinoPhysique?.version !== "417cd8e3405c") {
       regler(window.__pcvCasinoPerf.echelle);
       return;
     }
-    const budget = Math.max(1e3 / 60, Q.ecran || 0), k = budget * 0.06;
+    const budget = Math.max(1e3 / 60, pasImage()), k = budget * 0.06;
     const trop = gpu > QUALITE.gpuHaut * k || inter > QUALITE.intervalleHaut * k;
     const large = inter > 0 && inter <= budget * 1.08 && Q.bilan.cpu < budget * window.__pcvCharge.QUALITE.marge && (Q.bilan.gpu == null || gpu < QUALITE.gpuBas * k);
     const sature = Q.bilan.cpu > budget * 0.9 || gpu > QUALITE.gpuHaut * k;
@@ -21831,6 +21860,7 @@ if (window.__pcvCasinoPhysique?.version !== "417cd8e3405c") {
     opts = o;
     pilote = !!o.pilote;
     ouvert = true;
+    succesLus = Promise.resolve(window.__pcvArcade?.lireSucces?.()).catch(() => []);
     const c = chargement = { attentes: /* @__PURE__ */ new Set(), debut: performance.now(), pret: false, ms: 0 };
     const construire = async () => {
       window.__pcvMusique?.(false);
@@ -22079,7 +22109,7 @@ if (window.__pcvCasinoPhysique?.version !== "417cd8e3405c") {
     coffre = null;
     meuble = null;
     retour = null;
-    for (const bo of bornes) defaireRepos(bo);
+    for (const bo of bornes) defaireRepos(bo, true);
     for (const m of machines) {
       m.monde = null;
       m.jeu = null;
@@ -22382,7 +22412,7 @@ if (window.__pcvCasinoPhysique?.version !== "417cd8e3405c") {
         if ("repos" in o) {
           opts.repos = o.repos;
           for (const bo of bornes) {
-            defaireRepos(bo);
+            defaireRepos(bo, true);
             bo.repos = null;
           }
         }

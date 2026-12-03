@@ -148,7 +148,6 @@
   const nomJeu = (id) => O.appStore.GetAppOverviewByAppID?.(Number(id))?.display_name || nomMagasin(Number(id));
   const lus = /* @__PURE__ */ new WeakMap();
   const PRISE = '<svg viewBox="0 0 24 24"><path d="M9 2v5H7v4a5 5 0 0 0 4 4.9V22h2v-6.1a5 5 0 0 0 4-4.9V7h-2V2h-2v5h-2V2z"/></svg>';
-  const ANNONCE_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13v7H3V6h10M3 7l8.5 7 4-3"/><path d="M18 2v6"/><circle cx="18" cy="11" r="1" fill="currentColor" stroke="none"/></svg>';
   const lire = (n) => {
     if (lus.has(n) || !window.__pcvToastsLire) return;
     lus.set(n, null);
@@ -293,6 +292,7 @@
   const annonceBonne = (a) => {
     if (!a || typeof a !== "object" || typeof a.id !== "string" || !/^[a-z0-9][a-z0-9-]{0,63}$/.test(a.id)) return false;
     if (!Number.isSafeInteger(a.date) || a.date <= 0 || a.date > 253402300799 || a.fin !== void 0 && (!Number.isSafeInteger(a.fin) || a.fin <= a.date || a.fin > 253402300799)) return false;
+    if (a.type !== void 0 && !["maj", "bug", "info"].includes(a.type)) return false;
     if (!a.textes || Object.keys(a.textes).sort().join(",") !== "en,es,fr") return false;
     const texte = (s, max) => typeof s === "string" && s.trim().length > 0 && s.length <= max && !/[\x00-\x08\x0b-\x1f\x7f\u202a-\u202e\u2066-\u2069\u2014\u00b7]/.test(s);
     if (!["fr", "en", "es"].every((l) => {
@@ -332,6 +332,9 @@
     return lireAnnonces().filter((n) => !n.supprime && n.annonce.date <= t && (n.annonce.fin === void 0 || n.annonce.fin > t)).sort((a, b) => b.annonce.date - a.annonce.date);
   };
   const annonceTexte = (a) => a.textes[window.__pcvLangue?.() || "fr"] || a.textes.en;
+  const annonceGenre = (a) => ({ maj: "vert", bug: "rouge", info: "cyan-plein" })[a.type || "info"];
+  const annonceIcone = (a) => window.__pcvIcones?.svg("annonces", { attrs: `fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--pcv-${annonceGenre(a)})"` }) || "";
+  const annonceEtiquette = (a) => `<span style="color:var(--pcv-${annonceGenre(a)})">${T("notifs.annonce." + (a.type || "info"))}</span> : `;
   const annonceMaj = () => {
     window.__pcvAnnoncesNonLues = annoncesListe().filter((n) => !n.lu).length;
     window.__pcvCompteurNotifs?.();
@@ -356,7 +359,7 @@
       window.__pcvBulleGrande({
         titre: t.titre,
         ligne: t.texte,
-        svg: ANNONCE_IC,
+        svg: annonceIcone(a),
         annonce: true,
         sourceAnnonce: a.id,
         valide: () => annoncesActives() && compte === compteAnnonce() && annoncesListe().some((n2) => n2.annonce.id === a.id && !n2.lu),
@@ -366,6 +369,15 @@
         }
       }, 8e3);
     }
+  };
+  const CLE_CANAL = "pcv-maj-canal";
+  const canalMaj = () => {
+    let c;
+    try {
+      c = JSON.parse(lireCle(CLE_CANAL));
+    } catch (e) {
+    }
+    return c || window.__pcvGreffon?.canalVersion || "stable";
   };
   const verifierAnnonces = async () => {
     if (annoncesArretees) return;
@@ -381,7 +393,7 @@
         localStorage.setItem(AN.essai, String(Date.now()));
         const backend = O?.DeckyBackend || window.DeckyBackend;
         let minuteur;
-        const r = await Promise.race([backend?.call("loader/call_plugin_method", window.__pcvGreffon?.nom, "annonces"), new Promise((ok) => {
+        const r = await Promise.race([backend?.call("loader/call_plugin_method", window.__pcvGreffon?.nom, "annonces", canalMaj()), new Promise((ok) => {
           minuteur = setTimeout(ok, 2e4);
         })]).finally(() => clearTimeout(minuteur));
         if (!annoncesArretees && annoncesActives() && compte === compteAnnonce() && Array.isArray(r?.annonces) && r.annonces.length <= 20) {
@@ -420,30 +432,25 @@
   };
   window.__pcvAnnoncesSuivi = setTimeout(verifierAnnonces, 1e4);
   const majActive = () => !!window.__pcvMaj?.version && !window.__pcvMajPlusTard;
-  const demander = (m, args, fini2, n = 0) => {
+  const demander = (m, args, fini2, n = 0, garde = () => true) => {
+    if (!garde()) return;
     const encore = () => {
-      if (n < 20) setTimeout(() => demander(m, args, fini2, n + 1), 3e4);
+      if (n < 20) setTimeout(() => demander(m, args, fini2, n + 1, garde), 3e4);
     };
     Promise.race([(O?.DeckyBackend || window.DeckyBackend)?.call("loader/call_plugin_method", window.__pcvGreffon?.nom, m, ...args), new Promise((r) => setTimeout(r, 15e3))]).then((r) => r ? fini2(r) : encore(), encore);
   };
   const CLE_MAJ_AUTO = "pcv-maj-auto";
-  const CLE_CANAL = "pcv-maj-canal";
-  const canalMaj = () => {
-    try {
-      return JSON.parse(lireCle(CLE_CANAL)) || "stable";
-    } catch (e) {
-      return "stable";
-    }
-  };
+  const majPermise = () => lireCle(CLE_MAJ_AUTO) !== "false";
   const verifierMaj = () => {
-    if (lireCle(CLE_MAJ_AUTO) !== "false") demander("maj_verifier", [lireCle("pcv-maj-manifeste") || "", canalMaj()], (r) => {
+    demander("maj_verifier", [lireCle("pcv-maj-manifeste") || "", canalMaj()], (r) => {
+      if (!majPermise()) return;
       const neuve = r.version && r.version !== window.__pcvMaj?.version;
       window.__pcvMaj = r.version ? r : null;
       if (neuve && window.__pcvMajVu) {
         window.__pcvMajVu = window.__pcvMajPlusTard = false;
         bulleUneFois("__pcvMajBulle", "__pcvMajVu", majActive, { avis: "maj" });
       }
-    });
+    }, 0, majPermise);
   };
   window.__pcvMajVerifier = verifierMaj;
   verifierMaj();
@@ -501,6 +508,13 @@
     window.__pcvMajArreter = annuler;
     const installer = async () => {
       let archive = m;
+      if (archive === m && await backend.call(
+        "loader/call_plugin_method",
+        nom,
+        "maj_revalider",
+        archive.version,
+        archive.sha256
+      ) !== true) throw new Error();
       remise = await backend.call("utilities/install_plugin", archive.url, nom, archive.version, archive.sha256, 2) !== false;
       if (!remise) throw new Error();
       if (m.canalApres) try {
@@ -553,7 +567,7 @@
   demander("classes_perdues", [], (r) => {
     if (r?.nouveaux?.length) window.__pcvBulleGrande?.({ svg: window.__pcvIcones?.svg("info", { attrs: 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"' }), titre: T("notifs.steam_change_titre"), ligne: T("notifs.steam_change_texte") });
   });
-  const avisTextes = (n) => n.annonce ? { ic: ANNONCE_IC, titre: echappe(annonceTexte(n.annonce).titre), ligne: echappe(annonceTexte(n.annonce).texte), voir: T("notifs.voir_plus"), masquer: T("notifs.masquer") } : n.avis === "nouveautes" ? { ic: MAJ_IC, titre: T("bienvenue.notification"), ligne: T("bienvenue.revoir_aide"), voir: T("bienvenue.revoir"), masquer: T("notifs.masquer") } : n.avis === "installee" ? { ic: MAJ_IC, titre: T("bienvenue.notification"), ligne: echappe(notesDe(nouveautes.notes)[0]), voir: T("notifs.voir_plus"), masquer: T("notifs.masquer") } : n.avis === "plantage" ? { ic: PLANTAGE_IC, titre: T("notifs.plantage_titre"), ligne: T("notifs.plantage_texte", { fichier: echappe(window.__pcvPlantage || "") }), voir: "", masquer: T("notifs.masquer") } : n.avis === "plugins" ? { ic: MAJ_IC, titre: T("notifs.plugins_titre", { n: window.__pcvMajPlugins.length }), ligne: echappe(window.__pcvMajPlugins.map((p) => p.nom).join(", ")), voir: T("notifs.voir_plus", "Voir plus"), masquer: T("notifs.plus_tard") } : n.avis === "maj" ? { ic: MAJ_IC, titre: T("notifs.maj_titre", { version: echappe(window.__pcvMaj?.version || "") }), ligne: echappe(majNotes()[0] || ""), voir: T("notifs.voir_plus", "Voir plus"), masquer: T("notifs.plus_tard") } : { ic: AVIS_IC, titre: T("notifs.avis_titre", "Importer vos Mii"), ligne: T("notifs.avis_texte", "Pour retrouver vos Mii sur la place, appuyez sur Voir plus."), voir: T("notifs.voir_plus", "Voir plus"), masquer: T("notifs.ne_plus_afficher", "Ne plus afficher") };
+  const avisTextes = (n) => n.annonce ? { ic: annonceIcone(n.annonce), titre: annonceEtiquette(n.annonce) + echappe(annonceTexte(n.annonce).titre), ligne: echappe(annonceTexte(n.annonce).texte), voir: T("notifs.voir_plus"), masquer: T("notifs.masquer") } : n.avis === "nouveautes" ? { ic: MAJ_IC, titre: T("bienvenue.notification"), ligne: T("bienvenue.revoir_aide"), voir: T("bienvenue.revoir"), masquer: T("notifs.masquer") } : n.avis === "installee" ? { ic: MAJ_IC, titre: T("bienvenue.notification"), ligne: echappe(notesDe(nouveautes.notes)[0]), voir: T("notifs.voir_plus"), masquer: T("notifs.masquer") } : n.avis === "plantage" ? { ic: PLANTAGE_IC, titre: T("notifs.plantage_titre"), ligne: T("notifs.plantage_texte", { fichier: echappe(window.__pcvPlantage || "") }), voir: "", masquer: T("notifs.masquer") } : n.avis === "plugins" ? { ic: MAJ_IC, titre: T("notifs.plugins_titre", { n: window.__pcvMajPlugins.length }), ligne: echappe(window.__pcvMajPlugins.map((p) => p.nom).join(", ")), voir: T("notifs.voir_plus", "Voir plus"), masquer: T("notifs.plus_tard") } : n.avis === "maj" ? { ic: MAJ_IC, titre: T("notifs.maj_titre", { version: echappe(window.__pcvMaj?.version || "") }), ligne: echappe(majNotes()[0] || ""), voir: T("notifs.voir_plus", "Voir plus"), masquer: T("notifs.plus_tard") } : { ic: AVIS_IC, titre: T("notifs.avis_titre", "Importer vos Mii"), ligne: T("notifs.avis_texte", "Pour retrouver vos Mii sur la place, appuyez sur Voir plus."), voir: T("notifs.voir_plus", "Voir plus"), masquer: T("notifs.ne_plus_afficher", "Ne plus afficher") };
   const bulleUneFois = (suivi, vu, actif, n) => {
     clearInterval(window[suivi]);
     window[suivi] = setInterval(() => {
@@ -620,7 +634,7 @@
         if (a.lien) qr = window.__pcvMiiQR?.genererSvg?.(a.lien, "notifications") || "";
       } catch (e) {
       }
-      q.innerHTML = `<div class="carte pcv-fenetre annonce"><h2>${echappe(t.titre)}</h2><div class="annonce-corps"><p>${echappe(t.texte)}</p>${a.lien ? `<figure>${qr}<figcaption>${echappe(a.lien)}</figcaption></figure>` : ""}</div><div class="boutons"><button class="oui foc" data-q="0">${T("touche.fermer")}</button></div></div>`;
+      q.innerHTML = `<div class="carte pcv-fenetre annonce"><h2>${annonceEtiquette(a)}${echappe(t.titre)}</h2><div class="annonce-corps"><p>${echappe(t.texte)}</p>${a.lien ? `<figure>${qr}<figcaption>${echappe(a.lien)}</figcaption></figure>` : ""}</div><div class="boutons"><button class="oui foc" data-q="0">${T("touche.fermer")}</button></div></div>`;
       legende.innerHTML = window.__pcvIcones.legende([[1, T("touche.fermer")], [2, T("touche.retour")]]);
       return;
     }
@@ -727,8 +741,12 @@
     remplir();
   };
   let act = 0;
-  const majHist = (n) => (n.pile === "greffons" || !!n.ami && amiGreffon(n)) && MOTS_MAJ.test([n.titre, n.ligne, n.texte].filter((x) => typeof x === "string").join(" "));
-  const agirDe = (n) => majHist(n) ? ouvrirPluginMaj : n.ami ? typeof n.agir === "function" ? n.agir : () => window.__pcvDiscuter?.(n.ami) : VERS[n.pile] || (typeof n.agir === "function" ? n.agir : null);
+  const majHist = (n) => cleDe(n) === "greffons" && MOTS_MAJ.test([n.titre, n.ligne, n.texte].filter((x) => typeof x === "string").join(" "));
+  const agirDe = (n) => {
+    if (majHist(n)) return ouvrirPluginMaj;
+    if (cleDe(n) === "greffons") return !n.ami && typeof n.agir === "function" ? n.agir : ouvrirGreffons;
+    return n.ami ? typeof n.agir === "function" ? n.agir : () => window.__pcvDiscuter?.(n.ami) : VERS[n.pile] || (typeof n.agir === "function" ? n.agir : null);
+  };
   const VERS = {
     amis: () => window.__pcvAmisMontrer?.(true),
     telechargements: () => O.__pcvAller?.("telechargements"),
@@ -738,7 +756,7 @@
     boutique: () => window.__pcvBoutique?.ouvrir()
   };
   const avisDe = (n) => n?.historique && n.sourceAvis && typeof n.agir !== "function" ? { avis: n.sourceAvis === "maj" ? "installee" : n.sourceAvis } : n;
-  const voirDe = (n) => T(n.ami && !majHist(n) ? "notifs.lire_message" : "notifs.voir_plus");
+  const voirDe = (n) => T(n.ami && cleDe(n) === "amis" ? "notifs.lire_message" : "notifs.voir_plus");
   const greffonDe = (n) => {
     try {
       const t = String(n.titre || "");
@@ -748,14 +766,12 @@
     }
   };
   const amiGreffon = (n) => {
-    if (!n.ami) return false;
+    const ami = Number(n.ami);
+    if (!ami) return false;
+    if (ami >= 3724541952 && ami <= 3725590527) return true;
     try {
-      const noms2 = O.DeckyPluginLoader.deckyState._plugins.map((p) => p.name), nom = O.friendStore?.GetPlayer?.(n.ami)?.m_strPlayerName;
-      return noms2.includes(nom) || noms2.some((x) => {
-        let h = 5381;
-        for (const c of x) h = (Math.imul(h, 33) ^ c.charCodeAt(0)) >>> 0;
-        return 3724541952 + (h & 1048575) === n.ami;
-      });
+      const noms2 = O.DeckyPluginLoader.deckyState._plugins.map((p) => p.name), nom = O.friendStore?.GetPlayer?.(ami)?.m_strPlayerName;
+      return noms2.includes(nom);
     } catch (e) {
       return false;
     }
@@ -771,9 +787,9 @@
     // La provenance du greffon prime même sur une ancienne pile erronée conservée dans l'historique.
     // (16/11, l'auteur) les mises à jour de SteamU aussi (« maj », « installee ») ; et le « message d'ami » qu'un greffon signe de son nom
     // (Steamcord : un expéditeur factice nommé « Steamcord », amiGreffon)
-    greffons: ["notifs.greffons_services", "prise", "cyan-plein", (n) => !!(n.service || n.decky || n.toast?.decky || ["plugins", "maj", "installee"].includes(n.avis || n.sourceAvis) || amiGreffon(n) || greffonDe(n) && greffonDe(n) !== (window.__pcvGreffon?.nom || "SteamU"))],
+    greffons: ["notifs.greffons_services", "prise", "cyan-plein", (n) => !!(n.pile === "greffons" || n.service || n.decky || n.toast?.decky || ["plugins", "maj", "installee"].includes(n.avis || n.sourceAvis) || amiGreffon(n) || greffonDe(n) && greffonDe(n) !== (window.__pcvGreffon?.nom || "SteamU"))],
     steamu: [null, "logo-u", "cyan-plein", (n) => !!(n.avis || n.sourceAvis || greffonDe(n) === (window.__pcvGreffon?.nom || "SteamU"))],
-    spotpass: ["spotpass.nom", "spotpass", "c-spotpass", (n) => !!n.annonce],
+    annonces: ["notifs.annonces", "annonces", "cyan-plein", (n) => !!n.annonce],
     amis: ["spaces.amis.nom", "amis", "vert", (n) => !!n.ami || steamDe(n, [3, 5], /Friend|GroupChat|Family|VoiceChat/)],
     telechargements: ["barre.telechargements", "telechargements", "c-telech", (n) => steamDe(n, [], /Download|PeerContent|DiskSpace/)],
     album: ["spaces.medias.nom", "album", "album", (n) => steamDe(n, [], /Screenshot|Recording/)],
@@ -941,6 +957,11 @@
     } catch (e) {
     }
   };
+  const ouvrirGreffons = () => {
+    apercu(999);
+    return true;
+  };
+  window.__pcvNotifsGreffons = ouvrirGreffons;
   const agir = (i, action = act) => {
     const n = avisDe(items[i]);
     if (!n) return;
@@ -956,7 +977,8 @@
     if (n.annonce) return ouvrirAnnonce(n.annonce);
     if (n.avis === "nouveautes") return action === 1 ? supprimer(i) : window.__pcvBienvenue.ouvrir(void 0, false);
     if (n.avis === "installee") return ouvrirQuoi(true);
-    if (n.avis === "maj" || n.avis === "plugins" || majGreffon(n)) return ouvrirPluginMaj();
+    if (n.avis === "maj") return ouvrirQuoi();
+    if (n.avis === "plugins" || majGreffon(n)) return ouvrirPluginMaj();
     if (n.avis === "plantage") return;
     if (n.avis) {
       window.__pcvSteamU?.importer?.();
@@ -1789,6 +1811,19 @@
       return false;
     }
   };
+  const preparer = (contenu, t) => {
+    const pile = window.__pcvNotifsCategorie?.({ ...contenu, toast: t }) || contenu.pile;
+    if (!contenu.ami) return { ...contenu, pile };
+    const greffon = pile === "greffons";
+    const agir = () => {
+      if (window.__pcvNotifsCategorie({ ...contenu, toast: t }) === "greffons") {
+        if (window.__pcvNotifsMaj?.texte(contenu.titre + " " + (contenu.ligne || contenu.texte || ""))) return window.__pcvNotifsMaj.ouvrir();
+        return window.__pcvNotifsGreffons?.();
+      }
+      return window.__pcvDiscuter(contenu.ami);
+    };
+    return { ...contenu, pile, agir, revoir: void 0, actions: [], touches: [[1, T(greffon ? "notifs.voir" : "notifs.lire_message"), agir]] };
+  };
   const suivante = async () => {
     if (enCours) return;
     enCours = true;
@@ -1802,7 +1837,7 @@
       }
       if (!clocheVue(contenu.rond)) break;
       file.shift();
-      if (!await bulle(contenu, duree ?? Math.min(6e3, Math.max(3500, t?.nToastDurationMS || 4500)), t)) {
+      if (!await bulle(preparer(contenu, t), duree ?? Math.min(6e3, Math.max(3500, t?.nToastDurationMS || 4500)), t)) {
         file.unshift(entree);
         break;
       }
@@ -1814,6 +1849,7 @@
   };
   const silencieuse = (contenu) => {
     if (!window.__pcvModes?.lire().npd) return false;
+    contenu = preparer(contenu);
     window.__pcvHistorique?.ajouter({
       titre: contenu.titre || "",
       texte: contenu.ligne || "",
@@ -1865,7 +1901,7 @@
       if (pictos.size === 1 && !pictos.has("manette-inconnue")) picto = [...pictos][0];
     } catch (e) {
     }
-    return { svg: window.__pcvIcones?.svg(picto), titre: nom, ligne: batterie ? T("notifs.manette_batterie", { n: Math.round(d.pct_remaining() * 100) }) : T(connexion ? "notifs.manette_connectee" : "notifs.manette_deconnectee"), fermer: () => {
+    return { svg: window.__pcvIcones?.svg(picto), titre: window.__pcvNomManette?.(nom) || nom, ligne: batterie ? T("notifs.manette_batterie", { n: Math.round(d.pct_remaining() * 100) }) : T(connexion ? "notifs.manette_connectee" : "notifs.manette_deconnectee"), fermer: () => {
     } };
   };
   const invitationDejaVue = (c) => {
@@ -1902,14 +1938,8 @@
         contenu.fermer();
         return;
       }
-      const expediteur = !controleur && amiDe(t);
-      contenu.pile = window.__pcvNotifsCategorie({ ...contenu, toast: t, ami: expediteur || void 0, pile: controleur ? "manettes" : void 0 });
-      const ami = contenu.pile === "greffons" ? 0 : expediteur, discuter = () => window.__pcvDiscuter(ami);
-      if (ami) Object.assign(contenu, { ami, agir: discuter, revoir: void 0, actions: [], touches: [[1, T("notifs.lire_message"), discuter]] });
-      else if (expediteur && window.__pcvNotifsMaj?.texte(contenu.titre + " " + contenu.ligne)) {
-        const maj = () => window.__pcvNotifsMaj.ouvrir();
-        Object.assign(contenu, { agir: maj, revoir: void 0, actions: [], touches: [[1, T("notifs.voir"), maj]] });
-      }
+      contenu.ami = !controleur && amiDe(t) || void 0;
+      contenu.pile = window.__pcvNotifsCategorie({ ...contenu, toast: t, pile: controleur ? "manettes" : void 0 });
       if (!silencieuse(contenu)) {
         file.push({ t, contenu });
         suivante();

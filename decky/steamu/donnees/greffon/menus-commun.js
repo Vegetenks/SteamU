@@ -175,7 +175,7 @@ window.__pcvPE = (() => {
       return Promise.all([blob(net, 0.9), blob(floue(net), 0.85)]).then(([n, fl]) => {
         adresses.forEach((u) => URL.revokeObjectURL(u));
         adresses = [n, fl];
-        Object.assign(p, { net: n, flou: fl, bande: im.bande ?? t / H });
+        Object.assign(p, { net: n, flou: fl, bande: im.bande ?? t / H, rogne: im.rogne || [t / H, b / H, g / W, dr / W] });
       });
     });
     return p;
@@ -216,11 +216,11 @@ window.__pcvPE = (() => {
     return f;
   };
   const NOIR_Y = 23;
-  const brute = (u, c = d.createElement("canvas"), peindre = () => true, max = null) => fetch(u, { cache: "no-store" }).then(async (r) => {
+  const brute = (u, c = d.createElement("canvas"), peindre = () => true, max = null, rogne = null) => fetch(u, { cache: "no-store" }).then(async (r) => {
     if (!r.ok) throw r.status;
     const [w, h2, pas] = ["X-Largeur", "X-Hauteur", "X-Pas"].map((k2) => +r.headers.get(k2)), o = await r.arrayBuffer(), Y = new Uint8Array(o, 0, pas * h2), R = 4;
     const bgrx = r.headers.get("X-Format") === "BGRX", noir = bgrx ? (X, Z) => Y[Z * R * pas + X * R * 4 + 1] < 8 : (X, Z) => Y[Z * R * pas + X * R] < NOIR_Y;
-    const [t, b, g, dr] = bandes(Math.ceil(w / R), Math.ceil(h2 / R), R, noir).map((v) => v + (v & 1));
+    const pair = (v) => v + (v & 1), [t, b, g, dr] = rogne ? rogne.map((f2, i) => pair(Math.round(f2 * (i < 2 ? h2 : w)))) : bandes(Math.ceil(w / R), Math.ceil(h2 / R), R, noir).map(pair);
     const vw = w - g - dr, vh = h2 - t - b, f = new VideoFrame(o, bgrx ? { format: "BGRX", codedWidth: w, codedHeight: h2, timestamp: 0, layout: [{ offset: 0, stride: pas }] } : {
       format: "NV12",
       codedWidth: w,
@@ -235,6 +235,7 @@ window.__pcvPE = (() => {
       if (c.width !== cw || c.height !== ch) Object.assign(c, { width: cw, height: ch });
       c.getContext("2d").drawImage(f, g, t, vw, vh, 0, 0, cw, ch);
       c.bande = t / h2;
+      c.rogne = [t / h2, b / h2, g / w, dr / w];
     } finally {
       f.close();
     }
@@ -313,7 +314,52 @@ window.__pcvPE = (() => {
     racine.innerHTML = `<div class="fond"></div><div class="nacre"></div>${o.html}<div class="legende entre" style="--d:.46s"><div class="pilule verre epaules-leg">${t(5)}${t(6)}<span class="lb-txt">${T("menus.morceau") || "Morceau"}</span></div><div class="pilule verre epaules-leg">${t(7)}${t(8)}${T("menus.lecteur") || "Lecteur"}</div><div class="pilule verre y-leg" data-a="y">${t(4)}<span class="y-txt">${T("touche.options")}</span></div><div class="pilule verre x-leg" data-a="x">${t(3)}<span class="x-txt">${T("acces.pause_legende") || "Pause"}</span></div><div class="pilule verre" data-a="retour">${t(2)}<span class="retour"></span></div><div class="pilule verre">${t(1)}<span class="a-txt"></span></div></div>`;
     d.body.appendChild(racine);
     const mien = o.id === "pcv-home" ? 1 : 2;
-    let fermetureEnAttente = null, delaiVerrou = 0;
+    let fermetureEnAttente = null, delaiVerrou = 0, dansSuite = false;
+    let jouees = [];
+    const cles = {}, imagesCles = (nom) => {
+      if (cles[nom]?.length) return cles[nom];
+      for (const s of d.styleSheets) {
+        let l = [];
+        try {
+          l = s.cssRules;
+        } catch (e) {
+        }
+        for (const r of l) if (r instanceof CSSKeyframesRule && r.name === nom) return cles[nom] = [...r.cssRules].map((k) => Object.assign(
+          { offset: k.keyText === "from" ? 0 : k.keyText === "to" ? 1 : parseFloat(k.keyText) / 100 },
+          ...[...k.style].map((p) => ({ [p.replace(/-([a-z])/g, (x, c) => c.toUpperCase())]: k.style.getPropertyValue(p) }))
+        ));
+      }
+      return [];
+    };
+    const arreterAnims = () => jouees.splice(0).forEach((a) => a.cancel());
+    const delaiD = (el) => (parseFloat(el.style.getPropertyValue("--d")) || 0) * 1e3;
+    const jouer = (f) => {
+      arreterAnims();
+      if (h.classList.contains("pcv-sans-mouvement")) return jouees;
+      const cs = getComputedStyle(racine), ms = (v) => {
+        const x = cs.getPropertyValue(v).trim();
+        return parseFloat(x) * (x.endsWith("ms") ? 1 : 1e3);
+      };
+      f(cs, ms, (el, nom, t2) => jouees.push(el.animate(imagesCles(nom), { fill: "both", ...t2 })));
+      return jouees;
+    };
+    const entree = () => jouer((cs, ms, a) => {
+      const duration = ms("--pcv-panneau-duree"), easing = cs.getPropertyValue("--pcv-panneau-courbe").trim() || "ease", home = o.id === "pcv-home", leger = home && racine.classList.contains("leger"), retrecit = home && racine.classList.contains("retrecit");
+      for (const el of racine.querySelectorAll(".entre:not(.deplacee)")) {
+        const parait = retrecit && el.matches(".jeu");
+        a(el, parait ? "pcv-home-parait" : home && el.matches(".titre") ? "pcv-home-entre-c" : "pcv-home-entre", { duration, easing, delay: leger || parait ? 0 : delaiD(el) });
+      }
+    });
+    const sortie = () => jouer((cs, ms, a) => {
+      const duree = ms("--pcv-sortie-duree"), cascade = ms("--pcv-sortie-cascade"), k = parseFloat(cs.getPropertyValue("--pcv-sortie-k"));
+      for (const el of racine.querySelectorAll(".entre")) a(
+        el,
+        o.id === "pcv-home" && el.matches(".titre") ? "pcv-pe-sort-c" : "pcv-pe-sort",
+        { duration: duree, delay: Math.max(0, cascade - delaiD(el) * k), easing: "ease-in" }
+      );
+      for (const el of racine.querySelectorAll(".fond, .nacre")) a(el, "pcv-pe-sort-fond", { duration: cascade + duree });
+    });
+    const maintenant = () => performance.timeOrigin + performance.now(), verrouille = (ms, n) => Object.entries(ms.__pcvVerrou || {}).some(([k, t2]) => (n == null || +k === n) && t2 > maintenant());
     const verrou = (oui) => {
       let ms;
       try {
@@ -321,7 +367,7 @@ window.__pcvPE = (() => {
       } catch (e) {
         return;
       }
-      (ms.__pcvVerrou ||= {})[mien] = oui;
+      (ms.__pcvVerrou ||= {})[mien] = oui ? maintenant() + VERROU_MAX_MS : 0;
       clearTimeout(delaiVerrou);
       if (oui) {
         delaiVerrou = setTimeout(() => verrou(false), VERROU_MAX_MS);
@@ -330,7 +376,7 @@ window.__pcvPE = (() => {
       const f = fermetureEnAttente;
       fermetureEnAttente = null;
       if (f) return ms.__pcvVideurs?.[mien]?.(f);
-      if (ms.__pcvEnAttente != null && !Object.values(ms.__pcvVerrou).some(Boolean)) {
+      if (ms.__pcvEnAttente != null && !verrouille(ms)) {
         const n = ms.__pcvEnAttente;
         ms.__pcvEnAttente = null;
         setTimeout(() => {
@@ -344,8 +390,8 @@ window.__pcvPE = (() => {
     try {
       const ms = principale().MenuStore, v = ms.__pcvVideurs ||= {};
       v[mien] = (suite) => {
-        if (racine.hidden || d.visibilityState !== "visible") return suite();
-        if (ms.__pcvVerrou?.[mien] && !racine.classList.contains("attente")) {
+        if (racine.hidden || d.visibilityState !== "visible" || dansSuite) return suite();
+        if (verrouille(ms, mien) && !racine.classList.contains("attente")) {
           fermetureEnAttente = suite;
           return;
         }
@@ -355,7 +401,12 @@ window.__pcvPE = (() => {
         const go = () => {
           if (fait) return;
           fait = true;
-          suite();
+          dansSuite = true;
+          try {
+            suite();
+          } finally {
+            dansSuite = false;
+          }
           if (ouvertPourMoi() && montre) montre = false;
           tour();
           verrou(false);
@@ -363,13 +414,13 @@ window.__pcvPE = (() => {
         const vider = () => {
           racine.classList.add("attente");
           racine.classList.remove("fermeture");
+          arreterAnims();
           requestAnimationFrame(() => requestAnimationFrame(go));
           setTimeout(go, 120);
         };
         if (racine.classList.contains("glisse") || racine.classList.contains("attente")) return vider();
         racine.classList.remove("anim", "masque-ouverture");
         racine.classList.add("fermeture");
-        const sorties = racine.getAnimations({ subtree: true }).filter((a) => /^pcv-pe-sort/.test(a.animationName));
         let vide = false;
         const fin2 = () => {
           if (!vide) {
@@ -377,7 +428,7 @@ window.__pcvPE = (() => {
             vider();
           }
         };
-        Promise.allSettled(sorties.map((a) => a.finished)).then(fin2);
+        Promise.allSettled(sortie().map((a) => a.finished)).then(fin2);
         setTimeout(fin2, SORTIE_MAX_MS);
       };
       if (!ms.__pcvOrig) {
@@ -397,8 +448,10 @@ window.__pcvPE = (() => {
     const fermerVoiles = () => racine.querySelectorAll(".voile").forEach((v) => {
       v.hidden = true;
     });
-    const echelle = () => {
-      const z = parseFloat(getComputedStyle(h).zoom) || 1, k = Math.min(innerWidth / 1920, innerHeight / 1200);
+    let zoomTheme = 0;
+    const echelle = (ev) => {
+      if (ev || !zoomTheme) zoomTheme = parseFloat(getComputedStyle(h).zoom) || 1;
+      const z = zoomTheme, k = Math.min(innerWidth / 1920, innerHeight / 1200);
       racine.style.zoom = k / z;
       racine.style.width = innerWidth / k + "px";
       racine.style.height = innerHeight / k + "px";
@@ -764,7 +817,9 @@ window.__pcvPE = (() => {
       montre = vu;
       sonMenu(vu);
       try {
-        principale().m_BrowserWindow.document.body.classList.toggle("pcv-ouvert-" + o.id.slice(4), vu);
+        const PW = principale().m_BrowserWindow;
+        PW.document.body.classList.toggle("pcv-ouvert-" + o.id.slice(4), vu);
+        if (!vu) PW.__pcvMenuMarque?.();
       } catch (e) {
       }
       delete h.dataset.pcvPeSous;
@@ -773,6 +828,7 @@ window.__pcvPE = (() => {
         o.avantFermer?.();
         verrou(false);
         racine.classList.remove("fermeture");
+        arreterAnims();
         racine.classList.add("attente");
         racine.hidden = true;
         racine.classList.remove("anim", "masque-ouverture");
@@ -821,6 +877,7 @@ window.__pcvPE = (() => {
       doigt = Date.now() - (window.__pcvParDoigt || 0) < 1500;
       window.__pcvParDoigt = 0;
       racine.classList.remove("anim", "fermeture");
+      arreterAnims();
       cancelAnimationFrame(depart);
       if (!doigt) {
         racine.classList.add("masque-ouverture");
@@ -869,7 +926,9 @@ window.__pcvPE = (() => {
           if (termine || !montre) return;
           racine.entreeA = performance.now();
           racine.classList.add("anim");
+          entree();
           racine.classList.remove("masque-ouverture");
+          o.entree?.();
           const f = apresEntree2;
           apresEntree2 = null;
           Promise.allSettled(racine.getAnimations({ subtree: true }).filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished)).then(() => {
@@ -883,6 +942,12 @@ window.__pcvPE = (() => {
             verrou(false);
           });
         });
+      });
+    };
+    const decodee = (u) => {
+      const i = new Image();
+      i.src = u;
+      return i.decode().catch(() => {
       });
     };
     const poserPhoto = (p) => {
@@ -916,13 +981,15 @@ window.__pcvPE = (() => {
         racine.classList.add("photo");
         racine.classList.remove("bandes");
       }
-      if (garder || !devant() || window.__pcvModes?.coupe("apercus")) return Promise.resolve(vieille);
+      if (garder || !devant() || window.__pcvModes?.coupe("apercus") || o.sansCapture?.()) return Promise.resolve(vieille);
       if (enCours) return enCours;
       const n = ++photos;
       const ici = () => !termine && n === photos && appid() === a;
       return enCours = (sansFlou && !O.__pcvApercu ? flouCoupe().then(photo).finally(flouCoupeFin) : photo()).then((p) => {
         if (!ici()) return null;
         p.pret = p.pret.then(async () => {
+          if (!ici()) return;
+          await decodee(p.flou);
           if (!ici()) return;
           poserPhoto(p);
           if (p.bande === 0 && vieille?.bande > 0) return;
@@ -971,6 +1038,7 @@ window.__pcvPE = (() => {
       delete h.dataset.pcvPe;
       delete h.dataset.pcvPeSous;
     };
+    h.dataset.pcvPe = "";
     d.addEventListener("visibilitychange", tour);
     addEventListener("resize", echelle);
     veille = setInterval(() => {

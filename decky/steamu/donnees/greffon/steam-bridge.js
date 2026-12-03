@@ -758,9 +758,17 @@ window.__pcvBridge = (() => {
         return v;
       };
       const OUTIL = /(?:^|\s)[a-z]+:[a-z-]+-(?:auth|store)(?:-temp)?(?:-\d{10,})?(?=\s|$)/i;
+      const optionsOutil = /* @__PURE__ */ new Map();
       const outil = (id) => {
         try {
-          return OUTIL.test(O.appDetailsStore?.GetAppDetails?.(+id)?.strLaunchOptions || "") || O.appStore?.GetAppOverviewByAppID?.(+id)?.display_name === LANCEUR;
+          id = +id;
+          let v = optionsOutil.get(id);
+          if (v === void 0) {
+            const d = O.appDetailsStore?.GetAppDetails?.(id);
+            v = OUTIL.test(d?.strLaunchOptions || "");
+            if (d) optionsOutil.set(id, v);
+          }
+          return v || O.appStore?.GetAppOverviewByAppID?.(id)?.display_name === LANCEUR;
         } catch (e) {
           return false;
         }
@@ -1233,9 +1241,13 @@ window.__pcvBridge = (() => {
       }
     },
     // ⚠ (Steam demande encore)
+    // (28/11, l'auteur : « le jeu ne part pas ») Steam l'enlève de sa bibliothèque un peu plus tard : noté retiré tout de suite,
+    // les listes (console.js, apps()) l'oublient sans attendre, et l'accueil se refait
     retirerRaccourci: (appid) => {
       try {
         O.SteamClient.Apps.RemoveShortcut(appid);
+        (O.__pcvRaccourcisRetires ||= /* @__PURE__ */ new Set()).add(+appid);
+        O.__pcvJeuxChanges?.();
       } catch (e) {
       }
     },
@@ -2039,6 +2051,11 @@ window.__pcvHomeIcones = (() => {
     const h = [...p.name].reduce((v, c) => v * 31 + c.codePointAt(0) >>> 0, 0);
     const m = { couleur: `hsl(${h % 360} 62% 43%)`, svg: "", masque: "", initiale: [...p.name.trim()][0] || "?" };
     marques.set(p, m);
+    if (p.name === (window.__pcvGreffon?.nom || "SteamU")) {
+      m.couleur = "var(--pcv-bleu-steamu)";
+      m.svg = window.__pcvIcones.svg("logo-u");
+      return m;
+    }
     const div = document.createElement("div");
     div.innerHTML = dessin(p);
     const svg = div.querySelector("svg");
@@ -2092,5 +2109,20 @@ window.__pcvHomeIcones = (() => {
     const tuile = I.relief(dessin2, m.couleur).replace('pcv-marque-relief"', 'pcv-marque-relief pcv-marque-greffon"');
     return tuile.slice(0, -7) + `<b class="pcv-prise-debut">${I.svg("prise")}</b><b class="pcv-prise-fin">${I.svg("prise")}</b></span>`;
   };
-  window.__pcvDecky = { liste, dessin, marque, relief, pret: () => !!O.DeckyPluginLoader?.deckyState };
+  const installes = () => {
+    if (O.DeckyPluginLoader?.plugins) return O.DeckyPluginLoader.plugins;
+    const c = O.__pcvDeckyInstalles ||= { l: null, enCours: false };
+    if (!c.l && !c.enCours && O.DeckyBackend?.call) {
+      c.enCours = true;
+      Promise.resolve().then(() => O.DeckyBackend.call("loader/get_plugins")).then((l) => {
+        if (Array.isArray(l)) c.l = l;
+      }).catch(() => {
+      }).finally(() => {
+        c.enCours = false;
+      });
+    }
+    return c.l || [];
+  };
+  const version = (nom = window.__pcvGreffon?.nom) => installes().find((p) => p.name === nom)?.version;
+  window.__pcvDecky = { liste, dessin, marque, relief, version, pret: () => !!O.DeckyPluginLoader?.deckyState };
 })();

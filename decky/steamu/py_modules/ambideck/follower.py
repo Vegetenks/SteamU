@@ -1,4 +1,5 @@
-# Modifications SteamU : plafond 5 Hz, fondu continu, arrêt sans relance après échec.
+# Modifications SteamU : plafond 5 Hz, arrêt sans relance après échec ; (27/11) chaque mesure part telle quelle,
+# le fondu se fait côté LED (colour.Lisseur, dans lumiere.py).
 # Repris d'Ambideck v1.1.0 (Michael Palma, licence MIT : voir __init__.py).
 """While a game runs: capture → colour → lights. Re-sends every 2 s; a lost stream stops until the next game."""
 from __future__ import annotations
@@ -8,7 +9,7 @@ import threading
 import time
 from typing import Callable
 
-from .colour import SPEEDS, DarkGate, Smoother, analyse, is_cut, to_led
+from .colour import SPEEDS, mesure
 
 log = logging.getLogger("ambideck")
 DEFAULTS = {"layout": "corners", "brightness": 70, "boost": 58, "speed": "balanced", "dark": "glow"}
@@ -45,9 +46,6 @@ class Follower:
         self._state = "stopped"  # stopped | connecting | following
         self._lost = False
         self._connected_at = 0.0
-        self._smoother = Smoother()
-        self._dark = DarkGate()
-        self._prev_level: float | None = None
         self._last_leds: list | None = None
         self._last_sent = float("-inf")
 
@@ -92,9 +90,6 @@ class Follower:
         finally:
             self._state = "stopped"
             self._lost = False
-            self._smoother.reset()
-            self._dark.reset()
-            self._prev_level = None
             self._last_leds = None
             self._last_sent = float("-inf")
 
@@ -110,31 +105,16 @@ class Follower:
     def on_frame(self, data: bytes, width: int, height: int, stride: int) -> None:  # PipeWire thread
         if not self._wanted or self._lost:
             return
-        with self._lock:
-            s = dict(self._settings)
         now = self._clock()
         if now - self._last_sent < self.MIN_GAP_S: return
-        a = analyse(data, width, height, stride, s["layout"], s["boost"], s["brightness"])
-        now = self._clock()
-        cut = False
-        self._prev_level = a.frame_level
-        targets = a.targets
-        if s["dark"] == "off":
-            dark = self._dark.update(a.values)
-            targets = [(0.0, 0.0, 0.0) if d else t for d, t in zip(dark, targets)]
-        values = self._smoother.step(targets, now, SPEEDS[s["speed"]][0], cut)
-        self._send([to_led(v) for v in values], now)
+        self._send(mesure(data, width, height, stride), now)
 
     def _send(self, leds: list, now: float, force: bool = False) -> None:
         with self._lock:
             if not self._wanted:
                 return
-            if not force and self._last_leds is not None:
-                if now - self._last_sent < self.MIN_GAP_S:
-                    return
-                change = max(abs(a - b) for z1, z2 in zip(leds, self._last_leds) for a, b in zip(z1, z2))
-                if change <= 1 and now - self._last_sent < self.RESEND_S:
-                    return
+            if not force and now - self._last_sent < self.MIN_GAP_S:
+                return
             if self._lights.show(leds) is False:
                 return  # controller missing: try again with the next frame
             self._last_leds, self._last_sent = leds, now

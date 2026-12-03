@@ -1,0 +1,25 @@
+{
+ "politique": {
+  "role": "politique-cles",
+  "version": 1,
+  "expire": null,
+  "maj": [
+   "a1de12f5bbf334150ac663141bb34714376a810183b16f0a6a8be56906a1e064",
+   "98c65cb874be3bbe1c5497352b20bae0dfa411b732582efb878c0dee40383fe6"
+  ],
+  "contenus": [
+   "a1de12f5bbf334150ac663141bb34714376a810183b16f0a6a8be56906a1e064"
+  ],
+  "retirees": []
+ },
+ "signatures": [
+  {
+   "cle": "0b575321356d6c09cbd3e8be1091cec0af17b508a16518a303489599d4188dfb",
+   "signature": "khDAychr+VFtTRfPQdZhIDGDlEvrKJv5ixx7O1uM3gGuCxdKFVhZegXbkIgu5evJnyewLLillPDkibtK21OtBQ=="
+  },
+  {
+   "cle": "f4515cd88b843b41b882e096f8e1c791e7b61236e5838bc17e4e92f50b0fc9e9",
+   "signature": "8xAJ1ezRWh1wHorswX8Vj5ABeM/c/2uWZXxkQjr6tA8pIr7D1/O8UwWfcIiqkV/x1l3di2GjAM9W6iz0fEC4Cg=="
+  }
+ ]
+}

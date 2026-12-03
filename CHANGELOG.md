@@ -1,19 +1,59 @@
 # Changelog
 
+## v0.3.0 (2026-12-03)
+
+First stable release of v0.3. It includes everything from v0.3.0-rc.1 and v0.3.0-rc.2 (below), plus these changes.
+
+- New in v0.3: a soundtrack, a portal on the 3D plaza, a Mii import assistant, a Controllers page, Pause Games built into SteamU, a new launch screen, notifications in stacks, a new plugin manager and a better quick menu.
+- Fixed Steam crashing when opening Settings › Customization (#32).
+- Storage: the D-pad works when Big Picture runs in a window on the desktop (#32).
+- Plaza: the portal is open.
+- Home: back to the previous layout (games that are not there are hidden, no gaps); adding a game never moves the others.
+- Startup: no more notifications on the loading screen, and no more false alert about your customization.
+- Notifications: announcements have their own category, with a type (update, bug, info).
+- When Decky does not answer, SteamU tells you instead of showing default settings, and no longer overwrites yours.
+- Added a discovery guide on first launch, in English, French and Spanish, with your first choices asked one question at a time.
+- Chinese, Japanese and Korean game titles are now readable.
+- Much smoother at low power: the home screen no longer stutters when scrolling with a finger or the D-pad, the Miis stay on their tile while you scroll, and the HOME menu and quick menu open faster.
+- HOME menu: in game, it adapts to the console's power and opens right away with the game's artwork when the console is busy; the live preview of the game works again.
+- HOME menu and quick menu: no more flicker when they open; the home screen answers right after closing the quick menu.
+- Launching a game: the launch screen stays until the game is on screen, and opening the HOME menu during a launch no longer freezes it.
+- Zoom (LB/RB) on the home screen: at low power, a press during the zoom animation is ignored, like on the DS.
+- Battery page of the quick menu is never empty; the volume bubble shows above everything.
+- Stick LEDs: "follow the screen" works in games, with smooth color changes that follow what is on screen.
+- Controllers: proper names for known controllers, Bluetooth controllers no longer show as plugged in, and a controller seen twice no longer takes a slot.
+- Badge Arcade: unlocking Steam achievements gives you free plays again.
+- Casino: smooth again on 120 and 144 Hz screens, and switching machines with LB/RB no longer stutters.
+- Launching a game through Unifideck: the launch screen stays until the game really shows up.
+- Shop: its opening jingle, and the jingle when a game launches, follow your sound effects choice.
+- SpotPass: a Mii you meet again shows its latest card (country, name, outfit).
+- LB and RB work in "Search for a setting".
+- The keyboard closes when you confirm a search in the shop.
+- Updates: the default channel is the one of the installed version.
+- Decorate: a "My badge box" button in the drawer opens your whole badge box.
+- Game artwork and shop images are kept on disk: pages open with their pictures already there, even after a restart.
+- Discovery guide: new videos that show each step with the controller, and a lighter download.
+- Plaza: turning on SpotPass for the first time brings a little surprise through the portal.
+- DeckyHub can now recognise SteamU and offer its updates (#41).
+- Updates are signed: SteamU installs a new version only if its signature is valid, and checks it again just before installing. Signing keys can be revoked and replaced through a key policy signed by separate root keys (see TRUST.md).
+- The "New version of SteamU" notification opens its "What's new" window with Install, so you can try again without restarting Steam.
+- Wi-Fi: the password window works with the controller, and the keyboard shows above the quick menu.
+- Library: opens much faster at low power; game tiles are prepared during startup so pictures are already there.
+- Themes: the button legend no longer repeats its text.
+- Closing a game shows only its own bubble, and old bubbles no longer pile up or stay on the HOME menu.
+- HOME menu in game: the live preview no longer flickers when it stops.
+
 ## v0.3.0-rc.2 (2026-11-21)
 
 Pre-release, available on the Release candidate channel. Fixes found on the first release candidate.
 
-- **HOME Menu**: Home always takes you back to your home screen, from any app (the shop used to stay open, or open the Library).
-- **Notifications**: every update notification, Steamcord's included, opens Downloads, Plugins tab; plugins with their own update screen (AutoFlatpaks) keep it.
-- **Friends › Chats**: all messages in a scrolling list; the controller moves one message at a time, touch scrolling works, and B goes back to the list of chats.
-- **Search**: abbreviations such as GTA or COD find their games again.
-- **Themes**: switching tabs no longer makes the background and the Mii stutter.
-- **Downloads**: "Update all" for games; quieter page.
-- **Shop**: the loading screen keeps its orange with every theme, imported ones included.
-- **Mii Maker**: no more SpotPass tab, SpotPass has its own page.
-- **Discovery guide**: no longer shows one card per installed plugin.
-- **Security**: every file served by the SteamU server is now signed.
+- Fixed a bug with the HOME Menu's Home button.
+- Fixed a bug with plugin update notifications.
+- Friends: fixed a chat scrolling bug.
+- Fixed a search bug with some words.
+- Fixed some lag and stutter.
+- Added an "Update all" button for games.
+- Removed the SpotPass tab from the Mii Maker.
 
 ## v0.3.0-rc.1 (2026-11-16)
 

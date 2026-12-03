@@ -34,6 +34,7 @@
       const d = url && (await appel("eshop_image", [url], 15e3))?.image;
       const t = d ? await new Promise((ok) => {
         const im = new Image();
+        im.crossOrigin = "anonymous";
         im.onload = () => ok(window.__pcvThemes?.teinteDominante(im));
         im.onerror = () => ok(null);
         im.src = d;
@@ -496,7 +497,7 @@
         <div class="grille-credits">${c[id].map(ligneCredit).join("")}</div>` : "").join("")}
       <button class="bouton version" data-a="version">${T("steamu.version", { v: esc(version()) })}${S.appuis >= 4 ? `<small>${T(S.appuis === 6 ? "steamu.debug.encore1" : "steamu.debug.encore", { n: 7 - S.appuis })}</small>` : ""}</button></div>`;
   };
-  const version = () => (O || window).DeckyPluginLoader?.plugins?.find((p) => p.name === window.__pcvGreffon?.nom)?.version || "?";
+  const version = () => window.__pcvDecky?.version() || "?";
   const bientot = (g) => g.pret ? "" : `<span class="bientot">${T("steamu.bientot")}</span>`;
   const dessinerNouveautes = () => {
     const notes = window.__pcvQuoiDeNeuf?.notes() || [];
@@ -556,6 +557,8 @@
   const basculerConfidentialite = (c) => {
     if (c === "paroles") ecrireBool(CLE_PAROLES, !parolesActif());
     else if (c === "annonces") window.__pcvAnnonces?.basculer();
+    else if (c === "art_auto") ecrireBool(CLE_ART_AUTO, !artAutoActif());
+    else if (c === "maj") ecrireBool(CLE_MAJ, !majActif());
     else return;
     S.highlightConfid = false;
     son("choisir");
@@ -735,7 +738,7 @@
       ecrireBool(SP.etat, { ...e, erreur: r?.erreur || "reseau", ...r?.erreur === "inconnue" ? { carte: null } : {} });
       return r;
     }
-    const frais = new Map(r.mii.filter(spBon).map((m) => [m.cle, m.phrase])), avant = [...spRecus(), ...spVisiteurs()].map((m) => frais.has(m.cle) ? { ...m, phrase: frais.get(m.cle) } : m), vus = /* @__PURE__ */ new Set([...avant.map((m) => m.cle), ...spCaches()]), arrives = r.mii.filter((m) => spBon(m) && !vus.has(m.cle)).map((m) => ({ ...m, jour: spJour() })), neufs = arrives.filter((m) => !spVisiteur(m));
+    const frais = new Map(r.mii.filter(spBon).map((m) => [m.cle, m])), avant = [...spRecus(), ...spVisiteurs()].map((m) => frais.has(m.cle) ? { ...m, ...frais.get(m.cle) } : m), vus = /* @__PURE__ */ new Set([...avant.map((m) => m.cle), ...spCaches()]), arrives = r.mii.filter((m) => spBon(m) && !vus.has(m.cle)).map((m) => ({ ...m, jour: spJour() })), neufs = arrives.filter((m) => !spVisiteur(m));
     ecrireBool(SP.recus, [...neufs, ...avant.filter((m) => !spVisiteur(m))].slice(0, SP.garder));
     ecrireBool(SP.visiteurs, [...arrives, ...avant].filter(spVisiteur).slice(0, SP.garder));
     ecrireBool(SP.etat, { ...e, jour: spJour(), langue, erreur: null, neuf: e.neuf || neufs.length > 0 });
@@ -850,6 +853,7 @@
     activer: () => {
       ecrireBool(SP.cle, true);
       spMaj();
+      window.__pcvPlace?.relireVisiteur?.();
       return Promise.resolve(spCours).then(spSync);
     },
     couper: spBasculer,
@@ -876,8 +880,10 @@
     return `<div class="conflits-avis"><i class="pastille">${ico(ICO.danger)}</i>
       <div><b>${T("steamu.conflits.titre")}</b>${cles.map((c) => `<p class="note">${T("steamu.conflits." + c)}</p>`).join("")}</div></div>`;
   };
-  const CANAL_MAJ = { cle: "pcv-maj-canal", def: "stable", ic: "internet", nom: "steamu.maj.canal", choix: ["stable", "rc", "beta", "alpha"], apres: () => window.__pcvMajVerifier?.() };
-  const canalInstalle = () => version().match(/-(rc|beta|alpha)\./)?.[1] || "stable";
+  const CANAL_MAJ = { cle: "pcv-maj-canal", get def() {
+    return canalInstalle();
+  }, ic: "internet", nom: "steamu.maj.canal", choix: ["stable", "rc", "beta", "alpha"], apres: () => window.__pcvMajVerifier?.() };
+  const canalInstalle = () => window.__pcvGreffon?.canalVersion || "stable";
   const revenirStable = async () => {
     if (S.occupe) return;
     S.occupe = true;
@@ -1714,13 +1720,9 @@
       son("bouge");
     } else if (a === "paroles-bascule") {
       basculerConfidentialite("paroles");
-    } else if (a === "art-auto-bascule") {
-      ecrireBool(CLE_ART_AUTO, !artAutoActif());
-      son("choisir");
-    } else if (a === "maj-bascule") {
-      ecrireBool(CLE_MAJ, !majActif());
-      son("choisir");
-    } else if (a === "annonces-bascule") {
+    } else if (a === "art-auto-bascule") basculerConfidentialite("art_auto");
+    else if (a === "maj-bascule") basculerConfidentialite("maj");
+    else if (a === "annonces-bascule") {
       basculerConfidentialite("annonces");
     } else if (a === "sp-ouvrir") return window.__pcvSpotPassPage?.ouvrir?.();
     else if (a.startsWith("confirm:")) confirmer(a.slice(8));
@@ -1959,6 +1961,29 @@
   document.addEventListener("click", window.__pcvSteamUClic = (e) => {
     if (S.actif && e.target.closest?.('.PageListColumn [role=tab][id*="/settings/"]')) fermer();
   }, true);
+  const reglagesGuide = () => [
+    { id: "canal", ...CANAL_MAJ, choix: CANAL_MAJ.choix.filter((c) => ["stable", "rc", "beta"].includes(c)) },
+    { id: "led", ...AUTRES().find((r) => r.cle === "pcv-led") },
+    { id: "pause", ...PAUSE()[0] }
+  ].map((r) => ({ ...r, valeur: r.oui ? r.oui() : r.choix && !r.choix.includes(valeur(r)) ? r.def : valeur(r), regler: (v) => {
+    if (r.choix) {
+      if (!r.choix.includes(v)) return;
+      ecrireBool(r.cle, v);
+      r.apres?.(v);
+    } else basculerAutre(r);
+  } }));
+  const etapeImport = (id, n) => {
+    const g = GUIDES().find((g2) => g2.id === id);
+    if (!g) return null;
+    n = Math.max(0, Math.min(g.schemas.length - 1, n));
+    return {
+      titre: T(`steamu.guide.${id}.titre`),
+      texte: T(`steamu.guide.${id}.${n + 1}`),
+      schema: dessinerSchema(g.schemas[n]),
+      total: g.schemas.length,
+      n
+    };
+  };
   window.__pcvSteamU = {
     ouvrir: aller,
     importer,
@@ -1967,6 +1992,9 @@
     etat: () => ({ ...S }),
     paroles: parolesActif,
     basculerConfidentialite,
+    confidentialite: (c) => ({ art_auto: artAutoActif, maj: majActif })[c]?.(),
+    reglagesGuide,
+    etapeImport,
     // l'assistant des Mii (spotpass.js) : l'état connu, l'état relu, l'import commun, le moteur
     mii: { etat: miiEtat, lire: async () => {
       await rafraichir();

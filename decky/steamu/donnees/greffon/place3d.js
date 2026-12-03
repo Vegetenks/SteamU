@@ -738,7 +738,7 @@ vec3 pcvGazon(vec2 W, float lum, float fin){
     const etatPortail = () => portailEssai || etatReel();
     const PHOSPHO = { couleur: [0.05, 0.25, 0.17] };
     const portail = (() => {
-      let D = null, mode = null, nom = null, t = 0, q = 0, VENT = { value: 0 }, nuit = false, noirAp = false, eclaire = 0, lumPeinte = 0;
+      let D = null, mode = null, nom = null, t = 0, q = 0, VENT = { value: 0 }, nuit = false, noirAp = false, eclaire = 0, lumPeinte = 0, casse = false;
       const eteint = new T.Color();
       const LUMIERE = { x: 0, z: 0, c: new T.Color(), f: 0, r: 4 };
       const HAUT = new T.Vector3(0, 1, 0), BASE = new T.Vector3(PORTAIL.x, 0, PORTAIL.z), BLANC = new T.Color(1, 1, 1), REPOS = new T.Color(12894392);
@@ -800,7 +800,7 @@ vec3 pcvGazon(vec2 W, float lum, float fin){
           m.rotation.set(rx, ry, rz);
           return m;
         };
-        const plaque = D.fondPicto.parent;
+        const plaque = D.fondPicto.parent, departPlaque = plaque.position.clone();
         const fendre = () => {
           const tx = toileTexte(512, 512, (x) => {
             hexa(x);
@@ -894,11 +894,20 @@ vec3 pcvGazon(vec2 W, float lum, float fin){
         if (essai === "detruit") {
           ruine(0.25);
           morceau(-0.35, 1.75, 0, RC, ZA, 0, 0, 0);
-          morceau(0, 1.1, 0.2, 0.15, 1.2, Math.PI / 2, 0, -2.6);
+          const tombe = morceau(0, 1.1, 0.2, 0.15, 1.2, Math.PI / 2, 0, -2.6), avant = P.children.length;
           eclats(10, 1.6);
           plaque.position.set(-0.3, 0.1, 1.3);
           plaque.rotation.set(-Math.PI / 2 + 0.1, 0, 0.4);
           herbe(0.75, 0.35);
+          const eclatsTombes = P.children.slice(avant), arc = (k) => {
+            const a = 1.85 + k / eclatsTombes.length * 1.9;
+            return new T.Vector3(Math.cos(a) * R, RC + Math.sin(a) * R, ZA);
+          };
+          D.chute = [
+            { o: tombe, de: new T.Vector3(0, RC, ZA), qde: new T.Quaternion().setFromEuler(new T.Euler(0, 0, 2)), retard: 0.04, duree: 1.05 },
+            { o: plaque, de: departPlaque, qde: new T.Quaternion(), retard: 0.3, duree: 0.9 },
+            ...eclatsTombes.map((o, k) => ({ o, de: arc(k), qde: new T.Quaternion().setFromEuler(new T.Euler(k, k * 2, 0)), retard: k * 0.015, duree: 0.6 + k % 4 * 0.08 }))
+          ].map((c) => Object.assign(c, { a: c.o.position.clone(), qa: c.o.quaternion.clone() }));
         }
       };
       const essaiEteint = () => essai !== "normal";
@@ -911,7 +920,7 @@ vec3 pcvGazon(vec2 W, float lum, float fin){
         P.position.copy(BASE);
         P.rotation.y = PORTAIL.dir;
         SOL.pcvPortail.value.set(PORTAIL.x + 70, 70 - PORTAIL.z, 1);
-        essai = etatPortail();
+        essai = casse ? "detruit" : etatPortail();
         const toileE = (f) => {
           const x = toileTexte(512, 512, f);
           x.wrapS = x.wrapT = T.RepeatWrapping;
@@ -1197,6 +1206,35 @@ gl_Position = projectionMatrix * mvPosition;`);
         if (!D) return;
         t += dt;
         VENT.value = t;
+        if (D.casseTemps != null) {
+          const tc = D.casseTemps += dt;
+          let fini = true;
+          SOL.pcvRuine.value = 0.25 * Math.min(1, tc / 1.2);
+          for (const c of D.chute) {
+            const u2 = Math.max(0, Math.min(1, (tc - c.retard) / c.duree)), v = Math.min(1, u2 / 0.82);
+            if (u2 < 1) fini = false;
+            c.o.position.lerpVectors(c.de, c.a, v);
+            c.o.position.y = c.de.y + 0.6 * v * (1 - v) + (c.a.y - c.de.y) * v * v + (u2 > 0.82 ? Math.sin((u2 - 0.82) / 0.18 * Math.PI) * 0.08 : 0);
+            c.o.quaternion.slerpQuaternions(c.qde, c.qa, v);
+            if (u2 >= 1) {
+              c.o.position.copy(c.a);
+              c.o.quaternion.copy(c.qa);
+            }
+          }
+          for (const m2 of D.miettes || []) {
+            const k = Math.min(1, tc / 0.4);
+            m2.scale.setScalar(Math.max(0.01, 1 - k));
+            m2.position.y = PORTAIL.rc - 1.5 * k * k;
+            if (k >= 1 && m2.parent) {
+              m2.removeFromParent();
+              m2.geometry.dispose();
+            }
+          }
+          if (fini && tc > 0.4) {
+            D.casseTemps = null;
+            SOL.pcvRuine.value = 0.25;
+          }
+        }
         const allume = mode !== "repos", att = mode === "attente", resp = 0.6 + 0.15 * Math.sin(t * 2.4);
         eclaire += ((allume && !att ? 1 : 0) - eclaire) * Math.min(1, dt * 2.5);
         if (eclaire < 0.01) eclaire = 0;
@@ -1214,6 +1252,7 @@ gl_Position = projectionMatrix * mvPosition;`);
         });
         D.halPlaque.material.opacity = allume ? 0.55 * Math.max(fort, 0.5) : 0;
         D.flaque.material.opacity = fort * 0.85;
+        for (const o of [D.halo, ...D.voiles, D.halPlaque, D.flaque]) o.material.visible = o.material.opacity > 0;
         if (!D.colonne.visible) return;
         const tele = mode === "tele", m = Math.min(1, q * 1.6) * (q > 0.8 ? 1 - (q - 0.8) * 5 : 1);
         D.col.visible = D.coeur.visible = tele;
@@ -1314,7 +1353,7 @@ gl_Position = projectionMatrix * mvPosition;`);
         regler("repos");
       };
       const suivre = () => {
-        if (D && etatPortail() !== essai) refaire();
+        if (D && (casse ? "detruit" : etatPortail()) !== essai) refaire();
       };
       return {
         construire: construire2,
@@ -1337,10 +1376,42 @@ gl_Position = projectionMatrix * mvPosition;`);
         couleurs: () => D && [D.disque.material.color.getHexString(), D.lisere.material.color.getHexString(), D.disque.material.fog, nuit, noirAp],
         // (essais)
         apparition: () => local(0, PORTAIL.za + 0.15, 0),
+        // (29/11) le sol de l'habit du jour au point p, cherché sous 1 (le haut de l'arche ne compte pas ; 0 sans habit) : un
+        // Mii qui arrive par un portail changé en sort par là
+        hauteur: (p) => {
+          const l = [];
+          D?.habit?.traverse((o) => {
+            if (o.isMesh) l.push(o);
+          });
+          return l.length ? new T.Raycaster(new T.Vector3(p.x, 1, p.z), new T.Vector3(0, -1, 0)).intersectObjects(l, false)[0]?.point.y || 0 : 0;
+        },
         liberer: () => {
           D = null;
           mode = null;
           nom = null;
+          casse = false;
+        },
+        // Habillage seul : le SpotPass et le toucher gardent leur état réel (21/11).
+        // x : true cassé tout de suite, "anime" la casse animée, null rendu
+        casser: (x) => {
+          casse = !!x;
+          if (!D) return;
+          refaire();
+          if (x !== "anime" || !D.chute) return;
+          D.casseTemps = 0;
+          SOL.pcvRuine.value = 0;
+          for (const c of D.chute) {
+            c.o.position.copy(c.de);
+            c.o.quaternion.copy(c.qde);
+          }
+          const pierre2 = D.P.children.find((o) => o.isMesh && o.geometry.type === "TorusGeometry" && o.geometry.parameters.tube === 0.15)?.material;
+          D.miettes = pierre2 ? [[3.1, 0.9], [5.45, 0.5]].map(([a0, l]) => {
+            const m = new T.Mesh(new T.TorusGeometry(PORTAIL.r, 0.15, 10, 12, l), pierre2);
+            m.geometry.rotateZ(a0);
+            m.position.set(0, PORTAIL.rc, PORTAIL.za);
+            D.P.add(m);
+            return m;
+          }) : [];
         },
         // (14/11) un autre habillage pour la journée (une arrivée mise en scène) : ce qui dépasse du sol (anneau, tube, plaque,
         // lumières) est rangé dans un groupe caché, le groupe g prend sa place dans le repère du portail ; habiller(null) : rendu
@@ -2108,7 +2179,7 @@ gl_Position = projectionMatrix * mvPosition;`);
         ...GESTE_PHOTOS.map(([anim, t], i) => ({ c: COL.geste + i, anim, t }))
       ].map((x) => ({ ...x, r, cap }));
     }).flat();
-    let pages = [], studio = null, camPhoto = null, copie = null, auStudio = null, photosFond = 0;
+    let pages = [], studio = null, camPhoto = null, copie = null, auStudio = null, photosFond = 0, miiStudioChaud = null;
     const VS_LOIN = `attribute vec3 pied; attribute vec4 cellule, cellule2, cellule3, cellule4; attribute vec2 melange; uniform vec3 cadre; varying vec2 vUv, vUv2, vUv3, vUv4, vK, vP;
       void main() { vec4 p = modelViewMatrix * vec4(pied, 1.0); vP = pied.xz; p.xy += vec2(position.x * cadre.x, position.y * cadre.y - cadre.z);
         gl_Position = projectionMatrix * p; vec4 d = projectionMatrix * vec4(p.xy, p.z + 0.4, 1.0); gl_Position.z = d.z / d.w * gl_Position.w;
@@ -2246,7 +2317,8 @@ gl_Position = projectionMatrix * mvPosition;`);
       }
       if (fini) {
         auStudio = null;
-        s.r.liberer();
+        if (!miiStudioChaud && !s.f.photoRefusee) miiStudioChaud = s.r;
+        else s.r.liberer();
       }
       return true;
     };
@@ -2695,6 +2767,15 @@ gl_Position = projectionMatrix * mvPosition;`);
       compte[nom] = (compte[nom] || 0) + 1;
       return true;
     };
+    const jouerBruit = (c) => {
+      const b = c && !racine.hidden && window.__pcvJeuDevant !== true && window.__pcvTampon?.(c), a = b && audio();
+      if (!a) return false;
+      const s = a.createBufferSource();
+      s.buffer = b;
+      s.connect(sortieSon);
+      s.start();
+      return true;
+    };
     const PAS = { marcher: 1.7, courir: 2.6 };
     const pas = (f) => {
       const p = f.m, r = PAS[p.anim];
@@ -2761,6 +2842,11 @@ gl_Position = projectionMatrix * mvPosition;`);
         cam.lookAt(grosVise);
         troupe.maj();
         rendu.render(scene, cam);
+        finitions({ finitions: true, lentille: false }, true);
+        rendu.render(sceneVerre, cam);
+        finitions({ finitions: true, lentille: true }, true);
+        rendu.render(sceneVerre, cam);
+        finitions(PALIERS[Q?.palier || 0]);
         compilee = 2;
         return false;
       }
@@ -2931,6 +3017,31 @@ gl_Position = projectionMatrix * mvPosition;`);
       return true;
     };
     const grosPos = new T.Vector3(0, 0.92, 10.2), grosVise = new T.Vector3(0, 0.5, 5.3);
+    const CADRAGE_ARRIVEE = { bas: 0.88, marge: 0.01 };
+    const cadrerArrivee = (pos, vise, points) => {
+      if (!points.length) return;
+      const avant = new T.Vector3().subVectors(vise, pos).normalize(), droite = new T.Vector3().crossVectors(avant, cam.up).normalize(), haut = new T.Vector3().crossVectors(droite, avant);
+      const pente = Math.tan(cam.fov * Math.PI / 360), bas = 1 - 2 * (CADRAGE_ARRIVEE.bas - CADRAGE_ARRIVEE.marge), sommet = 1 - 2 * CADRAGE_ARRIVEE.marge;
+      let recul = 0, mini = -Infinity, maxi = Infinity;
+      const mesures = points.map((p) => {
+        const v = new T.Vector3().subVectors(p, pos), z = v.dot(avant), y = v.dot(haut), x = v.dot(droite);
+        mini = Math.max(mini, y - z * pente * sommet);
+        maxi = Math.min(maxi, y - z * pente * bas);
+        recul = Math.max(recul, cam.near - z, Math.abs(x) / (pente * cam.aspect * sommet) - z);
+        return { y, z };
+      });
+      recul = Math.max(recul, (mini - maxi) / (pente * (sommet - bas)));
+      mini = -Infinity;
+      maxi = Infinity;
+      for (const { y, z } of mesures) {
+        mini = Math.max(mini, y - (z + recul) * pente * sommet);
+        maxi = Math.min(maxi, y - (z + recul) * pente * bas);
+      }
+      const decalage = Math.max(mini, Math.min(maxi, 0));
+      pos.addScaledVector(haut, decalage).addScaledVector(avant, -recul);
+      vise.addScaledVector(haut, decalage);
+    };
+    const viseArrivee = new T.Vector3();
     const viser = (dt, intro) => {
       vue.avancer(dt, dockSel < 0 && !$(".carte-zone").innerHTML && !window.__pcvSteamDessus?.(250) && !document.body.classList.contains("pcv-barre-main"));
       const z = vue.zoom, el = ELEV - Math.log(z) * 0.12 - Math.max(0, Math.log(z / ZOOM.proche)) * ZOOM.baisse, d = D0 / z;
@@ -2951,7 +3062,9 @@ gl_Position = projectionMatrix * mvPosition;`);
         camVise.lerp(butVise, k);
       }
       cam.position.copy(camPos);
-      cam.lookAt(camVise);
+      viseArrivee.copy(camVise);
+      ARRIVEES.cadrer(cam.position, viseArrivee);
+      cam.lookAt(viseArrivee);
     };
     const BULLE = { vue: 6, silence: [16, 32] };
     let bulles = [], sac = [], derniere = null, bulleT = 0, bulleMii = null, bulleSel = false;
@@ -3157,7 +3270,7 @@ gl_Position = projectionMatrix * mvPosition;`);
       else z.innerHTML = "";
     };
     const RARE = (() => {
-      const VU = "pcv-visite-rare-vu", GRAINE = "pcv-visite-rare-graine", POINTS = 6, HEURE = 36e5, ARRIVEE = 3.4;
+      const VU = "pcv-visite-rare-vu", GRAINE = "pcv-visite-rare-graine", HEURE = 36e5, ARRIVEE = 3.4;
       const AURAS = ["#a5c967", "#64b6ff", "#e2d6b5", "#54dafa", "#72e681", "#a1afb5", "#77d975", "#64d5cf", "#8ad4ac", "#aaadf5", "#ffbb60", "#88d7fa", "#f7a6df"];
       const GESTES2 = ["saluer", "applaudir", "content", "danser"];
       let liste = [], locaux = [], jour2 = null, aura = null, minuterie = 0, onde = -1, ondeF = null, force = null;
@@ -3173,14 +3286,14 @@ gl_Position = projectionMatrix * mvPosition;`);
         return (h ^ h >>> 16) >>> 0;
       };
       const CHANCE = 0.5;
-      const ACTIFS = false;
+      const ACTIFS = true;
       const numJour = (d) => Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
-      const duJour = (l, graine2, d = /* @__PURE__ */ new Date()) => {
+      const duJour = (l, graine2, d = /* @__PURE__ */ new Date(), garanti = false) => {
         const t = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12).getTime() / 1e3;
         const actifs = l.filter((v2) => t >= v2.debut && t < v2.fin);
         if (!actifs.length) return null;
         const n = numJour(d) - numJour(new Date(Math.min(...l.map((x) => x.debut)) * 1e3)), v = actifs[(n % actifs.length + actifs.length) % actifs.length];
-        return hacher(dateCle(d) + ":" + v.id + ":" + graine2) / 2 ** 32 < CHANCE ? v : null;
+        return garanti || hacher(dateCle(d) + ":" + v.id + ":" + graine2) / 2 ** 32 < CHANCE ? v : null;
       };
       let graine = lire(GRAINE, "");
       if (typeof graine !== "string" || !graine) {
@@ -3191,8 +3304,17 @@ gl_Position = projectionMatrix * mvPosition;`);
         }
       }
       const vu = () => lire(VU, "") === dateCle(/* @__PURE__ */ new Date());
+      const cleCadeau = () => {
+        const id = (O || window).g_FriendsUIApp?.FriendStore?.self?.persona?.m_steamid?.ConvertTo64BitString?.();
+        return id ? "pcv-visite-rare-cadeau-0.3-finale:" + id : "";
+      };
+      const cadeau = (d) => {
+        const c = cleCadeau(), le = c && lire(c, "");
+        return !!c && (!le || le === dateCle(d));
+      };
       const majJour = () => {
-        const choix = force ? null : duJour(liste, graine);
+        const d = /* @__PURE__ */ new Date(), candidat = force ? null : duJour(liste, graine, d, true);
+        const choix = candidat && (ACTIFS && etatPortail() === "normal" && cadeau(d) ? candidat : duJour(liste, graine, d));
         if (force) {
           if (jour2 !== force) jour2 = force;
         } else if (!choix?.local) jour2 = choix;
@@ -3225,6 +3347,7 @@ gl_Position = projectionMatrix * mvPosition;`);
           liste = [];
           return majJour();
         }
+        bruitsP = demanderBruits();
         Promise.resolve((O?.DeckyBackend || window.DeckyBackend)?.call("loader/call_plugin_method", window.__pcvGreffon?.nom, "visiteurs_rares")).then((r) => {
           if (detruite) return;
           liste = Array.isArray(r?.visiteurs) ? r.visiteurs.filter((v) => typeof v?.id === "string" && (v.local === true || Array.isArray(v.gestes))) : [];
@@ -3232,54 +3355,208 @@ gl_Position = projectionMatrix * mvPosition;`);
         }, () => {
         });
       };
+      const AURA = { tour: 1.3, retrecit: 0.8, braises: 14, rtMax: 512 };
+      const GLSL_AURA = `
+        float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+        float bruit(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+          return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+        float fbm(vec2 p){ return .62 * bruit(p) + .38 * bruit(p * 2.13 + 7.1); }
+        vec3 teinte(float h, float s, float v){ vec3 k = clamp(abs(mod(h * 6. + vec3(0, 4, 2), 6.) - 3.) - 1., 0., 1.); return v * mix(vec3(1), k, s); }`;
       const creerAura = () => {
-        const n = 32, px = new Uint8Array(n * n * 4), c = (n - 1) / 2;
-        for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-          const k = (y * n + x) * 4;
-          px[k] = px[k + 1] = px[k + 2] = 255;
-          px[k + 3] = Math.round(Math.max(0, 1 - Math.hypot(x - c, y - c) / c) ** 2 * 180);
-        }
-        const tex = new T.DataTexture(px, n, n);
-        tex.needsUpdate = true;
-        const mat = (o) => ({ map: tex, transparent: true, depthWrite: false, ...o });
-        const anneau = new T.Mesh(new T.RingGeometry(0.43, 0.59, 32), new T.MeshBasicMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide }));
-        anneau.rotation.x = -Math.PI / 2;
-        const lueur = new T.Sprite(new T.SpriteMaterial(mat({ opacity: 0.6 })));
-        const points = new T.InstancedMesh(new T.PlaneGeometry(0.035, 0.035), new T.MeshBasicMaterial(mat({ opacity: 0.65 })), POINTS);
-        points.frustumCulled = false;
-        const vague = anneau.clone();
-        vague.geometry = new T.RingGeometry(0.45, 0.57, 32);
-        vague.material = anneau.material.clone();
+        const prof = !!rendu.capabilities.isWebGL2 && rendu.extensions.has("EXT_color_buffer_float");
+        const RT = new T.WebGLRenderTarget(64, 80, { depthBuffer: true, type: prof ? T.HalfFloatType : T.UnsignedByteType });
+        RT.texture.minFilter = RT.texture.magFilter = T.LinearFilter;
+        const blanc2 = new T.MeshBasicMaterial({ color: 16777215 });
+        blanc2.onBeforeCompile = (sh) => {
+          sh.vertexShader = "varying float vProf;\n" + sh.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\nvProf = -mvPosition.z;");
+          sh.fragmentShader = "varying float vProf;\n" + sh.fragmentShader.replace("#include <dithering_fragment>", "#include <dithering_fragment>\ngl_FragColor = vec4(1., vProf, 0., 1.);");
+        };
+        const masque = new T.Scene();
+        masque.background = new T.Color(0);
+        const U = {
+          uM: { value: RT.texture },
+          uRect: { value: new T.Vector4() },
+          uT: { value: 0 },
+          uHue: { value: 0 },
+          uOn: { value: 0 },
+          uEclat: { value: 0 },
+          uPetit: { value: 0 },
+          uCoul: { value: new T.Color() },
+          uClair: { value: 1 },
+          uTexel: { value: new T.Vector2() },
+          uAsp: { value: 0.8 },
+          uP: { value: new T.Vector2() },
+          uBiais: { value: 0 },
+          uProf: { value: prof ? 1 : 0 }
+        };
+        const fond = { blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, transparent: true, depthWrite: false };
+        const pochoir = (egal) => ({ stencilWrite: true, stencilRef: 1, stencilFunc: egal ? T.EqualStencilFunc : T.NotEqualStencilFunc, stencilFail: T.KeepStencilOp, stencilZFail: T.KeepStencilOp, stencilZPass: T.KeepStencilOp });
+        const mat = (part, z) => new T.ShaderMaterial({
+          ...fond,
+          ...pochoir(part === 1),
+          depthTest: part === 0,
+          extensions: { fragDepth: true },
+          uniforms: { ...U, uPart: { value: part }, uZ: z },
+          vertexShader: `uniform vec4 uRect; uniform float uZ; varying vec2 vUv; void main(){ vUv = position.xy * .5 + .5; gl_Position = vec4(uRect.xy + vUv * uRect.zw, uZ, 1.); }`,
+          fragmentShader: GLSL_AURA + `
+            uniform sampler2D uM; uniform float uT, uHue, uOn, uEclat, uClair, uAsp, uPart, uPetit, uBiais, uProf; uniform vec3 uCoul; uniform vec2 uTexel, uP; varying vec2 vUv;
+            float dmin = 1e5;
+            float M(vec2 p){ vec4 s = texture2D(uM, p); if (s.r > .5) dmin = min(dmin, s.g / s.r); return s.r; }
+            void main(){
+              float m0 = M(vUv);
+              float n1 = fbm(vec2(vUv.x * 9., vUv.y * 4. - uT * 2.2)), n2 = fbm(vec2(vUv.x * 26. + 3., vUv.y * 5. - uT * 3.6));
+              float R = (.06 + .055 * n1) * mix(1., .3, uPetit) * (1. + 1.4 * uEclat);
+              vec2 mont = vec2(0., R * (.5 + 1.1 * n2));
+              float g = 0.;
+              for (int j = 1; j <= 3; j++) { float r = float(j) / 3.;
+                for (int i = 0; i < 10; i++) { float a = float(i) * .6283 + float(j) * .31; g += M(vUv + vec2(cos(a), sin(a) * uAsp) * R * r - mont * r); } }
+              g /= 30.;
+              float c0 = 0., r0 = mix(3.2, 2.5, uPetit);
+              for (int i = 0; i < 8; i++) { float a = float(i) * .7854; c0 += M(vUv + vec2(cos(a), sin(a)) * uTexel * r0); }
+              c0 /= 8.;
+              // coll\xE9e d\xE8s son bord : pleine d\xE8s le premier pixel hors de lui (sa silhouette elle-m\xEAme comprise : le pochoir l'en \xE9carte)
+              float e = 1.;
+              for (int i = 0; i < 8; i++) { float b = float(i) * .7854; e = min(e, M(vUv + vec2(cos(b), sin(b)) * uTexel * 1.3)); }
+              // (son int\xE9rieur, au-del\xE0 de son bord : jamais peint, m\xEAme l\xE0 o\xF9 il est cach\xE9 par un objet devant lui)
+              float dedans = smoothstep(.5, .9, m0 * e);
+              float flamme = smoothstep(.03, .3, g * (.35 + 1.3 * n2));
+              float colle = smoothstep(.0, .25, max(c0, m0)) * (1. - dedans);
+              float a = max(flamme, colle) * uOn * (1. - dedans);
+              float chaud = max(smoothstep(.25, .55, g), colle * .7);
+              float h = uHue + vUv.y * .1 + n1 * .12;
+              vec3 grosse = uClair > .5 ? mix(teinte(h, 1., .9), teinte(h + .05, .5, 1.), chaud * .55) : mix(teinte(h, .9, 1.), vec3(1.), chaud * .5);
+              vec3 arc = teinte(vUv.y * .9 + uT * .04 + n1 * .25, uClair > .5 ? .9 : .7, uClair > .5 ? .85 : 1.);
+              vec3 petite = mix(uCoul, arc, .3);
+              petite = uClair > .5 ? petite : mix(petite, vec3(1.), chaud * .35);
+              vec3 c = mix(mix(grosse, petite, uPetit), vec3(1.), uEclat * .6);
+              float lisere = smoothstep(.5, .9, m0) * (1. - e) * (.35 + .65 * n2) * uOn * (1. - uPetit);
+              vec3 ajout = (c * lisere * .5 + teinte(h, .7, 1.) * smoothstep(.5, .9, m0) * .08 * uOn * (1. - uPetit)) * (1. + 2. * uEclat);
+              if (uPart < .5) { float b = colle * uOn; gl_FragColor = uClair > .5 ? vec4(c * max(a * .9, b), max(a * .9, b)) : vec4(c * max(a * 1.1, b), max(a * .3, b * .9));
+                if (a <= 0. || dmin > 1e4) discard;
+                float zv = -max(.05, dmin - uBiais);   // (un peu devant lui : sous ses pieds, le sol ne la coupe pas)
+                gl_FragDepthEXT = uProf > .5 ? (uP.x * zv + uP.y) / -zv * .5 + .5 : gl_FragCoord.z; }
+              else gl_FragColor = vec4(ajout, 0.);
+            }`
+        });
+        const zDos = { value: 0 }, quad = new T.Mesh(new T.PlaneGeometry(2, 2), mat(0, zDos)), quad2 = new T.Mesh(quad.geometry, mat(1, { value: 0 }));
+        quad.frustumCulled = quad2.frustumCulled = false;
+        quad2.renderOrder = 1;
+        const dessus = new T.Scene();
+        dessus.add(quad, quad2);
+        const N = AURA.braises, geo = new T.PlaneGeometry(1, 1), ph = new Float32Array(N).map((_, i) => i * 0.381966 % 1);
+        geo.setAttribute("aPhase", new T.InstancedBufferAttribute(ph, 1));
+        const matB = new T.ShaderMaterial({
+          ...fond,
+          uniforms: { uHue: { value: 0 }, uOn: { value: 0 }, uClair: { value: 1 } },
+          vertexShader: `attribute float aPhase; varying vec2 vUv; varying float vP; void main(){ vUv = uv; vP = aPhase; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }`,
+          fragmentShader: GLSL_AURA + `
+            uniform float uHue, uOn, uClair; varying vec2 vUv; varying float vP;
+            void main(){ float r = length((vUv - .5) * 2.), a = (smoothstep(1., 0., r) * .5 + smoothstep(.35, 0., r)) * uOn;
+              vec3 c = mix(teinte(uHue + vP * .3, .85, 1.), vec3(1.), smoothstep(.35, 0., r) * .7);
+              gl_FragColor = vec4(c * a, a * (uClair > .5 ? .8 : .15)); }`
+        });
+        const braises = new T.InstancedMesh(geo, matB, N);
+        braises.frustumCulled = false;
+        braises.renderOrder = 10;
+        braises.visible = false;
+        const vague = new T.Mesh(new T.RingGeometry(0.45, 0.57, 32), new T.MeshBasicMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide }));
+        vague.rotation.x = -Math.PI / 2;
         const g = new T.Group();
-        g.add(anneau, lueur, points, vague);
-        return { g, anneau, lueur, points, vague, tex, m4: new T.Matrix4() };
+        g.add(braises, vague);
+        return {
+          g,
+          RT,
+          masque,
+          blanc: blanc2,
+          rien: new T.MeshBasicMaterial({ visible: false }),
+          U,
+          zDos,
+          dessus,
+          quad,
+          braises,
+          vague,
+          ph,
+          mcam: new T.PerspectiveCamera(),
+          q: new T.Object3D(),
+          v: new T.Vector3(),
+          coul: new T.Color(),
+          fond: new T.Color(),
+          taille: new T.Vector2(),
+          coins: [[-0.62, -0.08], [0.62, -0.08], [-0.62, 1.32], [0.62, 1.32]].map(([x, y]) => new T.Vector3(x, y, 0)),
+          ndc: [0, 1, 2, 3].map(() => new T.Vector3()),
+          f: null,
+          t0: 0,
+          fin: -1,
+          voulu: false
+        };
+      };
+      const lisseA = (x) => {
+        x = Math.min(1, Math.max(0, x));
+        return x * x * (3 - 2 * x);
       };
       const majAura = (f) => {
         if (!f?.actif || !f.m.objet.visible || !f.v || f.v.horsVue) {
-          if (aura) aura.g.visible = false;
+          if (aura) {
+            aura.g.visible = aura.voulu = false;
+            aura.f = null;
+          }
           return;
         }
         if (!aura) aura = creerAura();
         if (aura.g.parent !== scene) scene.add(aura.g);
-        if (aura.couleur !== f.qui.rare.aura) {
+        const arrive = !!(f.portail || f.arrivee);
+        if (aura.f !== f) {
+          aura.f = f;
+          aura.t0 = temps;
+          aura.fin = arrive ? -1 : temps - AURA.retrecit;
+        }
+        if (arrive) aura.fin = -1;
+        else if (aura.fin < 0) aura.fin = temps;
+        const clair = apparenceSol === "clair", petit = aura.fin < 0 ? 0 : lisseA((temps - aura.fin) / AURA.retrecit), U = aura.U;
+        if (aura.couleur !== f.qui.rare.aura || aura.clair !== clair) {
           aura.couleur = f.qui.rare.aura;
-          for (const o of [aura.anneau, aura.lueur, aura.points, aura.vague]) o.material.color.set(aura.couleur);
+          aura.clair = clair;
+          U.uClair.value = clair ? 1 : 0;
+          aura.braises.material.uniforms.uClair.value = U.uClair.value;
+          aura.coul.set(aura.couleur);
+          if (clair) aura.coul.offsetHSL(0, 0.22, -0.05);
+          U.uCoul.value.copy(aura.coul);
+          aura.vague.material.color.set(aura.couleur);
         }
-        const p = f.m.objet.position, h = f.taille, b = Math.sin(temps * 1.6), entree = !!f.arrivee;
+        const eclat = ondeF === f && onde >= 0 ? Math.max(0, 1 - (temps - onde) / 0.45) ** 2 : 0;
+        U.uT.value = temps;
+        U.uHue.value = temps / AURA.tour;
+        U.uOn.value = lisseA((temps - aura.t0) / 0.25);
+        U.uEclat.value = eclat;
+        U.uPetit.value = petit;
+        aura.voulu = true;
+        const p = f.m.objet.position, h = f.taille;
         aura.g.visible = true;
-        aura.anneau.position.set(p.x, 0.012, p.z);
-        aura.anneau.scale.setScalar(h * (1 + b * 0.07));
-        aura.anneau.material.opacity = 0.38 + b * 0.12;
-        aura.lueur.position.set(p.x, p.y + h * 0.45, p.z - 0.05);
-        aura.lueur.scale.setScalar(h * (1.7 + b * 0.12));
-        aura.lueur.material.opacity = entree ? 0.95 : 0.6;
-        for (let i = 0; i < POINTS; i++) {
-          const a = i * Math.PI * 2 / POINTS + temps * 0.4, y = (temps * 0.23 + i / POINTS) % 1 * h;
-          aura.m4.makeRotationFromQuaternion(cam.quaternion);
-          aura.m4.setPosition(p.x + Math.cos(a) * h * 0.48, p.y + y, p.z + Math.sin(a) * h * 0.48);
-          aura.points.setMatrixAt(i, aura.m4);
+        f.v.objet.traverse((x) => {
+          if (!x.isMesh) return;
+          for (const m of [].concat(x.material)) if (m && !m.transparent && !m.stencilWrite) {
+            m.stencilWrite = true;
+            m.stencilRef = 1;
+            m.stencilFunc = T.AlwaysStencilFunc;
+            m.stencilZPass = T.ReplaceStencilOp;
+          }
+        });
+        const on = U.uOn.value * (1 - petit);
+        aura.braises.visible = on > 0;
+        if (on > 0) {
+          const B2 = aura.braises.material.uniforms;
+          B2.uHue.value = U.uHue.value;
+          B2.uOn.value = on;
+          for (let i = 0; i < AURA.braises; i++) {
+            const o = aura.q, u2 = (temps * 0.55 + aura.ph[i]) % 1, a = aura.ph[i] * 6.283 + temps * 0.6, r = (0.26 + 0.1 * Math.sin(i * 1.7)) * h;
+            o.position.set(p.x + Math.sin(a) * r, p.y + (0.05 + u2 * 1.2) * h, p.z + Math.cos(a) * r * 0.6);
+            o.quaternion.copy(cam.quaternion);
+            o.scale.setScalar(0.05 * h * Math.sin(Math.PI * u2) * (0.7 + 0.3 * Math.sin(temps * 9 + i)));
+            o.updateMatrix();
+            aura.braises.setMatrixAt(i, o.matrix);
+          }
+          aura.braises.instanceMatrix.needsUpdate = true;
         }
-        aura.points.instanceMatrix.needsUpdate = true;
         const q = (temps - onde) / 1.4, s = 1 - (1 - Math.min(1, q)) ** 2;
         aura.vague.visible = ondeF === f && onde >= 0 && q < 1;
         if (aura.vague.visible) {
@@ -3288,14 +3565,77 @@ gl_Position = projectionMatrix * mvPosition;`);
           aura.vague.material.opacity = 0.8 * (1 - s);
         }
       };
+      const dessinerAura = () => {
+        const f = aura?.voulu && aura.f, o = f?.v?.objet;
+        if (!o?.parent) return;
+        const W = rendu.getDrawingBufferSize(aura.taille).x, H = aura.taille.y, p = f.m.objet.position, h = f.taille;
+        const dr = aura.v.setFromMatrixColumn(cam.matrixWorld, 0).setY(0).normalize();
+        let x0 = 1, x1 = -1, y0 = 1, y1 = -1;
+        aura.ndc.forEach((v2, i) => {
+          const c = aura.coins[i];
+          v2.copy(dr).multiplyScalar(c.x * h).add(p);
+          v2.y += c.y * h;
+          v2.project(cam);
+          x0 = Math.min(x0, v2.x);
+          x1 = Math.max(x1, v2.x);
+          y0 = Math.min(y0, v2.y);
+          y1 = Math.max(y1, v2.y);
+        });
+        if (x1 < -1 || x0 > 1 || y1 < -1 || y0 > 1 || aura.ndc.some((v2) => v2.z > 1)) return;
+        const cx = (x0 + x1) / 2, w = (x1 - x0) * 1.05;
+        const X0 = Math.floor((cx - w / 2 + 1) / 2 * W), X1 = Math.ceil((cx + w / 2 + 1) / 2 * W), Y0 = Math.floor((y0 + 1) / 2 * H), Y1 = Math.ceil((y1 + 1) / 2 * H);
+        x0 = X0 / W * 2 - 1;
+        x1 = X1 / W * 2 - 1;
+        y0 = Y0 / H * 2 - 1;
+        y1 = Y1 / H * 2 - 1;
+        const rw = Math.max(8, Math.min(AURA.rtMax, X1 - X0)), rh = Math.max(8, Math.min(AURA.rtMax * 1.25, Y1 - Y0));
+        if (aura.RT.width !== rw || aura.RT.height !== rh) aura.RT.setSize(rw, rh);
+        const U = aura.U;
+        U.uTexel.value.set(1 / rw, 1 / rh);
+        U.uP.value.set(cam.projectionMatrix.elements[10], cam.projectionMatrix.elements[14]);
+        U.uBiais.value = 0.18 * h;
+        U.uRect.value.set(x0, y0, x1 - x0, y1 - y0);
+        U.uAsp.value = (x1 - x0) * W / ((y1 - y0) * H);
+        const v = aura.v.copy(cam.position).sub(p).setY(0).normalize();
+        v.multiplyScalar(0.32 * h).add(p).setY(p.y + 0.5 * h).project(cam);
+        aura.zDos.value = v.z;
+        const mc = aura.mcam;
+        mc.copy(cam);
+        mc.setViewOffset(W, H, (x0 + 1) / 2 * W, (1 - y1) / 2 * H, (x1 - x0) / 2 * W, (y1 - y0) / 2 * H);
+        const caches = [], vu2 = (m) => m && m.visible !== false && !m.transparent ? aura.blanc : aura.rien;
+        o.traverse((x) => {
+          if (x.isMesh && x.visible) {
+            caches.push([x, x.material]);
+            x.material = Array.isArray(x.material) ? x.material.map(vu2) : vu2(x.material);
+          }
+        });
+        const parent = o.parent, rt = rendu.getRenderTarget(), auto = rendu.autoClear;
+        rendu.getClearColor(aura.fond);
+        const ca = rendu.getClearAlpha();
+        aura.masque.add(o);
+        rendu.setRenderTarget(aura.RT);
+        rendu.setClearColor(0, 1);
+        rendu.clear();
+        rendu.render(aura.masque, mc);
+        rendu.setRenderTarget(rt);
+        rendu.setClearColor(aura.fond, ca);
+        parent.add(o);
+        for (const [x, m] of caches) x.material = m;
+        rendu.autoClear = false;
+        rendu.render(aura.dessus, cam);
+        rendu.autoClear = auto;
+      };
       const membre2 = () => foule.find((f) => f.qui.rare);
       const marquerVu = () => {
+        const c = cleCadeau(), aujourd = JSON.stringify(dateCle(/* @__PURE__ */ new Date()));
         try {
-          localStorage.setItem(VU, JSON.stringify(dateCle(/* @__PURE__ */ new Date())));
+          localStorage.setItem(VU, aujourd);
+          if (c && jour2 && !lire(c, "")) localStorage.setItem(c, aujourd);
         } catch (e) {
         }
         majJour();
       };
+      const MINE = { loin: 0.9, outil: 0.62, prise: 0.11 };
       const objet = (nom) => {
         if (!objets.has(nom)) {
           const o = A()?.objetVisiteur?.(nom);
@@ -3370,10 +3710,43 @@ gl_Position = projectionMatrix * mvPosition;`);
           phase(t < 0.7 ? 0 : t < 1.4 ? 1 : 2, t < 0.7 ? "sauter" : t < 1.4 ? "suspendu" : "atterrir");
           p.y = Math.sin(Math.min(1, t / 1.5) * Math.PI) * 0.9 * h;
         } else if (profil === 9) {
-          phase(0, "trancher");
-          const outil = montrerObjet("o12", p.x + 0.4 * h, 0.5 * h, p.z + 0.25, 0.7 * h);
-          if (outil) outil.rotation.z = Math.sin(t * 6) * 0.8;
-          interne(montrerObjet("o13", p.x + 0.75 * h, 0, p.z + 0.2, h))?.userData.fissures?.(Math.min(3, Math.floor(t * 1.5)));
+          if (a.cap == null) {
+            let mieux = -1e9;
+            for (const c of [m.capVise + Math.PI / 2, m.capVise - Math.PI / 2]) {
+              const B3 = p.clone().add(v4.set(Math.sin(c), 0, Math.cos(c)).multiplyScalar(MINE.loin * h));
+              const P = portail.local(0, PORTAIL.za), marge = Math.min(9, Math.hypot(P.x - B3.x, P.z - B3.z) - PORTAIL.r - 0.3, ...OBSTACLES.map((o) => Math.hypot(o.p.x - B3.x, o.p.z - B3.z) - o.r));
+              if (marge > mieux) {
+                mieux = marge;
+                a.cap = c;
+                a.bloc = B3;
+              }
+            }
+          }
+          m.capVise = t < (4 + 0.74) / 2.4 ? a.cap : capVers(f, cam.position);
+          const coups = Math.max(0, Math.floor(t * 2.4 - 0.74) + 1), tc = (4 + 0.74) / 2.4 + 0.02, k = t - tc, B2 = a.bloc;
+          phase(k < 0 ? 0 : 1, k < 0 ? "miner" : "content");
+          if (k < 0) {
+            interne(montrerObjet("o19", B2.x, 0, B2.z, h))?.userData.fissures?.(coups - 1);
+            const outil = montrerObjet("o12", p.x, 0, p.z, MINE.outil * h);
+            if (outil && f.v) {
+              const r = f.v;
+              r.ecrireOs?.();
+              r.objet.updateMatrixWorld(true);
+              const main = v3.setFromMatrixPosition(r.os[9].matrixWorld), bras = v4.setFromMatrixPosition(r.os[8].matrixWorld).subVectors(main, v4).normalize();
+              const cote = new T.Vector3(Math.cos(m.cap), 0, -Math.sin(m.cap)), haut = new T.Vector3().crossVectors(bras, cote), th = (58 + 37 * Math.min(1, Math.max(0, (bras.y + 0.6) / 1.4))) * Math.PI / 180;
+              const y = bras.clone().multiplyScalar(Math.cos(th)).addScaledVector(haut, Math.sin(th)).normalize(), x = new T.Vector3().crossVectors(y, cote).normalize();
+              outil.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x, y, new T.Vector3().crossVectors(x, y)));
+              outil.position.copy(main).addScaledVector(y, -MINE.prise * MINE.outil * h);
+            }
+          } else {
+            const e = montrerObjet("o21", B2.x, 0, B2.z, h);
+            interne(e)?.userData.eclater?.(k);
+            const vol = Math.max(0, (k - 0.55) / 0.3), q = lisse(Math.min(1, vol));
+            if (vol < 1) {
+              const o = montrerObjet("o20", B2.x + (p.x - B2.x) * q, (0.12 + 0.04 * Math.sin(k * 6)) * h + q * 0.4 * h, B2.z + (p.z - B2.z) * q, 0.3 * h * (1 - 0.6 * q));
+              if (o) o.rotation.y = k * 2.5;
+            }
+          }
         } else if (profil === 10) {
           phase(t < 0.7 ? 0 : t < 1.3 ? 1 : 2, t < 0.7 ? "charger" : t < 1.3 ? "trancher" : "victoire");
           const o = montrerObjet("o11", p.x, 0.3, p.z, 0.56 * h);
@@ -3430,6 +3803,8 @@ gl_Position = projectionMatrix * mvPosition;`);
         scenesP = null;
       });
       const v3 = new T.Vector3(), v4 = new T.Vector3(), q4 = new T.Quaternion(), q5 = new T.Quaternion(), e3 = new T.Euler();
+      let bruitsP = null;
+      const demanderBruits = () => Promise.resolve((O?.DeckyBackend || window.DeckyBackend)?.call("loader/call_plugin_method", window.__pcvGreffon?.nom, "ressources_serveur", !!window.__pcvSpotPass?.actif?.())).then((r) => r?.bruitages && typeof r.bruitages === "object" ? r.bruitages : {}, () => ({}));
       const acteur = (m, v, taille, cache2 = () => false) => {
         const a = {
           m,
@@ -3441,6 +3816,7 @@ gl_Position = projectionMatrix * mvPosition;`);
           os: (i, p = new T.Vector3()) => {
             const r = v();
             if (!r) return p.copy(m.objet.position).setY(m.objet.position.y + taille * (i === 3 ? 0.8 : 0.5));
+            r.ecrireOs?.();
             r.objet.updateMatrixWorld(true);
             return p.setFromMatrixPosition(r.os[i].matrixWorld);
           },
@@ -3459,6 +3835,7 @@ gl_Position = projectionMatrix * mvPosition;`);
             const ids = G.porte(r), id = ids.find((i) => G.horsCatalogue?.get(i)?.article?.categorie === "chapeau");
             if (!id) return null;
             const copie2 = new T.Group();
+            r.ecrireOs?.();
             r.objet.updateMatrixWorld(true);
             r.objet.traverse((x) => {
               if (x.isMesh && x.userData.pcvArticle === id) {
@@ -3488,8 +3865,11 @@ gl_Position = projectionMatrix * mvPosition;`);
             const r = v();
             if (!r) return;
             r.objet.scale.copy(m.objet.scale).multiplyScalar(r.taille / r.D.haut);
-            for (const x of a.fixes) {
+            if (a.fixes.length) {
+              r.ecrireOs?.();
               r.objet.updateMatrixWorld(true);
+            }
+            for (const x of a.fixes) {
               r.objet.getWorldQuaternion(q4);
               if (x.os) {
                 r.os[x.i].matrixWorld.decompose(v3, q5, v4);
@@ -3508,6 +3888,12 @@ gl_Position = projectionMatrix * mvPosition;`);
         const fab = window.__pcvArrivees?.["s" + f.qui.rare.scene];
         if (typeof fab !== "function") return null;
         const objs = [], figs = [], obs = [], h = f.taille, attentes = [], chaque = [];
+        const boiteCadre = new T.Box3(), volumeCadre = new T.Box3(), coinCadre = new T.Vector3(), tailleCadre = new T.Vector3(), pointsCadre = [];
+        let bruits = null;
+        (bruitsP ||= demanderBruits()).then((r) => {
+          bruits = r["s" + f.qui.rare.scene] || null;
+          for (const c of Object.values(bruits || {})) window.__pcvTampon?.(c);
+        });
         const S = {
           T,
           scene,
@@ -3531,6 +3917,7 @@ gl_Position = projectionMatrix * mvPosition;`);
           },
           portail: (mode, q = 0, nom = "bleu") => Object.assign(S.port, { mode, q, nom }),
           son: (n) => window.__pcvSon?.(n),
+          bruit: (n) => jouerBruit(bruits?.[n]),
           onde: () => {
             onde = temps;
             ondeF = f;
@@ -3548,14 +3935,67 @@ gl_Position = projectionMatrix * mvPosition;`);
             S.habit = g;
             return portail.habiller(g);
           },
+          casserPortail: (anime) => {
+            S.casse = true;
+            portail.casser(anime ? "anime" : true);
+          },
           // la caméra du portail regarde vers ce point (ou ce que rend la fonction, à chaque image), et s'en approche de la
           // fraction pres de la distance ; null : le portail
-          suivreCamera: (c, pres = 0) => {
+          suivreCamera: (c, pres = 0, haut = 0) => {
             S.cible = c;
             S.pres = c ? pres : 0;
+            S.haut = c ? haut : 0;
+          },
+          // (21/11 : haut, la caméra monte de tant ; pres < 0, elle recule)
+          pointsCadre: () => {
+            pointsCadre.length = 0;
+            for (const x of [-PORTAIL.r, PORTAIL.r]) for (const y of [0, PORTAIL.rc + PORTAIL.r]) pointsCadre.push(S.local(x, PORTAIL.za, y));
+            for (const a of [S.heros, ...figs]) if (a.m.objet.visible) {
+              const p = a.m.objet.position;
+              pointsCadre.push(p.clone(), p.clone().add(new T.Vector3(0, a.taille * a.m.objet.scale.y / a.m.objet.scale.x, 0)));
+            }
+            for (const o of objs) {
+              boiteCadre.makeEmpty();
+              o.updateWorldMatrix(true, true);
+              o.traverseVisible((x) => {
+                if (!x.isMesh && !x.isSprite || [].concat(x.material).every((m) => m?.transparent && m.opacity <= 0.01)) return;
+                if (x.isSprite) {
+                  x.getWorldScale(tailleCadre);
+                  const r = Math.hypot(tailleCadre.x, tailleCadre.y) / 2;
+                  x.getWorldPosition(coinCadre);
+                  boiteCadre.union(volumeCadre.setFromCenterAndSize(coinCadre, tailleCadre.setScalar(2 * r)));
+                } else {
+                  const g = x.geometry;
+                  if (!g.boundingBox) g.computeBoundingBox();
+                  boiteCadre.union(volumeCadre.copy(g.boundingBox).applyMatrix4(x.matrixWorld));
+                }
+              });
+              if (!boiteCadre.isEmpty()) for (const px of [boiteCadre.min.x, boiteCadre.max.x]) for (const py of [boiteCadre.min.y, boiteCadre.max.y]) for (const pz2 of [boiteCadre.min.z, boiteCadre.max.z]) pointsCadre.push(coinCadre.set(px, py, pz2).clone());
+            }
+            return pointsCadre;
           },
           objet: (nom, reste = false) => {
             const o = nom ? A()?.objetVisiteur?.(nom) : null, g = new T.Group();
+            if (reste) {
+              const mats = /* @__PURE__ */ new Map(), ajouter = g.add;
+              g.userData.materiaux = mats;
+              g.add = (...enfants) => {
+                for (const enfant of enfants) enfant.traverse((x) => {
+                  if (!x.isMesh) return;
+                  const monde = (m) => {
+                    if (mats.has(m)) return mats.get(m);
+                    const n = m.isMeshBasicMaterial ? new T.MeshLambertMaterial({ color: m.color, map: m.map, alphaMap: m.alphaMap, transparent: m.transparent, opacity: m.opacity, alphaTest: m.alphaTest, side: m.side, depthWrite: m.depthWrite, depthTest: m.depthTest, vertexColors: m.vertexColors }) : m.clone();
+                    n.fog = true;
+                    n.emissive?.set(0);
+                    auMonde(n);
+                    mats.set(m, n);
+                    return n;
+                  };
+                  x.material = Array.isArray(x.material) ? x.material.map(monde) : monde(x.material);
+                });
+                return ajouter.apply(g, enfants);
+              };
+            }
             if (o) {
               o.scale.multiplyScalar(h);
               g.add(o);
@@ -3596,6 +4036,7 @@ gl_Position = projectionMatrix * mvPosition;`);
             return a;
           },
           liberer: (tout) => {
+            f.m.expression?.(null);
             for (const a of figs) a.liberer();
             figs.length = 0;
             S.heros.fixes = tout ? [] : S.heros.fixes.filter((x) => x.o.userData.reste);
@@ -3606,10 +4047,22 @@ gl_Position = projectionMatrix * mvPosition;`);
                 portail.habiller(null);
                 S.habit = null;
               }
+              if (S.casse) {
+                portail.casser(null);
+                S.casse = false;
+              }
             }
             for (const o of [...objs]) if (tout || !o.userData.reste) {
               o.removeFromParent();
+              for (const m of o.userData.materiaux?.values() || []) m.dispose();
               if (o.userData.accueil) A()?.libererObjetVisiteur?.(o.children[0]);
+              else o.traverse((x) => {
+                x.geometry?.dispose();
+                for (const m of [].concat(x.material || [])) {
+                  for (const k of ["map", "alphaMap", "emissiveMap"]) m?.[k]?.dispose?.();
+                  if (!o.userData.materiaux) m?.dispose?.();
+                }
+              });
               objs.splice(objs.indexOf(o), 1);
             }
           }
@@ -3691,6 +4144,7 @@ gl_Position = projectionMatrix * mvPosition;`);
         marquerVu,
         arriver: arriver2,
         majArrivee,
+        dessinerAura,
         neuf: () => !!jour2 && !vu(),
         // (14/11, l'auteur) un visiteur rare n'arrive que si le SpotPass est activé : portail éteint ou détruit, aucun visiteur
         habitant: () => !jour2 || etatPortail() !== "normal" ? null : jour2.local ? jour2.pret && { cle: "vr:" + jour2.id, rare: jour2, donnees: jour2.donnees, nom: "", pantalon: jour2.pantalon || "or", tenue: jour2.tenue, couleursSwitch: jour2.couleursSwitch } : { cle: "vr:" + jour2.id, rare: jour2, donnees: jour2.mii, nom: jour2.nom, pantalon: "or", tenue: jour2.tenue },
@@ -3734,7 +4188,10 @@ gl_Position = projectionMatrix * mvPosition;`);
         maj: (intro, dt) => {
           const f = membre2();
           if (!f) {
-            if (aura) aura.g.visible = false;
+            if (aura) {
+              aura.g.visible = aura.voulu = false;
+              aura.f = null;
+            }
             return;
           }
           if (f.refuse && !vu()) marquerVu();
@@ -3743,22 +4200,14 @@ gl_Position = projectionMatrix * mvPosition;`);
           majAura(f);
         },
         toucher: (f) => {
-          const v = f.qui.rare;
           if (f.arrivee || f.portail) return;
-          if (v.local) return arriver2(f);
           f.etat = "geste";
           f.t = 2.6;
           f.vit = 0;
-          pivoter(f, capVers(f, cam.position), v.gestes[Math.floor(Math.random() * v.gestes.length)]);
-          carte({ sid: "vr:" + v.id, qui: v.nom, txt: v.phrase[window.__pcvLangue?.() || "fr"] || v.phrase.fr || "", jeu: { appid: 0, display_name: Tr("place.visiteur_rare") }, date: /* @__PURE__ */ new Date() });
-          const im = $(".carte-zone .carte img");
-          if (!im) return;
-          im.removeAttribute("src");
-          im.style.boxShadow += `, 0 0 0 ${u(6)} ${v.aura}`;
-          Promise.resolve(window.__pcvTeteMii?.(Uint8Array.from(atob(v.mii), (c) => c.charCodeAt(0)))).then((url) => {
-            if (url && im.isConnected) im.src = urlSure(url);
-          }, () => {
-          });
+          f.pivot = null;
+          f.m.interrompre();
+          f.m.capVise = capVers(f, cam.position);
+          f.m.jouer("content", { fondu: 0.15, redemarrer: true });
         },
         liberer: () => {
           clearTimeout(minuterie);
@@ -3770,11 +4219,13 @@ gl_Position = projectionMatrix * mvPosition;`);
           objets.clear();
           if (aura) {
             aura.g.removeFromParent();
-            aura.tex.dispose();
-            for (const o of [aura.anneau, aura.lueur, aura.points, aura.vague]) {
-              o.geometry?.dispose();
+            aura.RT.dispose();
+            for (const o of [aura.quad, ...aura.dessus.children, aura.braises, aura.vague]) {
+              o.geometry.dispose();
               o.material.dispose();
             }
+            aura.blanc.dispose();
+            aura.rien.dispose();
             aura = null;
           }
         },
@@ -3782,7 +4233,7 @@ gl_Position = projectionMatrix * mvPosition;`);
       };
     })();
     const ARRIVEES = (() => {
-      const VENUS = "pcv-portail-venus", ATTENTE = "pcv-portail-attente", FRAIS = 7 * 864e5, TELE = 1.2, TELE_RARE = 1.8, SALUT = 3.2, FIN = 1.6, FIN_SCENE = 0.35;
+      const VENUS = "pcv-portail-venus", ATTENTE = "pcv-portail-attente", FRAIS = 7 * 864e5, TELE = 1.2, TELE_RARE = 1.8, SALUT = 3.2, FIN = 1.6, FIN_SCENE = 0.35, RARE_ATTENTE = 8;
       const CADRES = [[5.6, 10.6, 2.9], [2.8, 9.4, 2.6], [-2.8, 9.4, 2.6], [0, 8.4, 2.5], [6, 7, 2.4], [-6, 7, 2.4], [0, 6.4, 2.2]], VISE = [0, -0.2, 1.45];
       let apresScene = null, file = [], tour2 = null, enCours = false, rendue = false, pil = null, ref = null, camDejaPosee = false, cadre = null, fin = null;
       const lireSet = (c) => new Set(lire(c, []));
@@ -3793,6 +4244,12 @@ gl_Position = projectionMatrix * mvPosition;`);
         }
       };
       const devant = () => portail.local(0, 1.4);
+      const A_PIED = { chemins: [[[-6.4, 0.4], [-1.9, 2.3]], [[-6.2, 2.8], [-1.6, 3.1]], [[6.4, 0.4], [1.9, 2.3]]], vitesse: 0.75, souffle: 1.3 };
+      const cheminPied = () => {
+        const seg = new T.Line3(), q = new T.Vector3();
+        return A_PIED.chemins.map(([de, a]) => [portail.local(...de), portail.local(...a)]).find(([de, a]) => (seg.set(de, a), OBSTACLES.every((o) => seg.closestPointToPoint(o.p, true, q).distanceTo(o.p) > o.r + 0.45))) || [portail.local(...A_PIED.chemins[0][0]), portail.local(...A_PIED.chemins[0][1])];
+      };
+      const aPied = (x) => !x.rare && portail.etat() === "detruit";
       const rencontre = (f) => f.qui.sid?.startsWith("sp:") && f.qui.pantalon !== "or" && (!f.qui.jour || Date.now() - new Date(f.qui.jour).getTime() < FRAIS);
       const choisirCadre = () => {
         const v = portail.local(VISE[0], VISE[1], VISE[2]), seg = new T.Line3(), p = new T.Vector3(), q = new T.Vector3();
@@ -3868,7 +4325,9 @@ gl_Position = projectionMatrix * mvPosition;`);
         else portail.regler(vivants || fin ? tour2?.etat === "tele" ? bleu ? "descente" : "tele" : enCours || fin ? "allume" : "attente" : "repos", bleu ? "bleu" : "vert", tour2?.etat === "tele" ? tour2.q : 0);
         if (!enCours || attente) return;
         if (!tour2) {
-          const x = file.find((x2) => x2.etat === "neuf" && pret(x2.f) && (!x2.rare || RARE.mise(x2.f) !== false));
+          const libre2 = (x2) => pret(x2.f) && (!x2.rare || RARE.mise(x2.f) !== false), r = file.find((x2) => x2.rare && x2.etat === "neuf");
+          if (r && !libre2(r) && temps - (r.attendu ??= temps) < RARE_ATTENTE) return;
+          const x = file.find((x2) => x2.etat === "neuf" && libre2(x2));
           if (!x) {
             if (!file.some((x2) => x2.etat === "neuf")) {
               enCours = false;
@@ -3885,11 +4344,28 @@ gl_Position = projectionMatrix * mvPosition;`);
           m.interrompre();
           m.objet.visible = !x.rare;
           m.objet.position.copy(portail.apparition());
+          m.objet.position.y = portail.hauteur(m.objet.position);
           m.cap = m.capVise = capVers(x.f, devant());
           m.jouer("repos", { fondu: 0 });
           x.s0 = m.objet.scale.x;
-          jouerPlace("arrivee", x.f, 0.8);
+          if (!aPied(x)) jouerPlace("arrivee", x.f, 0.8);
           if (x.rare) RARE.marquerVu();
+          if (aPied(x)) {
+            x.etat = "pied";
+            const premier = !file.some((y) => y !== x && y.pied);
+            x.pied = true;
+            const [de, but] = cheminPied();
+            m.objet.position.copy(de);
+            m.cap = m.capVise = capVers(x.f, but);
+            m.allerVers(but, { anim: "fatigue", vitesse: A_PIED.vitesse }).then(() => {
+              if (tour2 !== x) return;
+              m.jouer("souffler");
+              x.etat = "souffle";
+              x.t = A_PIED.souffle;
+              x.premier = premier;
+            }, () => {
+            });
+          }
           if (x.rare && x.f.mise && !x.f.mise.fini) {
             x.etat = "scene";
             m.objet.visible = false;
@@ -3901,6 +4377,20 @@ gl_Position = projectionMatrix * mvPosition;`);
           apresScene = { ...tour2.f.mise.S.port };
           tour2.etat = "salue";
           tour2.f.arrivee = null;
+        }
+        if (tour2.etat === "pied") return;
+        if (tour2.etat === "souffle") {
+          const x = tour2;
+          if ((x.t -= dt) > 0) return;
+          x.etat = "salue";
+          x.t = SALUT;
+          x.f.m.capVise = capVers(x.f, cam.position);
+          babiller(x.f);
+          x.f.m.jouer("saluer", { redemarrer: true });
+          const b = bullesSpot().find((b2) => b2.sid === x.f.qui.sid);
+          if (x.premier) montrerBulle({ ...b || { cle: "pied:" + x.f.cle, qui: x.f.qui.nom, img: "", date: /* @__PURE__ */ new Date() }, txt: Tr("place.portail_casse_phrase") }, x.f, SALUT);
+          else if (b) montrerBulle(b, x.f, SALUT);
+          return;
         }
         if (tour2.etat === "tele") {
           const x = tour2, m = x.f.m;
@@ -3914,7 +4404,9 @@ gl_Position = projectionMatrix * mvPosition;`);
           if (x.q < 1) return;
           m.objet.scale.setScalar(x.s0);
           x.etat = "sort";
-          m.allerVers(devant(), { ensuite: "repos" }).then(() => {
+          m.objet.position.y = portail.hauteur(m.objet.position);
+          const sortir = () => m.allerVers(devant(), { ensuite: "repos" });
+          (m.objet.position.y > 0.05 ? m.sauterVers(portail.local(0, 0.35), { hauteur: 0.3 }).then(sortir) : sortir()).then(() => {
             if (tour2 !== x) return;
             x.etat = "salue";
             x.t = SALUT;
@@ -3942,6 +4434,10 @@ gl_Position = projectionMatrix * mvPosition;`);
           if (!file.some((y) => y.etat === "neuf")) {
             enCours = false;
             fin = { t: temps + (f.mise ? FIN_SCENE : FIN) };
+            if (f.mise?.S) {
+              cadre.pos.copy(cam.position);
+              cadre.vise.copy(viseArrivee);
+            }
             afficher();
           }
         }
@@ -4001,11 +4497,13 @@ gl_Position = projectionMatrix * mvPosition;`);
         suivi.t = temps;
         suivi.v.lerp(c ? v0.copy(c).sub(cadre.vise) : v0.set(0, 0, 0), premiere ? 1 : k);
         suivi.pres += ((S?.pres || 0) - suivi.pres) * (premiere ? 1 : k);
+        suivi.haut += ((S?.haut || 0) - suivi.haut) * (premiere ? 1 : k);
         vise.add(suivi.v);
         pos.addScaledVector(suivi.v, 0.45).lerp(vise, suivi.pres);
+        pos.y += suivi.haut;
         return premiere ? 2 : true;
       };
-      const suivi = { v: new T.Vector3(), t: 0, pres: 0 }, v0 = new T.Vector3();
+      const suivi = { v: new T.Vector3(), t: 0, pres: 0, haut: 0 }, v0 = new T.Vector3();
       return {
         preparer: preparer2,
         maj,
@@ -4017,6 +4515,12 @@ gl_Position = projectionMatrix * mvPosition;`);
         occupe: () => enCours,
         venus: () => lireSet(VENUS),
         vue: () => cadre?.pos || null,
+        // Après le lissage de caméra : même la première image des objets déjà posés reste hors du dock.
+        cadrer: (pos, vise) => {
+          if (rendue || !enCours || fin) return;
+          const f = tour2?.f || file.find((x) => x.rare && x.etat === "neuf")?.f, S = f?.mise?.S;
+          if (S) cadrerArrivee(pos, vise, S.pointsCadre());
+        },
         prend: (f) => !!f.portail && f.portail.etat !== "parti",
         etat: () => ({ file: file.map((x) => x.etat), enCours, fin: !!fin, rendue }),
         liberer: () => {
@@ -4062,7 +4566,7 @@ gl_Position = projectionMatrix * mvPosition;`);
       tourPrec = t;
       const eco = !!window.__pcvModes?.coupe("place"), bas = eco || (window.__pcvBridge?.limiteTdp() || Infinity) <= TDP_BAS;
       const plafond = bas ? Math.min(ECO_IPS, REG.plafond || ECO_IPS) : REG.plafond;
-      if (plafond && t - dernier + Math.min(brut, ECRAN.riMin) / 2 < 1e3 / plafond) return;
+      if (plafond && t - dernier + Math.min(brut, ECRAN.riMin) / 2 < Math.max(1, Math.floor(1e3 / plafond / ECRAN.riMin + 0.05)) * ECRAN.riMin) return;
       const dt = fige ? 0 : Math.max(0, Math.min(0.1, (t - dernier) / 1e3));
       dernier = t;
       temps += dt;
@@ -4161,6 +4665,9 @@ gl_Position = projectionMatrix * mvPosition;`);
       RARE.maj(intro, dt);
       ARRIVEES.maj(dt, intro);
       portail.maj(dt);
+      ARRIVEES.cadrer(cam.position, viseArrivee);
+      cam.lookAt(viseArrivee);
+      cam.updateMatrixWorld();
       const tb = performance.now(), qg = gpuDebut();
       const vrais3d = !enPhoto || foule.some((f) => f.v && !f.enPhoto && f.actif);
       troupe.montrer?.(vrais3d);
@@ -4171,6 +4678,7 @@ gl_Position = projectionMatrix * mvPosition;`);
       majBulles(dt);
       const t1 = performance.now();
       rendu.render(scene, cam);
+      RARE.dessinerAura();
       if (icones.some((ic) => ic.finitions[1].userData.voulu && ic.objet.visible)) rendreVerre(palier.lentille);
       gpuFin(qg);
       const t2 = performance.now();
@@ -4522,7 +5030,7 @@ gl_Position = projectionMatrix * mvPosition;`);
       toucherPortail(e.clientX, e.clientY);
     });
     const toucherPortail = (x, y) => {
-      const et = portail.etat(), o = portail.objet();
+      const et = etatPortail(), o = portail.objet();
       if (et === "normal" || !o) return false;
       const r = toile.getBoundingClientRect();
       rayon.setFromCamera({ x: (x - r.left) / r.width * 2 - 1, y: -(y - r.top) / r.height * 2 + 1 }, cam);
@@ -4884,11 +5392,12 @@ gl_Position = projectionMatrix * mvPosition;`);
       if (racine.hidden) bascule.hidden = false;
     }, 200);
     addEventListener("pcv-mii-base", relireSiens);
-    let siensPrets = false, prechauffage = 0, preteConnexion = false, detruite = false;
+    let siensPrets = false, prechauffage = 0, preteConnexion = false, detruite = false, prechauffageDepuis = null;
     const preparerConnexion = () => {
       if (preteConnexion || detruite || !racine.hidden) return true;
       if (!siensPrets) return false;
-      if (!prechauffage) prechauffage = requestIdleCallback(() => {
+      prechauffageDepuis ??= performance.now();
+      if (!prechauffage) prechauffage = requestAnimationFrame(() => {
         prechauffage = 0;
         if (detruite || !racine.hidden) return;
         try {
@@ -4905,13 +5414,14 @@ gl_Position = projectionMatrix * mvPosition;`);
             Object.assign(vue, DEPART);
             choisirFoule();
           }
-          if (fabriquerUn() || !compilerPlace()) {
+          construire();
+          if (fabriquerUn() || !miiStudioChaud && photographierUn() || !compilerPlace()) {
             preparerConnexion();
             return;
           }
-          construire();
           preteConnexion = true;
           photosEnFond();
+          console.info("SteamU pr\xE9chauffage 3D place : " + Math.round(performance.now() - prechauffageDepuis) + " ms");
           if (window.__pcvNintendo?.pret) window.__pcvNintendo.pret.then(prechargerPlace);
           else prechargerPlace();
           window.__pcvMusiquePrete?.(REG.intro !== false ? "place-bienvenue" : musiqueVisite);
@@ -4919,7 +5429,7 @@ gl_Position = projectionMatrix * mvPosition;`);
           preteConnexion = true;
           console.warn("place3d : pr\xE9paration avant connexion interrompue", e);
         }
-      }, { timeout: 1e3 });
+      });
       return false;
     };
     window.__pcvPlace = window.__pcvPlace3D = {
@@ -4929,7 +5439,9 @@ gl_Position = projectionMatrix * mvPosition;`);
         RARE.liberer();
         ARRIVEES.liberer();
         portail.liberer();
-        cancelIdleCallback(prechauffage);
+        cancelAnimationFrame(prechauffage);
+        miiStudioChaud?.liberer();
+        miiStudioChaud = null;
         arreterBoucle();
         masquerDessous(false);
         vue.activer(false);
@@ -5032,6 +5544,7 @@ gl_Position = projectionMatrix * mvPosition;`);
       },
       // essais : où toucher le portail
       visiteurRare: () => RARE.etat(),
+      relireVisiteur: () => RARE.charger(),
       forcerVisiteur: (id) => RARE.forcer(id),
       oublierVisiteur: () => RARE.oublierForce(),
       // (14/11, démonstration, commande de développement sans bouton) un visiteur de l'accueil (id) arrive tout de suite : la
