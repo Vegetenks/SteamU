@@ -171,8 +171,8 @@ in [`PRIVACY.md`](PRIVACY.md), with the setting that turns it off where one exis
 
 ## Automated tests
 
-Every release is checked by an automated test suite before it is published. For this release: 304 test scripts,
-0 failures, on the development commit TBD at release. These automated tests use a simulated Steam and Decky. SteamU is also tested by hand on real
+Every release is checked by an automated test suite before it is published. For this release: 317 test scripts,
+0 failures, on the development commit `d4ed2b97`. These automated tests use a simulated Steam and Decky. SteamU is also tested by hand on real
 hardware: see "Real-device testing" below.
 
 A small, reproducible security test suite is available in this repository, in `tests/security/` (update signatures,
