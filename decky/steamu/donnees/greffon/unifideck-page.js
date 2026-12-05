@@ -1,6 +1,6 @@
 (() => {
   const O = window.opener || window, CLE = "pcv-groupe-doublons";
-  const ORDRE = ["steam", "epic", "gog", "amazon", "ubisoft", "battlenet", "microsoft", "gamevault", "itch"];
+  const ORDRE = ["steam", "epic", "gog", "amazon", "ubisoft", "battlenet", "microsoft", "gamevault", "itch", "ea"];
   const XBOX_ONE = /\bxbox\s+one(?:\s+(?:edition|version))?\s*$/i;
   const rang = (b) => {
     const k = ORDRE.indexOf(b);

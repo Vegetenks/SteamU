@@ -318,6 +318,16 @@
   const RACCOURCI = 1073741824;
   const raccourci = (a) => a.app_type === RACCOURCI || !!a.BIsShortcut?.();
   const lanceurDe = (a) => O.appDetailsStore?.GetAppDetails?.(a.appid)?.strShortcutExe || "";
+  // (Unifideck) Réglage de SteamU : ne pas mettre à l'accueil les jeux Xbox Cloud d'Unifideck, jouables en streaming et pas
+  // installés, qu'ils n'existent qu'en streaming ou aussi en version PC (ils y entrent d'eux-mêmes grâce au streaming).
+  // La bibliothèque et la recherche les gardent, pour pouvoir les lancer ou les installer.
+  const masquerXcloud = () => {
+    try {
+      return JSON.parse(localStorage.getItem("pcv-masquer-xcloud")) === true;
+    } catch (e) {
+      return false;
+    }
+  };
   let appsMemo = null, appsCle = null, appsT = -1e9;
   const apps = () => {
     const t = performance.now(), l = O.appStore.allApps || [], retires2 = O.__pcvRaccourcisRetires, cle = [l, l.length, window.__pcvBiblioFreq?.total, retires2?.size];
@@ -340,7 +350,7 @@
     return appsMemo = m;
   };
   const installe = (a) => raccourci(a) ? window.__pcvBridge?.unifideck?.etat(a) ?? true : !!a.local_per_client_data?.installed;
-  const versionUnifideck = () => (window.__pcvBridge?.unifideck?.version() ?? 0) + (window.__pcvDoublons?.actif() ? "+d" : "");
+  const versionUnifideck = () => (window.__pcvBridge?.unifideck?.version() ?? 0) + (window.__pcvDoublons?.actif() ? "+d" : "") + (masquerXcloud() ? "+x" : "");
   const distant = (a) => !!window.__pcvBridge?.unifideck?.nuage(a) || !installe(a) && (a.per_client_data || []).some((p) => p.clientid !== "0" && p.installed);
   const reglageJeux = () => {
     try {
@@ -365,6 +375,9 @@
   const montres = () => {
     const m = new Map(apps());
     for (const id of m.keys()) if (accueilRetire(id)) m.delete(id);
+    if (masquerXcloud()) for (const [id, a] of m) if (window.__pcvBridge?.unifideck?.nuage?.(a)) m.delete(id);
+    // (Statut inconnu) pas à l'accueil un jeu d'Unifideck dont la boutique ne répond pas ; la bibliothèque et la recherche le gardent
+    for (const [id, a] of m) if (window.__pcvBridge?.unifideck?.inconnu?.(a)) m.delete(id);
     const D = window.__pcvDoublons;
     if (D?.actif()) {
       for (const [id, a] of m) if (D.masque(a)) m.delete(id);
@@ -3956,7 +3969,10 @@
     { id: "amazon", nom: "Amazon Games", couleur: "#c97a00", reconnait: (a, t) => /\bheroic\b/i.test(t) && /\brunner\s*=\s*["']?nile\b/i.test(t) || unifideck("amazon", t) },
     { id: "ubisoft", nom: "Ubisoft Connect", couleur: "#0058d0", reconnait: (a, t) => /\bbottles(?:-cli)?\b/i.test(t) && /\bubisoft\b/i.test(t) || unifideck("ubisoft", t) },
     { id: "geforcenow", nom: "GeForce NOW", couleur: "#5e9400", motif: /\bgeforce[\s-]*now\b|\bgeforcenow\b/i },
-    { id: "xbox", nom: "Xbox Cloud", couleur: "#0e6b0e", motif: /\bxbox-cloud\b|\bxbox\.com\/[a-z-]*\/?play\b|\bxbox\.com\/play\b/i },
+    // (Xbox PC) Un jeu « microsoft: » d'Unifideck est du streaming tant qu'il n'est pas installé, un jeu Xbox PC ensuite
+    { id: "xboxpc", nom: "Xbox", couleur: "#0e6b0e", logos: ["xbox"], reconnait: (a, t) => unifideck("microsoft", t) && !window.__pcvBridge?.unifideck?.nuage?.(a) },
+    { id: "xbox", nom: "Xbox Cloud", couleur: "#0e6b0e", reconnait: (a, t) => /\bxbox-cloud\b|\bxbox\.com\/[a-z-]*\/?play\b|\bxbox\.com\/play\b/i.test(t) || unifideck("microsoft", t) },
+    { id: "ea", nom: "EA", couleur: "#c73a3a", logos: ["editeur-ea"], reconnait: (a, t) => unifideck("ea", t) },
     { id: "android", nom: "Android", couleur: "#2a8a47", motif: /\bmcpelauncher\b|\bwaydroid\b/i }
   ];
   const PC = { id: "steamu", nom: "SteamU", couleur: "#1a8fe0" };

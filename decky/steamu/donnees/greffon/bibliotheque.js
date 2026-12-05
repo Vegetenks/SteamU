@@ -107,7 +107,7 @@
     const T2 = (k, v) => window.__pcvT ? window.__pcvT(k, v) : k;
     const e = P.echapper;
     const ROUTE = /^\/routes\/library\/?$|^\/routes\/library\/(?:collection|tab)/;
-    const BOUTIQUES = { steam: "Steam", epic: "Epic", gog: "GOG", amazon: "Amazon", ubisoft: "Ubisoft", battlenet: "Battle.net", itchio: "itch.io", xbox: "Xbox", gamevault: "GameVault" };
+    const BOUTIQUES = { steam: "Steam", epic: "Epic", gog: "GOG", amazon: "Amazon", ubisoft: "Ubisoft", battlenet: "Battle.net", itchio: "itch.io", xbox: "Xbox", gamevault: "GameVault", ea: "EA" };
     const SOURCES = [...Object.keys(BOUTIQUES), "emu", "autre"];
     const EMULATEURS = [
       ["eden", "Eden", "Nintendo Switch"],
@@ -134,10 +134,10 @@
     ].map(([k, nom, c]) => [new RegExp("\\b" + k, "i"), nom, c]);
     const sourceDe = (exe, options) => {
       const t = exe + " " + options;
-      const b = /(?:^|[\s"])(epic|gog|amazon|ubisoft|battlenet|itchio|xbox|microsoft|gamevault):[^\s"]/i.exec(options) || /(?:^|[\s"])(epic|gog|amazon|ubisoft|battlenet|itchio|xbox|microsoft|gamevault):[^\s"]/i.exec(exe);
+      const b = /(?:^|[\s"])(epic|gog|amazon|ubisoft|battlenet|itchio|xbox|microsoft|gamevault|ea):[^\s"]/i.exec(options) || /(?:^|[\s"])(epic|gog|amazon|ubisoft|battlenet|itchio|xbox|microsoft|gamevault|ea):[^\s"]/i.exec(exe);
       if (b) {
         const k = b[1].toLowerCase();
-        return { src: k === "microsoft" ? "xbox" : k, lanceur: "Unifideck", auth: /(?:^|[\s"])microsoft:ms-auth/i.test(options) };
+        return { src: k === "microsoft" ? "xbox" : k, lanceur: "Unifideck", auth: /(?:^|[\s"])[a-z]+:(?:[a-z0-9]+-auth(?:-[^\s"\[]*)?|auth-[^\s"\[]*)(?=$|[\s"\[])/i.test(options) };
       }
       if (/heroic/i.test(t)) {
         const s = /\bgog\b/i.test(t) ? "gog" : /legendary|\bepic\b/i.test(t) ? "epic" : /\bnile\b|amazon/i.test(t) ? "amazon" : "autre";
@@ -510,6 +510,7 @@
       jouer: "var(--pcv-vert)",
       unifideck: BLEU_UF,
       copies: BLEU_UF,
+      dlc: BLEU_UF,
       infos: "#1a9ae6",
       succes: "var(--pcv-orange)",
       manette: "#5b6676",
@@ -526,6 +527,7 @@
         ["jouer", loinDe(g) ? "nuage" : g.inst ? "lecture" : "telechargements"],
         ...estUnifideck(g.id) ? [["unifideck", "boutique"]] : [],
         ...copiesDe(g).length ? [["copies", "bibliotheque"]] : [],
+        ...estUnifideck(g.id) && UF.dlc(g)?.applicable && UF.dlc(g).dlc.length ? [["dlc", "telechargements"]] : [],
         ...rom ? [] : [["infos", "info"]],
         // (un raccourci : Steam n'en sait rien)
         ...SUCCES.get(g.id) ? [["succes", "trophee"]] : [],
@@ -540,6 +542,7 @@
       infos: "biblio.r_infos",
       unifideck: "uf.rubrique",
       copies: "uf.copies",
+      dlc: "uf.dlc_rubrique",
       succes: "biblio.r_succes",
       manette: "biblio.r_manette",
       proprietes: "biblio.r_proprietes",
@@ -636,9 +639,9 @@
       }
     };
     const UF = /* @__PURE__ */ (() => {
-      const infos = /* @__PURE__ */ new Map(), choix = /* @__PURE__ */ new Map(), notes = /* @__PURE__ */ new Map(), cloudSt = /* @__PURE__ */ new Map();
+      const infos = /* @__PURE__ */ new Map(), choix = /* @__PURE__ */ new Map(), notes = /* @__PURE__ */ new Map(), cloudSt = /* @__PURE__ */ new Map(), dlcSt = /* @__PURE__ */ new Map();
       const st2 = { file: null, tFile: 0, empl: null, majs: null, tMajs: 0 }, xs = { d: null, t: 0, cours: false };
-      const NOMS_BOUTIQUES = { epic: "Epic Games", gog: "GOG", amazon: "Amazon Games", ubisoft: "Ubisoft Connect", battlenet: "Battle.net", microsoft: "Xbox", gamevault: "GameVault" };
+      const NOMS_BOUTIQUES = { epic: "Epic Games", gog: "GOG", amazon: "Amazon Games", ubisoft: "Ubisoft Connect", battlenet: "Battle.net", microsoft: "Xbox", gamevault: "GameVault", ea: "EA" };
       const formes = (id) => {
         const n = Number(id);
         return n > 2147483647 ? [n, n - 4294967296] : n < 0 ? [n, n + 4294967296] : [n];
@@ -770,12 +773,23 @@
         const i = infos.get(g.id)?.d, M = chargerMajs();
         return !!(i && M && Array.isArray(M[i.store]) && M[i.store].includes(i.gid));
       };
+      // Les langues d'installation d'un jeu : GOG a sa route ; Epic et EA passent par get_install_languages (Unifideck 0.8.1),
+      // et Epic retombe sur l'ancienne route d'Unifideck 0.8.0 si la nouvelle n'existe pas encore.
+      const listeLangues = async (i) => {
+        if (i.store === "gog") return donnee(await appel("get_gog_game_languages", i.gid));
+        try {
+          const d = donnee(await appel("get_install_languages", i.store, i.gid));
+          if (d && Array.isArray(d.languages)) return d;
+        } catch (x) {
+        }
+        return i.store === "epic" ? donnee(await appel("get_epic_game_languages", i.gid)) : null;
+      };
       const langues = (g) => {
         const i = infos.get(g.id)?.d, c = choix.get(g.id) || {};
-        if (!i || !["gog", "epic"].includes(i.store)) return null;
+        if (!i || !["gog", "epic", "ea"].includes(i.store)) return null;
         if (!c.langues) {
           choix.set(g.id, { ...c, langues: { liste: [], pret: false } });
-          appel(i.store === "gog" ? "get_gog_game_languages" : "get_epic_game_languages", i.gid).then((r) => {
+          listeLangues(i).then((r) => {
             const d = donnee(r) || {}, cc = choix.get(g.id) || {};
             const liste = Array.isArray(d.languages) ? d.languages : [];
             const pref = String(loc()).slice(0, 2).toLowerCase();
@@ -885,12 +899,36 @@
         xbox_pc_unsupported_package: "uf.xbox_non_supporte",
         xbox_pc_no_package: "uf.xbox_non_supporte",
         not_supported: "uf.xbox_non_supporte",
-        xbox_pc_needs_choice: "uf.xbox_choix"
+        xbox_pc_needs_choice: "uf.xbox_choix",
+        // DLC Xbox PC
+        xbox_dlc_unavailable: "uf.dlc_err_indispo",
+        xbox_dlc_unknown: "uf.dlc_err_indispo",
+        xbox_dlc_remove_failed: "uf.dlc_err_retrait",
+        xbox_dlc_incomplete: "uf.dlc_err_incomplet",
+        xbox_dlc_failed: "uf.dlc_err_echec",
+        xbox_dlc_choice: "uf.dlc_err_choix",
+        xbox_dlc_nothing_pending: "uf.dlc_err_rien",
+        // EA
+        ea_unavailable: "uf.ea_indispo",
+        ea_game_not_in_library: "uf.ea_absent"
       };
       const libelle = (code) => CODES_XBOX[code] ? T2(CODES_XBOX[code]) : code;
       const installer = async (g) => {
         const i = infos.get(g.id)?.d;
         if (!i) return;
+        // (DLC Xbox PC) Sans choix enregistré, Unifideck télécharge tous les DLC avec le jeu. Un jeu qui en a de gros (plus de
+        // 1 Gio) s'arrête donc une fois sur la rubrique DLC pour les choisir ; l'appui suivant installe.
+        if (i.pc && !(choix.get(g.id) || {}).dlcVu) {
+          const L = await dlcPourInstall(g, i);
+          if (L && L.applicable && L.dlc.some((d) => d.large)) {
+            choix.set(g.id, { ...choix.get(g.id) || {}, dlcVu: true });
+            note(g, T2("uf.dlc_gros"));
+            const k = rubriquesDe(g).findIndex((r) => r[0] === "dlc");
+            if (k >= 0) m.rubrique = k;
+            rafraichir();
+            return;
+          }
+        }
         const c = choix.get(g.id) || {}, E = chargerEmpl(), options = { title: i.titre || g.nom };
         const stock = c.stockage || E?.def;
         if (stock) options.storage = stock;
@@ -949,6 +987,86 @@
         await lireFile();
         rafraichir();
       };
+      // (DLC Xbox PC) Les DLC que le compte possède pour un jeu Xbox PC (get_xbox_pc_dlc) : { applicable, installed, dlc: [
+      // { product_id, title, size_bytes, large, state, chosen } ] }, relus toutes les 20 s au plus ou après un changement.
+      const lireDlc = async (i) => {
+        const d = donnee(await appel("get_xbox_pc_dlc", i.gid, false));
+        return d && typeof d === "object" && Array.isArray(d.dlc) ? d : null;
+      };
+      const dlcDe = (g) => {
+        const i = infos.get(g.id)?.d;
+        if (!i || !i.pc) return null;
+        const c = dlcSt.get(g.id);
+        if (c && (c.cours || Date.now() - c.t < 2e4)) return c.d;
+        dlcSt.set(g.id, { d: c?.d || null, t: Date.now(), cours: true });
+        lireDlc(i).then((d) => {
+          const avant = JSON.stringify(dlcSt.get(g.id)?.d);
+          dlcSt.set(g.id, { d, t: Date.now(), cours: false });
+          if (JSON.stringify(d) !== avant) rafraichir();
+        }, () => dlcSt.set(g.id, { d: null, t: Date.now(), cours: false }));
+        return c?.d || null;
+      };
+      // La liste pour l'installation : attendue 15 s au plus ; sans réponse, l'installation continue sans choisir (comme Unifideck)
+      const dlcPourInstall = async (g, i) => {
+        try {
+          const d = await Promise.race([lireDlc(i), new Promise((r) => setTimeout(() => r(null), 15e3))]);
+          if (d) dlcSt.set(g.id, { d, t: Date.now(), cours: false });
+          return d;
+        } catch (x) {
+          return null;
+        }
+      };
+      const basculerDlc = async (g, pid) => {
+        const i = infos.get(g.id)?.d, c = dlcSt.get(g.id), L = c?.d;
+        if (!i || !L || c.occupe) return;
+        const choisis = new Set(L.dlc.filter((d) => d.chosen).map((d) => d.product_id));
+        if (!choisis.delete(pid)) choisis.add(pid);
+        dlcSt.set(g.id, { ...c, occupe: true });
+        let r;
+        try {
+          r = await appel("set_xbox_pc_dlc", i.gid, [...choisis]);
+        } catch (x) {
+          r = { success: false, error: String(x?.message || x) };
+        }
+        choix.set(g.id, { ...choix.get(g.id) || {}, dlcVu: true });
+        note(g, reussi(r) ? "" : T2("uf.echec", { e: libelle(erreurDe(r)) }));
+        let d = null;
+        try {
+          d = await lireDlc(i);
+        } catch (x) {
+        }
+        dlcSt.set(g.id, { d: d || L, t: d ? Date.now() : 0, cours: false });
+        st2.tMajs = 0;
+        rafraichir();
+      };
+      const telechargerDlc = async (g) => {
+        const i = infos.get(g.id)?.d;
+        if (!i) return;
+        let r;
+        try {
+          r = await appel("install_xbox_pc_dlc", i.gid);
+        } catch (x) {
+          r = { success: false, error: String(x?.message || x) };
+        }
+        note(g, reussi(r) ? T2("uf.dlc_lance") : T2("uf.echec", { e: libelle(erreurDe(r)) }));
+        await lireFile();
+        dlcSt.delete(g.id);
+        rafraichir();
+      };
+      const rubriqueDlc = (g) => {
+        const L = dlcDe(g), n = notes.get(g.id);
+        if (!L) return rg("info", T2("uf.dlc_titre"), T2("uf.dlc_charge"), "");
+        const attente = L.installed && L.dlc.some((d) => ["selected", "partial", "failed"].includes(d.state));
+        let h = (n ? rg("info", n, "", "") : "") + rg("info", T2("uf.dlc_titre"), T2(L.installed ? "uf.dlc_aide" : "uf.dlc_avant"), "");
+        for (const d of L.dlc) {
+          const etat = d.state && d.state !== "declined" ? T2("uf.dlc_etat_" + d.state) : "";
+          h += rg("telechargements", d.title || d.product_id, [d.size_bytes == null ? T2("uf.dlc_taille_inconnue") : taille(d.size_bytes), etat].filter(Boolean).join(" \xB7 "), inter(d.chosen), () => basculerDlc(g, d.product_id));
+        }
+        if (attente) h += rg("telechargements", T2("uf.dlc_telecharger"), T2("uf.dlc_telecharger_s"), val(T2("uf.lancer")), () => confirmer(T2("uf.dlc_telecharger"), () => telechargerDlc(g)));
+        const total = L.dlc.filter((d) => d.chosen).reduce((t, d) => t + (d.size_bytes || 0), 0);
+        if (total > 0) h += rg("info", T2("uf.dlc_total", { size: taille(total) }), "", "");
+        return h;
+      };
       const majJeu = async (g) => {
         const i = infos.get(g.id)?.d;
         if (!i) return;
@@ -965,7 +1083,7 @@
       };
       const cloud = (g) => {
         const i = infos.get(g.id)?.d;
-        if (!i || !["gog", "epic"].includes(i.store)) return null;
+        if (!i || !["gog", "epic", "ea"].includes(i.store)) return null;
         const c = cloudSt.get(g.id);
         if (c && Date.now() - c.t < 15e3) return c.d;
         if (c?.cours) return c.d;
@@ -1041,13 +1159,14 @@
         }
         return h;
       };
-      return { etat, installer, annuler, desinstaller, bloc, rubrique2 };
+      return { etat, installer, annuler, desinstaller, bloc, rubrique2, dlc: dlcDe, rubriqueDlc };
     })();
     {
       const base = CONTENUS.jouer, desBase = CONTENUS.desinstaller;
       CONTENUS.jouer = (g) => base(g) + (estUnifideck(g.id) ? UF.bloc(g) : "");
       CONTENUS.desinstaller = (g) => estUnifideck(g.id) ? rg("supprimer", T2("biblio.desinstaller_t"), g.taille ? taille(g.taille) : "", val(T2("biblio.r_desinstaller")), () => confirmer(T2("biblio.r_desinstaller"), () => UF.desinstaller(g), "suppr")) : desBase(g);
       CONTENUS.unifideck = (g) => UF.rubrique2(g);
+      CONTENUS.dlc = (g) => UF.rubriqueDlc(g);
       CONTENUS.copies = (g) => copiesDe(g).map((c) => {
         const g2 = PB().unifideck.formes(c.appid).map((k) => parId.get(k)).find(Boolean);
         return rg(

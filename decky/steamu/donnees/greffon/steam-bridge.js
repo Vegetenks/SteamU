@@ -780,6 +780,15 @@ window.__pcvBridge = (() => {
         version: () => u.version,
         id: (store, jeu) => u.ids?.get(store + ":" + jeu),
         nuage: (a) => u.nuage.has(Number(a.appid)),
+        // l'addon Unifideck est actif : sa liste de jeux a été lue au moins une fois
+        actif: () => !!u.ok,
+        // (Statut inconnu) un raccourci d'Unifideck que sa liste, pourtant lue, ne contient pas : sa boutique n'a pas répondu
+        // (un serveur GameVault injoignable, une boutique déconnectée). Unifideck garde alors ses raccourcis sans pouvoir dire
+        // s'ils sont installés : l'accueil de SteamU ne les montre pas tant que la boutique ne répond pas.
+        inconnu: (a) => {
+          charger();
+          return u.ok && u.jeux.get(Number(a.appid)) === void 0 && lanceur(a);
+        },
         etat: (a) => {
           charger();
           const v = u.jeux.get(Number(a.appid));
@@ -1293,7 +1302,7 @@ window.__pcvBridge = (() => {
             break;
           }
         }
-        if (!info || !["gog", "epic", "microsoft"].includes(String(info.store))) return [];
+        if (!info || !["gog", "epic", "microsoft", "ea"].includes(String(info.store))) return [];
         const r = await B.callPlugin("Unifideck", "get_game_achievements", String(info.store), String(info.store_game_id ?? info.id));
         const l = r && r.success === false ? null : donnee(r)?.achievements;
         return !Array.isArray(l) ? [] : l.map((x) => ({
