@@ -318,11 +318,19 @@
   const RACCOURCI = 1073741824;
   const raccourci = (a) => a.app_type === RACCOURCI || !!a.BIsShortcut?.();
   const lanceurDe = (a) => O.appDetailsStore?.GetAppDetails?.(a.appid)?.strShortcutExe || "";
+  // (Xbox Cloud) Réglage de SteamU : cacher les jeux qu'on ne peut que streamer (accueil, bibliothèque, recherche)
+  const masquerXcloud = () => {
+    try {
+      return JSON.parse(localStorage.getItem("pcv-masquer-xcloud")) === true;
+    } catch (e) {
+      return false;
+    }
+  };
   let appsMemo = null, appsT = -1e9;
   const apps = () => {
     const t = performance.now();
     if (appsMemo && t - appsT < 500) return appsMemo;
-    const m = new Map((O.appStore.allApps || []).filter((a) => a.app_type === 1 || raccourci(a) && !window.__pcvBridge?.unifideck?.outil?.(a.appid)).map((a) => [a.appid, a]));
+    const m = new Map((O.appStore.allApps || []).filter((a) => a.app_type === 1 || raccourci(a) && !window.__pcvBridge?.unifideck?.outil?.(a.appid) && !window.__pcvBridge?.unifideck?.inconnu?.(a) && !(masquerXcloud() && window.__pcvBridge?.unifideck?.streaming?.(a))).map((a) => [a.appid, a]));
     if (BANC) {
       const vrais = [...m.values()].filter((a) => a.app_type === 1);
       for (let i = 0; i < BANC && vrais.length; i++) {
@@ -335,7 +343,7 @@
     return appsMemo = m;
   };
   const installe = (a) => raccourci(a) ? window.__pcvBridge?.unifideck?.etat(a) ?? true : !!a.local_per_client_data?.installed;
-  const versionUnifideck = () => (window.__pcvBridge?.unifideck?.version() ?? 0) + (window.__pcvDoublons?.actif() ? "+d" : "");
+  const versionUnifideck = () => (window.__pcvBridge?.unifideck?.version() ?? 0) + (window.__pcvDoublons?.actif() ? "+d" : "") + (masquerXcloud() ? "+x" : "");
   const distant = (a) => !!window.__pcvBridge?.unifideck?.nuage(a) || !installe(a) && (a.per_client_data || []).some((p) => p.clientid !== "0" && p.installed);
   const reglageJeux = () => {
     try {

@@ -108,7 +108,7 @@
     danger: '<path d="M12 3 2.5 20h19z"/><path d="M12 9.3v5M12 17.2h.01"/>',
     image: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/>'
   };
-  for (const n of ["reglages", "info", "accueil", "bibliotheque", "manette", "soleil", "ecran", "musique", "casino", "epingle", "antenne", "crayon", "lune", "couches", "lecture", "mise-a-jour"]) ICO[n] = window.__pcvIcones?.trace(n) || "";
+  for (const n of ["reglages", "info", "accueil", "bibliotheque", "manette", "soleil", "ecran", "musique", "casino", "epingle", "antenne", "crayon", "lune", "couches", "lecture", "mise-a-jour", "nuage"]) ICO[n] = window.__pcvIcones?.trace(n) || "";
   const APPLIS = [["mii", "#2fbf71"], ["casino", "#e5484d"], ["badges", "#f5a000"], ["sons", "#8a63ff"]];
   const GUIDES = (imp = T("steamu.importer")) => [
     { id: "mii", c: "#2fbf71", ico: ICO.mii, pret: true, schemas: [
@@ -951,6 +951,8 @@
     { cle: "pcv-accueil-jeux", def: "installes", ic: "bibliotheque", nom: "steamu.reg.jeux", choix: ["installes", "tous"] },
     // (PR #29 de lieserlV) une seule tuile par jeu présent dans plusieurs boutiques (accueil et bibliothèque) ; montré
     // seulement si Unifideck a répondu avec au moins un doublon (unifideck-page.js)
+    // (Xbox Cloud) cacher les jeux qu'on ne peut que streamer ; montré seulement si Unifideck en liste au moins un
+    ...window.__pcvBridge?.unifideck?.aDuStreaming?.() || lireBool("pcv-masquer-xcloud", false) ? [{ cle: "pcv-masquer-xcloud", def: false, ic: "nuage", nom: "steamu.reg.xcloud", aide: "steamu.reg.xcloud.aide" }] : [],
     ...window.__pcvDoublons?.disponible() ? [{ cle: window.__pcvDoublons.cle, def: false, ic: "bibliotheque", nom: "steamu.reg.doublons", aide: "steamu.reg.doublons.aide" }] : [],
     // les symboles de touches (barre-haut.js, __pcvTouche) : ceux de la manette branchée, ou une famille imposée (la Legion Go
     // passe par Handheld Daemon, qui se fait passer pour une DualSense alors que ses boutons portent A B X Y)
