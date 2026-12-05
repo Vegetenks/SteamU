@@ -1,5 +1,6 @@
 import json, os, pathlib, re, threading, time, math
 from ambideck.follower import Follower
+from ambideck.colour import Lisseur
 
 OR = (255, 196, 58)          
 LUEUR_RATE = (96, 110, 210)  
@@ -16,9 +17,10 @@ THEME_REDIT = 2.
 INTENTIONS = frozenset({"theme", "notif", "spotpass", "spotpass-fin", "casino-entree", "casino-sortie", "casino-pince", "casino-pince-fin",
                         "casino-gain", "casino-gain-double", "casino-gain-triple", "casino-perte", "ecran-jeu", "ecran-fin"})
 MODES = ("non", "eteint", "fixe", "theme", "respiration", "arc-en-ciel", "vague", "ecran")   
-ECRAN = {"layout": "sides"}         
-ECART_ECRAN = Follower.MIN_GAP_S    
+ECRAN = {}                          
+ECART_ECRAN = 1 / 15               
 TIC_ECRAN = 1.                      
+RELANCES_ECRAN = (5., 15., 30.)
 FREQ_MAX = 4
 COULEUR = re.compile(r"#[0-9a-fA-F]{6}")
 
@@ -84,9 +86,12 @@ class ManetteLED:
         self.origine = {a: (self.d / a).read_text().strip() for a in ATTRIBUTS_LED if (self.d / a).exists()}   
         self.etats = {}
         self.effets_absents = set()
+        self.ecrit = {}   
 
     def _ecrire(self, nom, valeur):
+        if self.ecrit.get(nom) == str(valeur): return
         if (self.d / nom).exists(): (self.d / nom).write_text(str(valeur))
+        self.ecrit[nom] = str(valeur)
 
     def poser(self, stick, etat):
         if stick not in STICKS: raise ValueError("stick")
@@ -169,7 +174,8 @@ def _effet(nom, theme):
 EFFETS = ("notif", "casino-gain", "casino-gain-double", "casino-gain-triple", "casino-perte")
 
 def _capture(on_frame, on_state, hz):
-    from ambideck.capture import GamescopeCapture
+    from ambideck.capture import GamescopeCapture, session_env
+    for k, v in session_env(os.getuid()).items(): os.environ.setdefault(k, v)
     return GamescopeCapture(on_frame, on_state, max_hz=hz)
 
 def concurrents(plugins, settings):
@@ -241,6 +247,8 @@ class Lumiere:
         self.fini, self.fil, self.gen = False, None, 0
         self.suiveur = suiveur or (lambda show: Follower(_capture, _Sticks(show), self._etat_ecran))
         self.jeu, self.ecran, self.suit, self.ecran_ko = False, None, None, False
+        self.lisseur = Lisseur()   
+        self.ecran_essais, self.ecran_reprise = 0, None   
         self.eco = False   
         self.retenu = self.marque.with_name("led-reglage.json") if self.marque else None
         try:
@@ -291,7 +299,7 @@ class Lumiere:
     def jeu_actif(self, appid=None):
         if appid is not None: appid = self._appid(appid)
         with self.v:
-            if appid is not None and (not self.jeu or appid != self.appid): self.ecran_ko = False
+            if appid is not None and (not self.jeu or appid != self.appid): self._ecran_neuf()
             self.appid, self.jeu = appid, appid is not None
             self.ecran = None
             self.gen += 1
@@ -335,7 +343,7 @@ class Lumiere:
         if nom == "theme" and t - self.t_theme >= THEME_REDIT: self.t_theme = t; self.posees = [None, None]   
         if nom == "casino-entree": self.casino = True
         elif nom in ("ecran-jeu", "ecran-fin"):
-            if nom == "ecran-jeu" and not self.jeu: self.ecran_ko = False
+            if nom == "ecran-jeu" and not self.jeu: self._ecran_neuf()
             self.jeu = nom == "ecran-jeu"
         elif nom == "casino-sortie": self.casino, self.pince, self.effet = False, None, None
         elif nom == "casino-pince": self.pince = t
@@ -344,6 +352,13 @@ class Lumiere:
             if nom == "casino-perte": self.pince = None
             self.effet = (nom, t)
         if nom.startswith("casino-") and nom != "casino-sortie": self.casino = True
+
+    def _ecran_neuf(self): self.ecran_ko, self.ecran_essais, self.ecran_reprise = False, 0, None   
+
+    def _relancer_ecran(self, t):
+        if self.ecran_ko and self.ecran_reprise is not None and t >= self.ecran_reprise:
+            self.ecran_ko, self.ecran_reprise = False, None
+            self.gen += 1
 
     def _actif(self): return self._autorise() and self._reglage_courant()["mode"] != "non"
     def _suivre(self): return self._actif() and not self.eco and not self.ecran_ko and self._reglage_courant()["mode"] == "ecran" and self.jeu
@@ -385,19 +400,22 @@ class Lumiere:
                     else: prochain = t0 + dt; break
                 else: prochain = t0 + duree
                 return (g, d), prochain
-        if fond is None: return tuple(_fixe(c, r["luminosite"] / 100) for c in self.ecran), prochain
+        if fond is None:
+            c, fini = self.lisseur.valeur(t)
+            return (_fixe(c, r["luminosite"] / 100),) * 2, None if fini else t + ECART_ECRAN
         if self.respire and not self.casino: fond = (PULSE, VERT_SPOTPASS, 1., RESPIRE_VITESSE)   
         return (fond, fond), prochain
 
     def _etat_ecran(self, *args):
         with self.v: self.gen += 1; self.v.notify()
 
-    def _zones(self, leds):
-        c = (tuple(leds[0]), tuple(leds[2]))
+    def _zones(self, m):
         with self.v:
             if not self._suivre(): return False
-            if c == self.ecran: self.posees = [None, None]
-            self.ecran = c; self.gen += 1; self.v.notify()
+            if m == self.ecran and self.horloge() - self.t_ecrit >= Follower.RESEND_S: self.posees = [None, None]   
+            if self.ecran is None: self.lisseur.reset()
+            self.lisseur.recevoir(m)
+            self.ecran = m; self.gen += 1; self.v.notify()
         return True
 
     def _piloter(self, voulu):
@@ -419,9 +437,13 @@ class Lumiere:
                 except Exception: pass
                 finally: self.suit = None
             with self.v:
+                sans_image, encore = self.ecran is None, self.ecran_essais < len(RELANCES_ECRAN)
+                if sans_image and encore:
+                    delai = RELANCES_ECRAN[self.ecran_essais]; self.ecran_essais += 1; self.ecran_reprise = self.horloge() + delai
                 self.ecran_ko, self.ecran = True, None
                 self.gen += 1; self.v.notify()
-            self.journal(f"LED : écran non suivi ({type(e).__name__}), retour au thème")
+            suite = f", nouvel essai dans {delai:g} s" if sans_image and encore else ""
+            self.journal(f"LED : écran non suivi ({type(e).__name__} : {e}), retour au thème{suite}")
 
     def demarrer(self):
         if self.marque and self.marque.exists():       
@@ -478,6 +500,7 @@ class Lumiere:
             try: self.marque.parent.mkdir(parents=True, exist_ok=True); self.marque.write_text("1")
             except OSError: pass
         self.en_main = True
+        if isinstance(self.manette, ManetteLED) and any(p in (None, "?") for p in self.posees): self.manette.ecrit.clear()   
         for i, s in enumerate(STICKS):
             if img[i] != self.posees[i]: self.manette.poser(s, img[i]); self.posees[i] = img[i]
         self.t_ecrit = t
@@ -487,6 +510,7 @@ class Lumiere:
             with self.v:
                 if self.fini: return
                 t = self.horloge()
+                self._relancer_ecran(t)
                 if self.attente and self.jetons + (t - self.t_jetons) * FREQ_MAX >= 1:
                     self.jetons = min(float(FREQ_MAX), self.jetons + (t - self.t_jetons) * FREQ_MAX) - 1; self.t_jetons = t
                     nom, c = self.attente; self.attente = None; self._appliquer(nom, c, t)
@@ -523,4 +547,5 @@ class Lumiere:
                 else: d = 10.
                 d = 10. if d is None else min(d, 10.)
                 if suivre: d = TIC_ECRAN if d is None else min(d, TIC_ECRAN)
+                if self.ecran_reprise is not None: d = min(d, max(.01, self.ecran_reprise - self.horloge()))
                 self.v.wait(d)

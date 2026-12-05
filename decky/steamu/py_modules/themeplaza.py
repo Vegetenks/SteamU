@@ -17,7 +17,7 @@ TRIS = {"recents": "newest", "telecharges": "most-downloaded", "aimes": "most-li
 
 _verrou_reseau = threading.Lock()
 _derniere = 0.0
-_cache_pages, _cache_apercus = {}, {}
+_cache_pages = {}
 VUS = {}                             
 ETAT = {"etape": "repos"}            
 _verrou_install = threading.Lock()
@@ -147,6 +147,7 @@ def _devalue(donnees):
     return v(0)
 
 GARDE_JOUR, GARDE_PAGES, GARDE_APERCUS = 24 * 3600, 300, 600
+ADRESSE_APERCUS = "http://127.0.0.1:1337/plugins/%s/data/cache/themeplaza/apercus/" % os.environ.get("DECKY_PLUGIN_NAME", "SteamU")
 
 def _garde(sorte, nom):
     base = os.environ.get("DECKY_PLUGIN_RUNTIME_DIR")
@@ -223,20 +224,22 @@ def recherche(texte="", page=1, tri="recents", musique=False):
     _cache_pages[cle] = (time.monotonic(), sortie)
     return sortie
 
-def apercu(numero):
+def apercu(numero, garde=False):
     num = _numero(numero)
     gardee = _garde("apercus", num + ".png")
-    if num not in _cache_apercus and gardee and gardee.exists():
-        _cache_apercus[num] = base64.b64encode(gardee.read_bytes()).decode()
-    if num not in _cache_apercus:
-        png = _obtenir("/download/%s/preview" % num, None, MAX_APERCU, ("image/png",))
-        if not png.startswith(b"\x89PNG\r\n\x1a\n"):
-            raise Refus("aperçu qui n'est pas un PNG")
-        if len(_cache_apercus) > 120:
-            _cache_apercus.pop(next(iter(_cache_apercus)))
-        _cache_apercus[num] = base64.b64encode(png).decode()
-        _garder(gardee, png, GARDE_APERCUS)
-    return _cache_apercus[num]
+    if gardee and gardee.exists():
+        try:
+            os.utime(gardee)   
+        except OSError:
+            pass
+        return {"image": ADRESSE_APERCUS + num + ".png"}
+    if garde:
+        return None
+    png = _obtenir("/download/%s/preview" % num, None, MAX_APERCU, ("image/png",))
+    if not png.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise Refus("aperçu qui n'est pas un PNG")
+    _garder(gardee, png, GARDE_APERCUS)
+    return {"image": ADRESSE_APERCUS + num + ".png"} if gardee and gardee.exists() else base64.b64encode(png).decode()
 
 def lire_archive(octets):
     if len(octets) > MAX_ZIP:

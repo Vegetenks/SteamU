@@ -15,7 +15,19 @@
     ["{{LoadingSpinner@LoadAmin}}", "pcv-attente-cercle", (e) => {
       if (!e.querySelector(":scope > .pcv-points")) e.insertAdjacentHTML("beforeend", window.__pcvChargement.html());
       return true;
-    }]
+    }],
+    // (25/11, fluidité) ces :has() du thème faisaient recalculer le style de toute la page à chaque insertion, partout
+    // (80 à 140 ms par insertion sur la VM, plusieurs fois par ouverture de page) : marqués ici, la règle lit la marque
+    [".ModalOverlayContent, .FullModalOverlay", "pcv-steamcord", (e) => !!e.querySelector(".sc-xv-side")],
+    ["form", "pcv-liste-comptes", (e) => !!e.querySelector("{{Existing@UserList}}")],
+    ["{{AbsoluteDiv@TopLevelTransition}}", "pcv-page-a-part", (e) => !!e.querySelector("{{PagedSettingsDialog@PagedSettingsDialog_PageList}}, #sgdb-wrap")],
+    ["{{AbsoluteDiv@TopLevelTransition}}", "pcv-page-sgdb", (e) => !!e.querySelector("#sgdb-wrap")],
+    ["#images-container", "pcv-images-pleines", (e) => !!e.querySelector(".asset-box-wrap")],
+    [".Panel", "pcv-panneau-filet", (e) => !!e.querySelector(":scope > .Panel > hr")],
+    [".Panel", "pcv-panneau-filet-voisin", (e) => !!e.querySelector(":scope > .Panel + hr")],
+    [".Panel", "pcv-panneau-filet-voisin", (e) => !!e.querySelector(":scope > .Panel + hr")],
+    // (le tracé de la pile Wi-Fi : la même lecture de « d » que la première règle, l'ordre des marques d'un passage n'étant pas garanti)
+    ["svg", "pcv-svg-wifi", (e) => !!e.querySelector(':scope > path[d^="M3 33H10.54"]')]
   ];
   const sujets = regles.map(([s]) => s).join(","), marques = new Set(regles.map(([, c]) => c));
   const classesSteam = (texte) => (texte || "").split(/\s+/).filter((c) => c && !marques.has(c)).join(" ");

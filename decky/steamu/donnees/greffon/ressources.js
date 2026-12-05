@@ -1,10 +1,49 @@
 (() => {
   if (window.__pcvRessource?.appeler) return "ressources reprises";
   const O = window.opener;
-  const appeler = (methode, ...args) => Promise.race([
-    (O?.DeckyBackend || window.DeckyBackend)?.call("loader/call_plugin_method", window.__pcvGreffon.nom, methode, ...args) ?? Promise.reject("Decky absent"),
-    new Promise((_, non) => setTimeout(() => non("Decky muet"), 4e3))
-  ]);
+  const demarrageFin = Date.now() + 6e4;
+  let avisEnAttente = false;
+  const indisponible = () => {
+    if (window.__pcvPersonnalisationAvertie || avisEnAttente) return;
+    avisEnAttente = true;
+    const montrer = () => {
+      if (!window.__pcvBulleGrande || !window.__pcvT) {
+        setTimeout(montrer, 500);
+        return;
+      }
+      window.__pcvPersonnalisationAvertie = true;
+      window.__pcvBulleGrande({ titre: "SteamU", ligne: window.__pcvT("notifs.personnalisation_indisponible"), svg: window.__pcvIcones?.svg("info", { attrs: 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"' }) }, 1e4);
+    };
+    appeler("themes_reglages").then(() => {
+      avisEnAttente = false;
+    }, montrer);
+  };
+  const appeler = async (methode, ...args) => {
+    const reglages = methode === "themes_reglages" && !args.length;
+    for (; ; ) {
+      let minuteur;
+      try {
+        const r = await Promise.race([
+          (O?.DeckyBackend || window.DeckyBackend)?.call("loader/call_plugin_method", window.__pcvGreffon.nom, methode, ...args) ?? Promise.reject("Decky absent"),
+          new Promise((_, non) => {
+            minuteur = setTimeout(() => non("Decky muet"), 4e3);
+          })
+        ]);
+        if (reglages && (!r || r.erreur)) throw "R\xE9glages indisponibles";
+        return r;
+      } catch (e) {
+        clearTimeout(minuteur);
+        if ((reglages || e === "Decky absent" || e === "Decky muet") && Date.now() < demarrageFin) {
+          await new Promise((ok) => setTimeout(ok, Math.min(2e3, demarrageFin - Date.now())));
+          continue;
+        }
+        if (!reglages && (e === "Decky absent" || e === "Decky muet")) indisponible();
+        throw e;
+      } finally {
+        clearTimeout(minuteur);
+      }
+    }
+  };
   const octets = (b64) => {
     const bin = atob(b64), oct = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) oct[i] = bin.charCodeAt(i);
@@ -45,6 +84,7 @@
   const urls = window.__pcvBlobs ||= {}, enCours = {};
   const blob = async (chemin, type) => urls[chemin] || (enCours[chemin] ||= morceaux(chemin).then((m) => m && (urls[chemin] ||= URL.createObjectURL(new Blob(m, { type: typeContenu(m, type) })))).finally(() => delete enCours[chemin]));
   blob.appeler = appeler;
+  blob.indisponible = indisponible;
   window.__pcvRessource = blob;
   window.__pcvListe = (dossier) => appeler("liste", dossier).catch(() => []);
   return "ressources pr\xEAtes";

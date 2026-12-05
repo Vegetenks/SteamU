@@ -12,6 +12,7 @@ PACK = "@steamu/"
 VISITEURS = "@visiteurs/"           
 BIENVENUE = "@bienvenue/"           
 MII_DEFAUT = "@mii-defaut/"         
+LOGO_OFFICIEL = "@logo-officiel/"   
 MOTEUR = "mii/moteur/"               
 DISPOSITIONS_MAX = 8 * 1024 * 1024  
 FIGES = "pause-figes.json"          
@@ -57,8 +58,33 @@ def _lire_figes(registre):
     except Exception: return {}
 
 def _ecrire_figes(registre, figes):
-    try: pathlib.Path(registre).write_text(json.dumps(figes))
-    except Exception: pass
+    import tempfile
+    temporaire = None
+    try:
+        fd, temporaire = tempfile.mkstemp(dir=pathlib.Path(registre).parent, prefix=".figes-")
+        with os.fdopen(fd, "w") as f:
+            json.dump(figes, f); f.flush(); os.fsync(f.fileno())
+        os.replace(temporaire, registre)
+        return True
+    except Exception:
+        if temporaire is not None: pathlib.Path(temporaire).unlink(missing_ok=True)
+        return False
+
+def _signaler(p, debut, sig):
+    import signal
+    fd = None
+    try:
+        if hasattr(os, "pidfd_open"):
+            fd = os.pidfd_open(p)
+            if debut is None or _debut(p) != debut: return False
+            signal.pidfd_send_signal(fd, sig)
+        else:
+            if debut is None or _debut(p) != debut: return False
+            os.kill(p, sig)
+        return True
+    except Exception: return False
+    finally:
+        if fd is not None: os.close(fd)
 
 def figer_jeu(pid, registre):
     import signal
@@ -66,22 +92,29 @@ def figer_jeu(pid, registre):
     except Exception: return 0
     if int(pid) <= 1 or not (a[0].endswith(b"/reaper") and b"SteamLaunch" in a[:3]): return 0
     l = [(p, _debut(p)) for p in processus_du_jeu(pid)]
-    figes = _lire_figes(registre); figes[int(pid)] = [[p, d] for p, d in l if d is not None]; _ecrire_figes(registre, figes)
+    figes = _lire_figes(registre); figes[int(pid)] = [[p, d] for p, d in l if d is not None]
+    if not _ecrire_figes(registre, figes): return 0   
     n = 0
     for p, d in l:
-        try: os.kill(p, signal.SIGSTOP); n += 1
-        except Exception: pass
+        if d is not None and _signaler(p, d, signal.SIGSTOP): n += 1
     return n
 
 def reprendre_jeu(pid, registre):
     import signal
     figes = _lire_figes(registre)
-    l = set(processus_du_jeu(pid) if int(pid) > 1 else []) | {p for p, d in figes.pop(int(pid), []) if _debut(p) == d}   
-    if figes or pathlib.Path(registre).exists(): _ecrire_figes(registre, figes)
+    notes = dict(figes.get(int(pid), []))
+    actuels = set(processus_du_jeu(pid) if int(pid) > 1 else [])   
     n = 0
-    for p in l:
+    restants = []
+    for p in actuels - notes.keys():
         try: os.kill(p, signal.SIGCONT); n += 1
         except Exception: pass
+    for p, d in notes.items():
+        if _signaler(p, d, signal.SIGCONT): n += 1
+        elif _debut(p) == d: restants.append([p, d])
+    if restants: figes[int(pid)] = restants
+    else: figes.pop(int(pid), None)
+    if figes or pathlib.Path(registre).exists(): _ecrire_figes(registre, figes)
     return n
 
 def jeu_fige(pid):
@@ -94,12 +127,13 @@ def jeu_fige(pid):
 def degeler(registre):
     import signal
     n = 0
-    for l in _lire_figes(registre).values():
+    restants = {}
+    for jeu, l in _lire_figes(registre).items():
         for p, d in l:
-            if _debut(p) != d: continue
-            try: os.kill(p, signal.SIGCONT); n += 1
-            except Exception: pass
-    pathlib.Path(registre).unlink(missing_ok=True)
+            if _signaler(p, d, signal.SIGCONT): n += 1
+            elif _debut(p) == d: restants.setdefault(jeu, []).append([p, d])
+    if restants: _ecrire_figes(registre, restants)
+    else: pathlib.Path(registre).unlink(missing_ok=True)
     return n
 
 def sortie_bornee(dernier=None, delai=1.5):
@@ -129,6 +163,9 @@ class Plugin:
         notes = ICI / "nouveautes.json"
         moteur.GREFFON_JS += ";window.__pcvGreffon.nouveautes = " + json.dumps({"version": v,
             "notes": json.loads(notes.read_text(encoding="utf-8")).get(v, {}) if notes.exists() else {}})
+        import maj, confiance
+        confiance.DOSSIER = decky.DECKY_PLUGIN_SETTINGS_DIR
+        moteur.GREFFON_JS += ";window.__pcvGreffon.canalVersion = " + json.dumps(maj.canal_de(v))
         try: await asyncio.get_running_loop().run_in_executor(None, lambda: reprise.reprendre(
                 decky.DECKY_HOME, moteur.ANCIEN_DOSSIER, pathlib.Path(decky.DECKY_PLUGIN_DIR).name, decky.logger.info))
         except Exception as e: decky.logger.warning(f"reprise de l'ancien greffon manquée : {type(e).__name__}")
@@ -258,6 +295,7 @@ class Plugin:
         elif chemin.startswith(VISITEURS): racine, chemin = ICI / "donnees/visiteurs", chemin[len(VISITEURS):]
         elif chemin.startswith(BIENVENUE): racine, chemin = ICI / "donnees/bienvenue", chemin[len(BIENVENUE):]
         elif chemin.startswith(MII_DEFAUT): racine, chemin = ICI / "donnees/mii-defaut", chemin[len(MII_DEFAUT):]
+        elif chemin.startswith(LOGO_OFFICIEL): racine, chemin = ICI / "donnees/logo-officiel", chemin[len(LOGO_OFFICIEL):]
         elif chemin.startswith(MOTEUR) and not (prive / chemin).is_file(): racine, chemin = ICI / "donnees/mii-moteur", chemin[len(MOTEUR):]
         else: racine = prive
         racine = racine.resolve()
@@ -425,13 +463,15 @@ class Plugin:
             decky.logger.warning(f"spotpass {action} : {e}")
             return {"erreur": "console"}
 
-    async def annonces(self):
-        import asyncio, spotpass
+    async def annonces(self, canal=""):
+        import asyncio, maj, spotpass
         try:
-            r = await asyncio.get_running_loop().run_in_executor(None, spotpass.annonces, decky.DECKY_PLUGIN_SETTINGS_DIR)
+            v = json.loads((ICI / "package.json").read_text()).get("version", "")
+            canal = canal if canal in maj.CANAUX else maj.canal_de(v)
+            r = await asyncio.get_running_loop().run_in_executor(None, spotpass.annonces, decky.DECKY_PLUGIN_SETTINGS_DIR, canal)
             if isinstance(r, dict) and "annonces" in r:
-                import eshop, maj
-                r["annonces"] = maj.annonces_sures(r["annonces"], json.loads((ICI / "package.json").read_text()).get("version", ""), eshop.CLE_SOURCES)
+                import confiance
+                r["annonces"] = maj.annonces_sures(r["annonces"], v, confiance.cles("contenus"))
             return r
         except Exception:
             return {}  
@@ -442,6 +482,14 @@ class Plugin:
             return await asyncio.get_running_loop().run_in_executor(None, spotpass.visiteurs_rares, decky.DECKY_PLUGIN_SETTINGS_DIR)
         except Exception:
             return {"visiteurs": []}
+
+    async def ressources_serveur(self, reseau=False):
+        import asyncio, ressources_serveur
+        try:
+            return await asyncio.get_running_loop().run_in_executor(None, ressources_serveur.ressources, decky.DECKY_PLUGIN_SETTINGS_DIR,
+                                                                    pathlib.Path(decky.DECKY_PLUGIN_RUNTIME_DIR) / "prive", reseau is True)
+        except Exception:
+            return {}
 
     async def paroles(self, artiste, titre, album="", duree=0):
         import asyncio, paroles
@@ -457,26 +505,29 @@ class Plugin:
         return reseau.etat()
 
     async def batterie(self):
-        d = next(iter(sorted(pathlib.Path("/sys/class/power_supply").glob("BAT*"))), pathlib.Path("/sys/class/power_supply/BAT0"))
-        def lire(n):
-            try: return int((d / n).read_text().strip())
-            except Exception: return None
-        p, plein, origine = lire("power_now"), lire("energy_full"), lire("energy_full_design")
-        capacite = lire("capacity")
-        try: statut = (d / "status").read_text().strip()
-        except Exception: statut = ""
-        present = d.exists() and lire("present") != 0
-        etat = {"present": False} if not d.exists() or not present else None
-        if present and capacite is not None and 0 <= capacite <= 100 and statut:
-            branche = statut in ("Charging", "Full", "Not charging")
-            etat = {"present": True, "percent": capacite / 100, "charging": statut == "Charging",
-                    "acState": 2 if branche else 1, "batteryState": 3 if statut == "Full" else 1,
-                    "secondsRemaining": 0, "confidence": 0}
-            reste, debit = (lire("energy_now"), p) if lire("energy_now") is not None else (lire("charge_now"), lire("current_now"))
-            if statut == "Discharging" and reste and debit and debit > 0:
-                etat.update(secondsRemaining=int(reste / debit * 3600), confidence=1)
-        return {"etat": etat, "watts": round(p / 1e6, 1) if p else None, "sante": round(100 * plein / origine) if plein and origine else None,
-                "cycles": lire("cycle_count")}
+        import asyncio
+        def tout():
+            d = next(iter(sorted(pathlib.Path("/sys/class/power_supply").glob("BAT*"))), pathlib.Path("/sys/class/power_supply/BAT0"))
+            def lire(n):
+                try: return int((d / n).read_text().strip())
+                except Exception: return None
+            p, plein, origine = lire("power_now"), lire("energy_full"), lire("energy_full_design")
+            capacite = lire("capacity")
+            try: statut = (d / "status").read_text().strip()
+            except Exception: statut = ""
+            present = d.exists() and lire("present") != 0
+            etat = {"present": False} if not d.exists() or not present else None
+            if present and capacite is not None and 0 <= capacite <= 100 and statut:
+                branche = statut in ("Charging", "Full", "Not charging")
+                etat = {"present": True, "percent": capacite / 100, "charging": statut == "Charging",
+                        "acState": 2 if branche else 1, "batteryState": 3 if statut == "Full" else 1,
+                        "secondsRemaining": 0, "confidence": 0}
+                reste, debit = (lire("energy_now"), p) if lire("energy_now") is not None else (lire("charge_now"), lire("current_now"))
+                if statut == "Discharging" and reste and debit and debit > 0:
+                    etat.update(secondsRemaining=int(reste / debit * 3600), confidence=1)
+            return {"etat": etat, "watts": round(p / 1e6, 1) if p else None, "sante": round(100 * plein / origine) if plein and origine else None,
+                    "cycles": lire("cycle_count")}
+        return await asyncio.to_thread(tout)
 
     async def machine(self):
         def lire(p):
@@ -560,6 +611,10 @@ class Plugin:
 
     async def economie_actif(self): return self._eco().etat() is not None
 
+    async def tdp_reel(self):
+        import asyncio, economie
+        return await asyncio.get_running_loop().run_in_executor(None, economie.tdp_reel)
+
     async def economie_tdp(self, watts):
         import asyncio
         if not isinstance(watts, int) or not 3 <= watts <= 35 or not self._eco().etat(): return None
@@ -632,9 +687,9 @@ class Plugin:
         import themeplaza
         return {"verification": isinstance(e, themeplaza.Verification), "vue": isinstance(e, themeplaza.SansVue)}
 
-    async def themeplaza_apercu(self, numero):
+    async def themeplaza_apercu(self, numero, garde=False):
         import asyncio, themeplaza
-        try: return await asyncio.get_running_loop().run_in_executor(None, themeplaza.apercu, numero)
+        try: return await asyncio.get_running_loop().run_in_executor(None, themeplaza.apercu, numero, garde is True)
         except Exception as e: return self._attente(e)
 
     async def themeplaza_installer(self, numero):
@@ -823,6 +878,13 @@ class Plugin:
         except Exception:
             return {}
 
+    async def eshop_licence(self, url):
+        import asyncio, eshop
+        try:
+            return await asyncio.to_thread(eshop.licence, str(url)[:2048])
+        except Exception:
+            return ""
+
     async def eshop_installes(self):
         import asyncio, eshop
         return await asyncio.to_thread(eshop.installes, decky.DECKY_PLUGIN_DIR)
@@ -922,28 +984,47 @@ class Plugin:
             decky.logger.warning(f"SteamU : détection des conflits manquée ({type(e).__name__})"); actifs = {}
         return {"actifs": actifs, "nouveau": nouveau and bool(actifs)}
 
-    async def maj_verifier(self, manifeste="", canal="stable"):
-        import asyncio, maj, urllib.error
+    async def maj_verifier(self, manifeste="", canal=""):
+        import asyncio, maj, confiance, urllib.error
         garde = getattr(self, "_maj", None)
-        if garde and garde[0] == (manifeste, canal): return garde[1]
         try:
             v = json.loads((ICI / "package.json").read_text()).get("version", "")
-            r = await asyncio.get_running_loop().run_in_executor(None, *(
-                (maj.verifier_canal, v, canal) if canal in maj.CANAUX[1:] else (maj.verifier, v, manifeste)))
+            canal = canal if canal in maj.CANAUX else maj.canal_de(v)
+            if garde and garde[0] == (manifeste, canal): return garde[1]
+            f, *args = (maj.verifier_canal, v, canal) if canal in maj.CANAUX[1:] else (maj.verifier, v, manifeste)
+            r = await asyncio.get_running_loop().run_in_executor(None, lambda: (confiance.rafraichir(), f(*args))[1])
         except urllib.error.HTTPError as e:   
             decky.logger.info(f"mise à jour : pas de manifeste ({e.code})"); r = {}
+        except maj.SignatureRefusee as e:   
+            decky.logger.warning(f"mise à jour refusée : {e}"); r = {}
         except Exception as e:
             decky.logger.info(f"mise à jour : manifeste illisible ({type(e).__name__} {getattr(e, 'reason', '')})"); return None   
         self._maj = ((manifeste, canal), r)
         return r
 
     async def maj_publication(self, version=""):
-        import asyncio, maj
+        import asyncio, maj, confiance
         try:
-            r = await asyncio.get_running_loop().run_in_executor(None, maj.trouver, version)
+            r = await asyncio.get_running_loop().run_in_executor(None, lambda: (confiance.rafraichir(), maj.trouver(version))[1])
             return r if not version or maj.plus_recente(version, json.loads((ICI / "package.json").read_text()).get("version", "")) else {}
+        except maj.SignatureRefusee as e:
+            decky.logger.warning(f"publication refusée : {e}"); return {}
         except Exception as e:
             decky.logger.info(f"publication {str(version)[:20]} illisible ({type(e).__name__})"); return None
+
+    async def maj_revalider(self, version="", sha256=""):
+        import asyncio, maj, confiance
+        if not isinstance(version, str) or re.fullmatch(maj.VERSION, version) is None: return False
+        if not isinstance(sha256, str) or re.fullmatch("[0-9a-f]{64}", sha256) is None: return False
+        def verifier():
+            etat = confiance.rafraichir()
+            if confiance.RACINE and not etat["fraiche"]: return False
+            return bool(maj.signee({"version": version, "sha256": sha256}))
+        try:
+            return await asyncio.get_running_loop().run_in_executor(None, verifier)
+        except maj.SignatureRefusee as e:
+            decky.logger.warning(f"installation refusée : {e}"); return False
+        except Exception: return False
 
     async def _uninstall(self):
         if sys.platform != "linux": return
@@ -952,7 +1033,7 @@ class Plugin:
         except Exception: pass
         import film_demarrage
         f = pathlib.Path(decky.DECKY_USER_HOME) / ".steam/steam/config/uioverrides/movies" / film_demarrage.FILM
-        try: f.unlink(missing_ok=True); f.with_name(film_demarrage.IMAGE).unlink(missing_ok=True); f.with_name(film_demarrage.MUSIQUE).unlink(missing_ok=True); decky.logger.info("SteamU : vidéo de démarrage retirée")
+        try: f.unlink(missing_ok=True); f.with_name(film_demarrage.IMAGE).unlink(missing_ok=True); (f.parent / film_demarrage.MUSIQUE).unlink(missing_ok=True); (f.parent / film_demarrage.MUSIQUE).parent.rmdir(); decky.logger.info("SteamU : vidéo de démarrage retirée")
         except Exception as e: decky.logger.warning(f"vidéo de démarrage non retirée : {e}")
 
     async def _unload(self):

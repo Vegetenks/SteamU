@@ -614,7 +614,7 @@
       }
       return `<div class="msg${lui ? "" : " moi"}"${k}>${avatar(q || p)}<span class="t"><b>${lui ? echappe(p.m_strPlayerName) : T("social.toi")} <time>${heure(m.rtTimestamp)}</time></b>${imageDe(m.strMessage) ? `<img class="photo" src="${echappe(imageDe(m.strMessage))}" alt="">` : `<span>${echappe(inv ? T("social.invitation_a", { jeu: jeuNom(inv.appID) }) : S.texte(m.strMessage))}</span>`}</span></div>`;
     };
-    fil.innerHTML = `<div class="qui">${avatar(p)}<span><b>${echappe(p.m_strPlayerName)}</b><span class="pastille${p.m_unGamePlayedAppID ? " etat-jeu" : ""}">\u25CF ${echappe(ligne(p))}</span></span></div><div class="flux">${msgs.map(bulle).join("")}
+    fil.innerHTML = `<div class="qui">${avatar(p)}<span><b>${echappe(p.m_strPlayerName)}</b><span class="pastille${p.m_unGamePlayedAppID ? " etat-jeu" : ""}"><span class="pcv-puce">\u25CF</span> ${echappe(ligne(p))}</span></span></div><div class="flux">${msgs.map(bulle).join("")}
       ${S.peutEcrire(c) ? `<div class="msg ecrire choix"><span class="clavier">${window.__pcvIcones?.svg?.("clavier", { attrs: 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"' }) || ""}</span><span class="t"><b>${T("social.ecrire_a", { nom: echappe(p.m_strPlayerName) })}</b><span>${T("social.clavier")}</span></span><input class="saisie" type="text" maxlength="2000"></div>` : ""}</div>`;
     S.peindre(fil);
     const flux = fil.querySelector(".flux");

@@ -500,24 +500,71 @@ ${BULLE_NOM_CSS}
     pile.style.transform = decal ? `translateY(${u(-decal)})` : "";
     conteneur.className = "colonne " + (decal ? "fondu-hb" : rubriques.length > 5 ? "fondu-b" : "");
   };
+  const MEMOIRE = window.__pcvEshopImages1 ||= { urls: /* @__PURE__ */ new Map(), absentes: /* @__PURE__ */ new Map(), revues: /* @__PURE__ */ new Set() }, MAX_MEMOIRE = 500, ABSENTE_MS = 6e5;
+  const magasinCopies = async () => window.__pcvJeux?.magasin?.() || null;
   const images = ({ racine, ombre, charger, resoudre = (v) => v }) => {
-    const urls = /* @__PURE__ */ new Map(), copies = /* @__PURE__ */ new Map(), peintes = /* @__PURE__ */ new WeakMap(), enCours = /* @__PURE__ */ new WeakMap(), travaux = /* @__PURE__ */ new WeakMap(), file = [];
+    const urls = MEMOIRE.urls, copies = /* @__PURE__ */ new Map(), peintes = /* @__PURE__ */ new WeakMap(), enCours = /* @__PURE__ */ new WeakMap(), travaux = /* @__PURE__ */ new WeakMap(), file = [];
     let actives = 0, observation = null, tour = 0, mort = false;
     const cleDe = (el) => new URL("/pcv-eshop/" + (el.dataset.format || "tuile") + "/" + encodeURIComponent(resoudre(el.dataset.image)), location.origin).href;
+    const poser = (el, cle) => {
+      const url = urls.get(cle);
+      urls.delete(cle);
+      urls.set(cle, url);
+      const img = document.createElement("img");
+      img.alt = "";
+      img.src = url;
+      el.querySelector("svg")?.remove();
+      el.querySelector("img")?.remove();
+      el.prepend(img);
+      peintes.set(el, cle);
+    };
+    const garder = (cle, url) => {
+      urls.set(cle, url);
+      while (urls.size > MAX_MEMOIRE) {
+        const [k, u2] = urls.entries().next().value;
+        URL.revokeObjectURL(u2);
+        urls.delete(k);
+      }
+    };
+    const absente = (cle) => Date.now() - (MEMOIRE.absentes.get(cle) || 0) < ABSENTE_MS;
+    const revoir = (adresse, cle, version) => {
+      if (MEMOIRE.revues.has(cle)) return;
+      MEMOIRE.revues.add(cle);
+      setTimeout(() => charger(adresse).then(async (d) => {
+        if (!d?.image || d.image === version || mort) return;
+        await (await magasinCopies())?.delete(cle);
+        copies.delete(cle);
+        const u2 = urls.get(cle);
+        if (u2) {
+          urls.delete(cle);
+          URL.revokeObjectURL(u2);
+        }
+        for (const el of ombre.querySelectorAll("[data-image]")) if (cleDe(el) === cle) {
+          peintes.delete(el);
+          file.push({ el });
+        }
+        avancer();
+      }).catch(() => {
+      }), 2e3);
+    };
     const peindre = async (el, generation) => {
       const adresse = resoudre(el.dataset.image);
       if (!adresse) return;
       const cle = cleDe(el);
       const valide = () => !mort && !racine.hidden && el.isConnected && generation === tour && cleDe(el) === cle;
       if (peintes.get(el) === cle || enCours.get(el) === cle) return;
+      if (urls.has(cle)) return poser(el, cle);
+      if (absente(cle)) return;
       enCours.set(el, cle);
       let copie;
       try {
         if (!copies.has(cle)) copies.set(cle, (async () => {
-          const cache = await caches.open("pcv-eshop-images-v3");
-          let blob2 = await (await cache.match(cle))?.blob();
-          if (!blob2) {
+          const cache = await magasinCopies(), gardee = await cache?.match(cle);
+          let blob2 = await gardee?.blob();
+          if (blob2) revoir(adresse, cle, gardee.headers.get("X-Pcv-V"));
+          else {
             const d = await charger(adresse);
+            if (!d?.image) MEMOIRE.absentes.set(cle, Date.now());
             if (!d?.image || mort || generation !== tour) return;
             const source = await (await fetch(d.image)).blob(), bitmap = await createImageBitmap(source);
             try {
@@ -542,9 +589,12 @@ ${BULLE_NOM_CSS}
               bitmap.close();
             }
             if (!blob2 || mort || generation !== tour) return;
-            await cache.put(cle, new Response(blob2));
-            const cles = await cache.keys();
-            for (const k of cles.slice(0, Math.max(0, cles.length - 400))) await cache.delete(k);
+            await cache?.put(cle, new Response(blob2, { headers: { "X-Pcv-V": d.image } }));
+            if (cache && !MEMOIRE.elaguee) {
+              MEMOIRE.elaguee = true;
+              const cles = (await cache.keys()).filter((r) => r.url.includes("/pcv-eshop/"));
+              for (const k of cles.slice(0, Math.max(0, cles.length - 3e3))) await cache.delete(k);
+            }
           }
           return blob2;
         })());
@@ -555,20 +605,19 @@ ${BULLE_NOM_CSS}
           return;
         }
         if (!valide()) return;
-        let url = urls.get(cle);
-        if (!url) {
-          url = URL.createObjectURL(blob);
-          urls.set(cle, url);
+        if (!urls.has(cle)) {
+          const url = URL.createObjectURL(blob), img = document.createElement("img");
+          img.src = url;
+          try {
+            await img.decode();
+          } catch (_) {
+            URL.revokeObjectURL(url);
+            throw _;
+          }
+          if (urls.has(cle)) URL.revokeObjectURL(url);
+          else garder(cle, url);
         }
-        const img = document.createElement("img");
-        img.alt = "";
-        img.src = url;
-        await img.decode();
-        if (!valide()) return;
-        el.querySelector("svg")?.remove();
-        el.querySelector("img")?.remove();
-        el.prepend(img);
-        peintes.set(el, cle);
+        if (valide()) poser(el, cle);
       } catch (_) {
         if (copies.get(cle) === copie) copies.delete(cle);
       } finally {
@@ -576,7 +625,7 @@ ${BULLE_NOM_CSS}
       }
     };
     const avancer = () => {
-      while (actives < 2 && file.length && !mort && !racine.hidden) {
+      while (actives < 4 && file.length && !mort && !racine.hidden) {
         const { el, fin } = file.shift();
         if (!el.isConnected) {
           fin?.();
@@ -603,14 +652,13 @@ ${BULLE_NOM_CSS}
     })));
     const observer = (nouveaux) => {
       const utiles = new Set([...ombre.querySelectorAll("[data-image]")].map(cleDe));
-      for (const [cle, url] of urls) if (!utiles.has(cle)) {
-        URL.revokeObjectURL(url);
-        urls.delete(cle);
-      }
       for (const cle of copies.keys()) if (!utiles.has(cle)) copies.delete(cle);
       const observerElement = (el) => {
+        if (!resoudre(el.dataset.image)) return;
         const cle = cleDe(el);
-        if (peintes.get(el) !== cle && enCours.get(el) !== cle) observation.observe(el);
+        if (peintes.get(el) === cle || enCours.get(el) === cle) return;
+        if (urls.has(cle)) poser(el, cle);
+        else if (!absente(cle)) observation.observe(el);
       };
       if (!nouveaux || !observation) {
         observation?.disconnect();
@@ -629,8 +677,6 @@ ${BULLE_NOM_CSS}
       tour++;
       observation?.disconnect();
       viderFile();
-      for (const url of urls.values()) URL.revokeObjectURL(url);
-      urls.clear();
       copies.clear();
     };
     return { observer, preparer, liberer, detruire: () => {
@@ -831,7 +877,7 @@ ${BULLE_NOM_CSS}
     vuesMontrees.set(ombre, vue);
     if (elementsDe(avant) && elementsDe(avant) !== elementsDe(vue)) entrer(ombre, vue);
   };
-  const magasinsOuverts = /* @__PURE__ */ new Set(), MAGASIN_DESSUS = "pcv-magasin-dessus", PAGES_DESSOUS = "#pcv-console, #Main, #pcv-fond-steam";
+  const magasinsOuverts = /* @__PURE__ */ new Set(), MAGASIN_DESSUS = "pcv-magasin-dessus", PAGE_STEAM = "#Main", PAGES_CONSERVEES = "#pcv-console, #pcv-fond-steam", PAGES_DESSOUS = `${PAGES_CONSERVEES}, ${PAGE_STEAM}`;
   let styleDessous = null;
   const masquerPages = (racine, oui) => {
     if (oui) magasinsOuverts.add(racine);
@@ -839,7 +885,8 @@ ${BULLE_NOM_CSS}
     if (oui && !styleDessous) {
       styleDessous = document.querySelector("#pcv-magasin-dessous") || document.createElement("style");
       styleDessous.id = "pcv-magasin-dessous";
-      styleDessous.textContent = `html:not(.pcv-steam-verrou, .pcv-steam-modale) body.${MAGASIN_DESSUS} :is(${PAGES_DESSOUS}) { content-visibility: hidden !important; }`;
+      const condition = `html:not(.pcv-steam-verrou, .pcv-steam-modale) body.${MAGASIN_DESSUS}`;
+      styleDessous.textContent = `${condition} :is(${PAGES_DESSOUS}) { content-visibility: hidden !important; } ${condition}[data-pcv-page="bibliotheque"] ${PAGE_STEAM} { display: none !important; }`;
       document.body.appendChild(styleDessous);
     }
     document.body.classList.toggle(MAGASIN_DESSUS, magasinsOuverts.size > 0);

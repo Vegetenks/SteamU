@@ -124,6 +124,7 @@ def noter_classes(textes, steam, journal):
         except OSError: pass
 
 CLASSE_SEULE = re.compile(r"\s*\.-?[_a-zA-Z][-\w]*\s*")
+ID_SEUL = re.compile(r"\s*#-?[_a-zA-Z][-\w]*\s*")   
 def _scinder(sel):
     out, prof, cur = [], 0, ""
     for c in sel:
@@ -131,20 +132,22 @@ def _scinder(sel):
         if c == "," and prof == 0: out.append(cur); cur = ""
         else: cur += c
     return out + [cur]
+ETALER_MAX = 8
 def _etaler_selecteur(sel):
-    s = sel.strip(); prof, k = 0, 0
-    for i in range(len(s) - 1, -1, -1):   
-        prof += s[i] in ")]"; prof -= s[i] in "(["
-        if prof == 0 and s[i] in " >+~": k = i + 1; break
-    comp, prof = s[k:], 0
-    for i, c in enumerate(comp):          
-        if prof == 0 and comp.startswith(":is(", i):
-            j, p = i + 4, 1
-            while p: p += comp[j] == "("; p -= comp[j] == ")"; j += 1
-            args = _scinder(comp[i + 4:j - 1])
-            if len(args) < 2 or not all(CLASSE_SEULE.fullmatch(a) for a in args): return [sel]
-            return [s[:k] + comp[:i] + a.strip() + comp[j:] for a in args]
-        prof += c == "("; prof -= c == ")"
+    s, prof = sel.strip(), 0
+    for i, c in enumerate(s):             
+        ou = ":where(:is(" if prof == 0 and s.startswith(":where(:is(", i) else ":is(" if prof == 0 and s.startswith(":is(", i) else ""
+        if ou:
+            j, p = i + len(ou), 1
+            while p: p += s[j] == "("; p -= s[j] == ")"; j += 1
+            args = _scinder(s[i + len(ou):j - 1])
+            if len(args) < 2 or not (all(CLASSE_SEULE.fullmatch(a) for a in args) or all(ID_SEUL.fullmatch(a) for a in args)): return [sel]
+            if ou != ":is(":
+                if s[j:j + 1] != ")": return [sel]   
+                j += 1; args = [f":where({a.strip()})" for a in args]
+            tout = [x for a in args for x in _etaler_selecteur(s[:i] + a.strip() + s[j:])]
+            return tout if len(tout) <= ETALER_MAX else [sel]
+        prof += c in "(["; prof -= c in ")]"
     return [sel]
 def etaler(css):
     out, k, debut, pile = [], 0, 0, []
@@ -403,7 +406,7 @@ def big_picture_ouvert(cibles):
 
 RENDRE_CLAVIER_JS = "(s => (delete document.documentElement.dataset.pcvFenetre, s ? (s.remove(), 1) : 0))(document.getElementById('theme-clair'))"
 
-TOASTS_TOT = "html:not([data-pcv-toasts]) :is({{GamepadToastPlaceholder@GamepadToastPlaceholder}}, {{GamepadToastPopup@GamepadToastPopup}}) { visibility: hidden !important; }"
+TOASTS_TOT = "html:is(:not([data-pcv-toasts]), [data-pcv-demarrage]) :is({{GamepadToastPlaceholder@GamepadToastPlaceholder}}, {{GamepadToastPopup@GamepadToastPopup}}) { visibility: hidden !important; }"
 
 TOASTS_BULLES = "html:not([data-pcv-toasts]) body { visibility: hidden !important; }"
 

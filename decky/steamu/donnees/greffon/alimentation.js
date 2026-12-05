@@ -51,6 +51,7 @@
   let batterie = "";
   let abonnement = null;
   let dernier = null, pileVue = null;
+  const PASTILLE = ":is(#header, .pilule.etat .pile, .pcv-pile-manette) {{HeaderItem@Header}}{{BatteryIcon@HeaderItem}}";
   let repereVu = null;
   const reperes = () => {
     if (repereVu?.isConnected) return [repereVu];
@@ -59,7 +60,7 @@
     for (const svg of document.getElementById("header")?.querySelectorAll('svg:is([viewBox="0 0 48 36"], [viewBox="0 0 42 36"])') || []) {
       if (![...svg.querySelectorAll("path")].some((p) => /^M(39 6H0V30H39V22H42V14H39V6|0 6H39V14H42V22H39V30H0V6)/.test(p.getAttribute("d") || ""))) continue;
       const carte = svg.parentElement?.parentElement;
-      if (carte && getComputedStyle(carte).getPropertyValue("--pcv-marque-bat").trim() === "1") l.push(svg.parentElement);
+      if (carte?.matches(PASTILLE)) l.push(svg.parentElement);
     }
     if (l.length === 1) repereVu = l[0];
     return l;

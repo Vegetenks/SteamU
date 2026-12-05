@@ -5,7 +5,7 @@
   const e = P.echapper, ico = (n) => I.svg(n), u = (n) => `calc(var(--u) * ${n})`, { cotes } = P;
   const SITES = { switch: () => window.__pcvThemezer?.switch?.donnees, wiiu: () => window.__pcvThemezer?.wiiu?.donnees, "3ds": () => window.__pcvThemePlaza?.donnees };
   const SITE_NOM = { switch: "Themezer", wiiu: "Themezer", "3ds": "ThemePlaza", steamu: "SteamU" };
-  const RAYONS = [["wiiu", "telecharges", "wiiu"], ["3ds", "telecharges", "portable"], ["switch", "telecharges", "switch"], ["switch", "recents", "switch"]];
+  const RAYONS = [["wiiu", "telecharges", "wiiu"], ["3ds", "telecharges", "3ds"], ["switch", "telecharges", "switch"], ["switch", "recents", "switch"]];
   const cleR = (s, tri, texte = "") => s + ":" + tri + ":" + texte;
   let listes = /* @__PURE__ */ new Map(), ecoute = null, mort = false;
   const ecoutes = [];
@@ -164,6 +164,7 @@
     cle,
     tuile,
     style: `
+    .etagere h3 .pastille > svg { width:75%;height:75%; }
     .im { overflow:hidden;background:var(--pcv-creux) center / cover no-repeat; }
     .im.d3 { background-size:contain; } .im > svg { position:absolute;left:30%;top:30%;width:40%;height:40%;opacity:.35; }
     .im > .pcv-contenu { position:absolute;left:6%;bottom:6%;font-size:calc(var(--u) * var(--c, 104) * .14); } .contenu > .pcv-contenu { margin:${u(10)} 0 ${u(2)}; }

@@ -26,14 +26,25 @@
     } catch (e) {
     }
   };
+  let reglagesLus = false;
+  const reglagesPrets = () => reglagesLus && !!(O?.DeckyBackend || window.DeckyBackend)?.call;
   const appelerBackend = (methode, ...a) => {
+    const echec = (e) => {
+      if (methode === "themes_reglages") {
+        reglagesLus = false;
+        window.__pcvRessource?.indisponible?.();
+      }
+      return { erreur: String(e?.message || e) };
+    };
+    if (methode === "themes_reglages" && a.length && !reglagesPrets()) return Promise.resolve(echec("r\xE9glages non charg\xE9s"));
+    if (methode === "themes_reglages" && !a.length && window.__pcvRessource?.appeler) return window.__pcvRessource.appeler(methode).catch(echec);
     try {
       return Promise.race([
         (O?.DeckyBackend || window.DeckyBackend)?.call("loader/call_plugin_method", window.__pcvGreffon.nom, methode, ...a) ?? Promise.reject(new Error("Decky absent")),
         new Promise((_, non) => setTimeout(() => non(new Error("d\xE9lai")), 8e3))
-      ]).catch((e) => ({ erreur: String(e?.message || e) }));
+      ]).catch(echec);
     } catch (e) {
-      return Promise.resolve({ erreur: String(e?.message || e) });
+      return Promise.resolve(echec(e));
     }
   };
   const U = (n) => `calc(var(--u) * ${+n.toFixed(2)})`;
@@ -930,6 +941,7 @@
   });
   const { marques, actif: aleaActif, tirer, choisir: choisirTheme } = ALEA;
   const garderReglage = (cle, v) => {
+    if (!reglagesPrets()) return;
     ecrire(cle, v);
     appelerBackend("themes_reglages", cle, v);
   };
@@ -1013,7 +1025,7 @@
     if (getComputedStyle(h).pointerEvents === "none") return true;
     const el = document.elementsFromPoint(r.left + r.width / 2, r.top + r.height * 0.55).find((x) => !x.closest(".pcvth-essai")), autre = el?.closest(SEL_HOTES);
     const hh = h.getRootNode().host || h;
-    return !autre || autre === hh || hh.contains(autre) || autre.contains(hh);
+    return !autre || autre === hh || autre.contains(hh);
   };
   const pleine = (h) => {
     const r = h.getBoundingClientRect(), u = innerHeight / 800;
@@ -1072,6 +1084,7 @@
     d.objets = [];
     d.places = d.motif = null;
     d.sens = ESPACES[e]?.sens || SENS;
+    d.anim?.cancel?.();
     d.couche?.remove();
     d.couche = d.anim = null;
     d.css = false;
@@ -1263,6 +1276,7 @@
     fil = null;
   }
   const montrer = (d, pas) => {
+    if (!pas) d.anim?.pause();
     if (d.off && d.montre !== pas) {
       d.montre = pas;
       fil.postMessage({ id: d.off, vu: !!pas, pas });
@@ -1277,16 +1291,18 @@
     boucleId = 0;
     let actif = false, prochaine = Infinity, voulu = Infinity;
     const vivant = anime(), R = window.__pcvCharge?.reglage() || {}, t0 = performance.now();
-    const sousMenu = /\bpcv-ouvert-(home|ar)\b/.test(document.body.className);
+    const sousMenu = /\bpcv-ouvert-(home|ar)\b/.test(document.body.className), lancement = window.__pcvLancement?.etat?.();
+    const jeuDevant = window.__pcvJeuDevant === true;
     for (const d of decors) {
       if (!d.cv.isConnected) {
         decors.delete(d);
         eteindre(d);
+        d.anim?.cancel?.();
         d.couche?.remove();
         if (d.off) fil.postMessage({ id: d.off, fin: true });
         continue;
       }
-      if (sousMenu || window.__pcvPresentation?.dessous?.(d.hote) || d.hote.closest("[data-pcvp-sous], [data-pcvc-sous]")) {
+      if (sousMenu || jeuDevant || window.__pcvPresentation?.dessous?.(d.hote) || d.hote.closest("[data-pcvp-sous], [data-pcvc-sous]")) {
         d.vu = void 0;
         montrer(d, 0);
         continue;
@@ -1320,7 +1336,7 @@
           else d.anim.pause();
         }
       }
-      if (!d.vu) {
+      if (!d.vu || lancement && d.hote.id !== "pcv-lancement") {
         montrer(d, 0);
         continue;
       }
@@ -1379,12 +1395,19 @@
   fins.push(() => {
     cancelAnimationFrame(boucleId);
     clearTimeout(attente);
+    decors.forEach((d) => d.anim?.cancel?.());
     decors.clear();
     removeEventListener("pcv-charge", relire);
   });
   const monter = (hote2, o = {}) => {
     if (!hote2) return null;
     const dans2 = hote2.shadowRoot || hote2;
+    for (const d2 of decors) if (d2.hote === hote2) {
+      montrer(d2, 0);
+      d2.anim?.cancel?.();
+      decors.delete(d2);
+      if (d2.off) fil.postMessage({ id: d2.off, fin: true });
+    }
     [...dans2.children].filter((c) => c.matches(".pcv-fond, .pcv-fond-motif")).forEach((c) => c.remove());
     const cv = document.createElement("canvas");
     cv.className = "pcv-fond";
@@ -1483,8 +1506,10 @@
     guide: ["pcv-bienvenue.guide"]
   }, PAGES_SONS = ["telechargements", "boutique-reglages", "parametres-controle-parental", "lancement", "accueil-repos", "parametres-internet"];
   const tirages = {};
+  const JINGLES = ["boutique-attente", "lancement"];
+  const familleEcran = (e, t, d) => JINGLES.includes(e) ? familleSons(t) : familleMusique(t, d);
   const sysMusique = (e, t, d) => {
-    const f = window.__pcvSonsSysteme?.[familleMusique(t, d)], h = f?.hasard?.[e];
+    const f = window.__pcvSonsSysteme?.[familleEcran(e, t, d)], h = f?.hasard?.[e];
     if (h?.length && h.every(systeme)) return "sons/" + (h.includes(tirages[e]) ? tirages[e] : tirages[e] = h[Math.floor(Math.random() * h.length)]);
     return systeme(window.__pcvVariante?.(f?.variantes?.[e]?.filter(systeme))) || systeme(f?.musiques?.[e]) || f?.replis?.[e]?.map(systeme).find(Boolean) || null;
   };
@@ -1746,7 +1771,7 @@
   const lanceeParLaMusique = (nom) => {
     if (nom !== "lance" || !lire("pcv-musique", true)) return false;
     const l = document.getElementById("pcv-lancement"), e = l?.classList.contains("jeu") ? "lancement" : l?.dataset.appli === "eshop" ? "boutique-attente" : null;
-    return !!e && !!window.__pcvSonsSysteme?.[familleMusique()]?.chargements?.includes(e) && !!sysMusique(e);
+    return !!e && !!window.__pcvSonsSysteme?.[familleEcran(e)]?.chargements?.includes(e) && !!sysMusique(e);
   };
   const monSon = (nom, attendre = false) => {
     const vol = +lire("pcv-bruitages", 1) || 0;
@@ -2566,6 +2591,7 @@
     });
   };
   const poser = (r, n) => {
+    if (!reglagesPrets()) return;
     ecrire(r.cle, n);
     appelerBackend("themes_reglages", r.cle, n);
     appliquerReglage(r, n);
@@ -3078,7 +3104,13 @@
     if (window.__pcvMusique === maMusique) window.__pcvMusique = maMusique.origine;
   });
   appelerBackend("themes_reglages").then((s) => {
-    if (fini || !s || s.erreur) return;
+    if (fini) return;
+    if (!s || s.erreur) {
+      reglagesLus = false;
+      window.__pcvRessource?.indisponible?.();
+      return;
+    }
+    reglagesLus = true;
     for (const [cle, valeur] of Object.entries(s)) {
       if (JSON.stringify(lire(cle, null)) === JSON.stringify(valeur)) continue;
       ecrire(cle, valeur);

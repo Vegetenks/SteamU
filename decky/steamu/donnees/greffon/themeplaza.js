@@ -48,32 +48,34 @@
     enFile.push(id);
     pomper();
   };
+  const garder = (id, r) => {
+    const u = r?.image || (typeof r === "string" && r ? URL.createObjectURL(new Blob([Uint8Array.from(atob(r), (c) => c.charCodeAt(0))], { type: "image/png" })) : "");
+    if (!u) return false;
+    M.apercus.set(id, u);
+    if (M.apercus.size > 600) {
+      const [k, v] = M.apercus.entries().next().value;
+      if (v.startsWith("blob:")) URL.revokeObjectURL(v);
+      M.apercus.delete(k);
+    }
+    return true;
+  };
   const pomper = () => {
-    while (!attenteAp && enCours < 2 && enFile.length) {
+    while (!attenteAp && enCours < 4 && enFile.length) {
       const id = enFile.shift();
       enCours++;
-      assurerVue().then(() => appeler("themeplaza_apercu", id)).then((b64) => {
-        if (b64?.verification || b64?.vue) {
+      appeler("themeplaza_apercu", id, true).then((r) => r?.image ? r : assurerVue().then(() => appeler("themeplaza_apercu", id))).then((r) => {
+        if (r?.verification || r?.vue) {
           enFile.unshift(id);
           if (!attenteAp) {
             attenteAp = true;
-            attendre(b64, () => {
+            attendre(r, () => {
               attenteAp = false;
               pomper();
             });
           }
           return;
         }
-        if (typeof b64 !== "string" || !b64) return;
-        const bin = atob(b64), oct = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) oct[i] = bin.charCodeAt(i);
-        M.apercus.set(id, URL.createObjectURL(new Blob([oct], { type: "image/png" })));
-        if (M.apercus.size > 150) {
-          const [k, u] = M.apercus.entries().next().value;
-          URL.revokeObjectURL(u);
-          M.apercus.delete(k);
-        }
-        vueOk();
+        if (garder(id, r)) vueOk();
       }).catch(() => {
       }).finally(() => {
         enCours--;

@@ -303,6 +303,7 @@
     cadenas: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
     clavier: '<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 10h1M9.5 10h1M13 10h1M16.5 10h1M7 14h10"/>',
     aide: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17" r=".9"/>',
+    annonces: '<path d="M4 9h5l10-5v14L9 13H4z"/><path d="M7 13l2 7h3l-2-6M22 8v6"/>',
     prise: '<path d="M9 3v5M15 3v5"/><path d="M6 8h12v3a6 6 0 0 1-12 0z"/><path d="M12 17v4"/>',
     // Silhouettes de la maquette eShop : écrans et coques, sans logo ni ressource constructeur.
     "3ds": '<g stroke="var(--pcv-lisere)" stroke-width="1.1"><rect x="4.8" y="3" width="14.4" height="8.5" rx="1" fill="var(--pcv-relief-ecran, var(--pcv-creux))"/><rect x="3" y="13.5" width="18" height="7.5" rx="1.7" fill="var(--pcv-relief-ecran, var(--pcv-creux))"/></g><g fill="currentColor" stroke="none"><rect x="10" y="5.5" width="4" height="4" rx="1.3"/><rect x="9.8" y="15.5" width="4.4" height="3.4" rx="1.2" opacity=".55"/></g>',
@@ -385,14 +386,14 @@
     ["batterie", "#2fbf71", "battery|charging|charge limit|batterie|charge", '<rect x="3.9" y="7.4" width="14" height="9.2" rx="2.2"/><path d="M20.3 10.6v2.8"/><g fill="currentColor" stroke="none"><rect x="6.5" y="10" width="2.8" height="4" rx=".7"/><rect x="10.6" y="10" width="2.8" height="4" rx=".7"/></g>'],
     ["energie", "#2fbf71", "power|performance|tdp|cpu|gpu|undervolt|overclock|energy|frame generation|framegen|\xE9nergie|alimentation|performances|performance|processeur", '<path d="M13.4 4.4 6.8 13.2h5.1l-1.3 6.4 6.6-8.8h-5.1z"/>'],
     ["musique", "#8a63ff", "music|theme music|change theme music|songs|playlist|soundtrack|musique|musiques|morceaux|liste de lecture", '<path d="M9.4 17V6.6l9.2-1.8v10.2"/><circle cx="7.2" cy="17" r="2.2"/><circle cx="16.4" cy="15" r="2.2"/>'],
-    ["son", "#2fbf71", "audio|sound|sounds|volume|mixer|equalizer|surround|son|sons|audio|volume|m\xE9langeur|\xE9galiseur", '<path d="M4.6 9.7h3.1l4-3.5v11.6l-4-3.5H4.6z"/><path d="M14.8 9.4a3.8 3.8 0 0 1 0 5.2M17.3 7a7.2 7.2 0 0 1 0 10"/>'],
+    ["son", "#2fbf71", "audio|sound|sounds|volume|mixer|equalizer|surround|son|sons|audio|volume|m\xE9langeur|\xE9galiseur|voice|in game voice|microphone|voix|voix en jeu|micro|microphone", '<path d="M4.6 9.7h3.1l4-3.5v11.6l-4-3.5H4.6z"/><path d="M14.8 9.4a3.8 3.8 0 0 1 0 5.2M17.3 7a7.2 7.2 0 0 1 0 10"/>'],
     ["controleur", "#8a63ff", "controller|controllers|contr\xF4leur|contr\xF4leurs", '<path d="M8.4 8h7.2a4.2 4.2 0 0 1 4 5.3l-.7 2.8a2.1 2.1 0 0 1-3.6.9L13.9 15h-3.8l-1.4 2a2.1 2.1 0 0 1-3.6-.9l-.7-2.8A4.2 4.2 0 0 1 8.4 8z"/><circle cx="9.3" cy="11.6" r="1.3" fill="currentColor" stroke="none"/><circle cx="14.7" cy="11.6" r="1.3" fill="currentColor" stroke="none"/>'],
     ["workshop", "#ff8a1f", "workshop|steam workshop|atelier", '<path d="M4.85 8.6h3.5a2.3 2.3 0 1 1 3.6 0h3.5v3.5a2.3 2.3 0 1 1 0 3.6v3.5H4.85z"/>'],
     ["enregistrement", "#e5484d", "game recording|recording|record|enregistrement|enreg de parties|enregistrer les parties", '<rect x="4.4" y="7.2" width="10.6" height="9.6" rx="2.2"/><path d="M15 10.8l4.6-2.4v7.2L15 13.2"/><circle cx="9.7" cy="12" r="1.7" fill="currentColor" stroke="none"/>'],
     ["jeux", "#ff8a1f", "games|game|game settings|game management|game session|game tracking|per game|per-game|launch options|launch option|jeux|jeu|par jeu|options de lancement|session de jeu", '<path d="M8.4 8h7.2a4.2 4.2 0 0 1 4 5.3l-.7 2.8a2.1 2.1 0 0 1-3.6.9L13.9 15h-3.8l-1.4 2a2.1 2.1 0 0 1-3.6-.9l-.7-2.8A4.2 4.2 0 0 1 8.4 8zM8.4 10.6v2.8M7 12h2.8"/><circle cx="16.1" cy="11" r="1.05" fill="currentColor" stroke="none"/><circle cx="14.5" cy="12.6" r="1.05" fill="currentColor" stroke="none"/>'],
     ["commandes", "#8a63ff", "controls|input|buttons|button style|mapping|gamepad|gestures|commandes|manette|manettes|boutons|touches|entr\xE9es", '<path d="M9.8 4.6h4.4v5.2h5.2v4.4h-5.2v5.2H9.8v-5.2H4.6V9.8h5.2z"/>'],
     ["raccourcis", "#8a63ff", "shortcuts|shortcut|hotkeys|hotkey|keybinds|keyboard|quick launch|raccourcis|raccourci|clavier|touches rapides", '<rect x="4" y="6.6" width="16" height="10.8" rx="2.4"/><path d="M7.6 10.2h.01M10.6 10.2h.01M13.4 10.2h.01M16.4 10.2h.01M8.6 13.8h6.8"/>'],
-    ["affichage", "#19b8d6", "display|screen|video|graphics|overlay|resolution|brightness|picture in picture|affichage|\xE9cran|vid\xE9o|graphismes|superposition|luminosit\xE9|r\xE9solution", '<rect x="4.4" y="5.2" width="15.2" height="10.6" rx="2.2"/><path d="M9 19h6M12 15.8V19"/>'],
+    ["affichage", "#19b8d6", "display|screen|video|graphics|overlay|resolution|brightness|picture in picture|interface|affichage|\xE9cran|vid\xE9o|graphismes|superposition|luminosit\xE9|r\xE9solution", '<rect x="4.4" y="5.2" width="15.2" height="10.6" rx="2.2"/><path d="M9 19h6M12 15.8V19"/>'],
     ["lumiere", "#ff8a1f", "lighting|lights|light|led|leds|rgb|hue|\xE9clairage|lumi\xE8re|lumi\xE8res|led|voyant", '<path d="M9.6 16.6h4.8M10.2 19.4h3.6M12 4.6a4.9 4.9 0 0 0-2.9 8.9c.4.3.5.7.5 1.1v.6h4.8v-.6c0-.4.1-.8.5-1.1A4.9 4.9 0 0 0 12 4.6z"/>'],
     ["images", "#e5484d", "images|image|artwork|art|grids|grid|capsule|wide capsule|hero|logo|icon|icons|screenshots|wallpaper|wallpapers|images|illustrations|jaquettes|banni\xE8re|logo|ic\xF4ne|ic\xF4nes|captures|fond d'\xE9cran", '<rect x="4.4" y="5.4" width="15.2" height="13.2" rx="2.2"/><path d="M7.2 15.6l3.2-3.4 2.4 2.4 1.6-1.6 2.4 2.6"/><circle cx="14.9" cy="9.3" r="1.3" fill="currentColor" stroke="none"/>'],
     ["bibliotheque", "#2a8cff", "installed|library|applications|apps|my themes|installed themes|installed animations|non-steam apps|collection|collections|install\xE9s|install\xE9|biblioth\xE8que|applications|applis|mes th\xE8mes|collection", '<g fill="currentColor" stroke="none"><rect x="4.6" y="4.6" width="6.4" height="6.4" rx="1.9"/><rect x="13" y="4.6" width="6.4" height="6.4" rx="1.9"/><rect x="4.6" y="13" width="6.4" height="6.4" rx="1.9"/><rect x="13" y="13" width="6.4" height="6.4" rx="1.9"/></g>'],
@@ -689,10 +690,13 @@
       }
     }
     l.forEach(([, mot], i) => {
-      const s = el.children[i], t = s?.lastChild, m = String(mot);
-      if (t?.nodeType === 3) {
+      const s = el.children[i], m = String(mot);
+      if (!s) return;
+      const [t, ...trop] = [...s.childNodes].filter((n) => n.nodeType === 3);
+      trop.forEach((n) => n.remove());
+      if (t) {
         if (t.data !== m) t.data = m;
-      } else if (s && m) s.append(m);
+      } else if (m) s.append(m);
     });
   };
   const zoom = (n, ici, touches) => touches.map((c, k) => {
@@ -709,7 +713,30 @@
     }).join("")}</span>`;
   };
   const email = (n, haut, bas) => `<span class="pcv-icone-email"${haut ? ` style="--pcv-email-haut:${haut};--pcv-email-bas:${bas}"` : ""}>${svg(n, { attrs: 'color="var(--pcv-sur-accent)" fill="none" stroke="var(--pcv-sur-accent)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"' })}</span>`;
-  const logoSteamU = () => `<span class="pcv-logo-steamu">${relief("logo-u", "bleu-steamu")}<b>Steam<i>U</i></b></span>`;
+  const LOGOS = ["clair", "gris", "noir"];
+  const chargerLogo = () => O.__pcvLogoOfficiel ||= Promise.all(LOGOS.map((a) => (O.DeckyBackend || window.DeckyBackend)?.call("loader/call_plugin_method", window.__pcvGreffon?.nom, "ressource", `@logo-officiel/${a}.webp`).catch(() => null))).then((l) => {
+    if (l.some((b) => !b)) {
+      O.__pcvLogoOfficiel = null;
+      throw new Error("logo officiel absent");
+    }
+    return l;
+  });
+  const logoOfficiel = () => {
+    if (!document.getElementById("pcv-logo-officiel")) {
+      const st = document.head.appendChild(Object.assign(document.createElement("style"), {
+        id: "pcv-logo-officiel",
+        textContent: `.pcv-logo-officiel { font-size: var(--pcv-relief-taille); width: 1em; height: 1em; flex: none; position: relative; display: inline-block; }
+          .pcv-logo-officiel::before { content: ""; position: absolute; left: -.145em; top: -.145em; width: 1.29em; height: 1.29em; background: center / 100% 100% no-repeat; }`
+      }));
+      chargerLogo().then((l) => {
+        st.textContent += l.map((b, i) => `${i ? `html[data-pcv-apparence="${LOGOS[i]}"] ` : ""}.pcv-logo-officiel::before { background-image: url(data:image/webp;base64,${b}); }`).join(" ");
+      }).catch(() => st.remove());
+    }
+    return `<span class="pcv-logo-officiel" aria-hidden="true"></span>`;
+  };
+  window.setTimeout?.(() => chargerLogo().catch(() => {
+  }), 2e3);
+  const logoSteamU = () => `<span class="pcv-logo-steamu">${logoOfficiel()}<b>Steam<i>U</i></b></span>`;
   const TEINTES = { ranger: "#ffd36b, #e6a21a", epingle: "#c9a4ff, #8a5ce6" };
   const trait = (d) => `<svg viewBox="0 0 24 24" width="62%" height="62%" fill="none" stroke="var(--pcv-sur-accent)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
   const rondOption = (n, dessin, teinte) => {
@@ -730,6 +757,6 @@
     b.style.setProperty("--oy", sous ? "0" : "50%");
     b.style.animation = "";
   };
-  window.__pcvIcones = { svg, email, relief, rond: rondOption, placerBulle, logoSteamU, rubrique, sensDe, trace, masque, rafraichir, theme, joueur, encreLogo, pochoirLogo, existe: (n) => !!D[n], legende, poser, touche, zoom, ordre, contenu };
+  window.__pcvIcones = { svg, email, relief, rond: rondOption, placerBulle, logoOfficiel, logoSteamU, rubrique, sensDe, trace, masque, rafraichir, theme, joueur, encreLogo, pochoirLogo, existe: (n) => !!D[n], legende, poser, touche, zoom, ordre, contenu };
   rafraichir(document);
 })();

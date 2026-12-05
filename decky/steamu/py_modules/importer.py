@@ -435,9 +435,9 @@ def _zip(chemin, nom, x, profondeur):
     with z:
         if "body_LZ.bin" in z.namelist() and _theme_3ds(chemin, nom, x): return
         for m in z.infolist():
+            if not _entree(x): return                         
             if m.is_dir(): continue
             x["r"]["vide"] = False
-            if not _entree(x): return
             if stat.S_ISLNK(m.external_attr >> 16): x["r"]["inconnus"] += 1; continue   
             try:
                 with z.open(m) as o: _traiter(o.read(TETE), m.file_size, m.filename, o, None, x, profondeur)
@@ -452,9 +452,9 @@ def _tar(chemin, nom, x, profondeur):
             for m in t:
                 x["decompresse"] += max(0, m.size)
                 if x["decompresse"] > TAILLE_TOTALE_MAX: x["r"]["trop"] += 1; return
+                if not _entree(x): return                     
                 if m.isdir(): continue
                 x["r"]["vide"] = False
-                if not _entree(x): return
                 if not m.isreg(): x["r"]["inconnus"] += 1; continue      
                 o = t.extractfile(m)
                 _traiter(o.read(TETE), m.size, m.name, o, None, x, profondeur)

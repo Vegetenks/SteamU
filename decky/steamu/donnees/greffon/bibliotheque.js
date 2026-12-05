@@ -136,8 +136,6 @@
       const t = exe + " " + options;
       const b = /(?:^|[\s"])(epic|gog|amazon|ubisoft|battlenet|itchio|xbox|microsoft|gamevault|ea):[^\s"]/i.exec(options) || /(?:^|[\s"])(epic|gog|amazon|ubisoft|battlenet|itchio|xbox|microsoft|gamevault|ea):[^\s"]/i.exec(exe);
       if (b) {
-        // « microsoft » est la source « xbox » ; les raccourcis de connexion qu'Unifideck crée par boutique (microsoft:ms-auth,
-        // ea:…, epic:epic-auth…) ne sont pas des jeux : la bibliothèque les écarte (g.auth)
         const k = b[1].toLowerCase();
         return { src: k === "microsoft" ? "xbox" : k, lanceur: "Unifideck", auth: /(?:^|[\s"])[a-z]+:(?:[a-z0-9]+-auth(?:-[^\s"\[]*)?|auth-[^\s"\[]*)(?=$|[\s"\[])/i.test(options) };
       }
@@ -348,6 +346,13 @@
       m.$(".puce-f .menu")?.remove();
       m.dessinerOnglets();
       m.legende();
+    };
+    const retirerJeu = (g) => {
+      PB().retirerRaccourci(g.id);
+      charger();
+      remettre();
+      if (m.vue === "fiche" && !parId.has(g.id)) m.quitterFiche();
+      else m.rendre();
     };
     const confirmer = (action, faire, ic = "reglages") => {
       if (!window.__pcvDossiers?.demander?.({
@@ -622,7 +627,7 @@
         return rg("masquer", T2("biblio.masquer_t"), T2("biblio.masquer_s"), inter(m2), () => confirmer(T2(m2 ? "biblio.demasquer" : "biblio.masquer_t"), () => PB().masquer(g.id, !m2)));
       },
       desinstaller: (g) => rg("supprimer", T2("biblio.desinstaller_t"), g.taille ? taille(g.taille) : "", val(T2("biblio.r_desinstaller")), () => confirmer(T2("biblio.r_desinstaller"), () => PB().desinstaller(g.id), "suppr")),
-      retirer: (g) => rg("supprimer", T2("biblio.retirer_t"), "", val(T2("biblio.retirer_b")), () => confirmer(T2("biblio.r_retirer"), () => PB().retirerRaccourci(g.id), "suppr"))
+      retirer: (g) => rg("supprimer", T2("biblio.retirer_t"), "", val(T2("biblio.retirer_b")), () => confirmer(T2("biblio.r_retirer"), () => retirerJeu(g), "suppr"))
     };
     const estUnifideck = (id) => {
       try {
@@ -1379,6 +1384,29 @@
       route = p;
     };
     window.__pcvBiblioDSuivi = setInterval(suivi, 200);
+    let essais = 0;
+    const prechauffer = () => {
+      const J = window.__pcvJeux;
+      if (casse || !J?.precharger) return;
+      try {
+        charger();
+      } catch (x) {
+        return;
+      }
+      if (!visibles.length && ++essais < 30) return setTimeout(prechauffer, 1e4);
+      let zE;
+      try {
+        zE = JSON.parse(localStorage.getItem("pcv-biblio-zoom"));
+      } catch (x) {
+      }
+      const crans = J.zooms.slice(1, 6), z = crans[Number.isInteger(zE) && zE >= 0 && zE < crans.length ? zE : Math.max(0, crans.findIndex((x) => x.r === 4))];
+      const l = [
+        ...visibles.filter((g) => g.img).sort((x, y) => y.der - x.der).slice(0, 3).map((g) => [g, 78]),
+        ...bases.slice(0, 3).flatMap((f) => f.vus.slice(0, 8)).filter((g) => g.img).map((g) => [g, z.c])
+      ];
+      J.precharger([...l, ...visibles.filter((g) => g.img).map((g) => [g, z.c])].map(([g, c]) => [g.a, c]));
+    };
+    setTimeout(() => (window.requestIdleCallback || setTimeout)(() => prechauffer()), 1e4);
     O.navigation?.removeEventListener("currententrychange", O.__pcvBiblioDNav);
     O.navigation?.addEventListener("currententrychange", O.__pcvBiblioDNav = () => setTimeout(suivi, 0));
   }

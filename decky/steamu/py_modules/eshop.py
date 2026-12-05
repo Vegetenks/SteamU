@@ -119,8 +119,9 @@ def _date(fichier):
         return 0
 
 def _verifier_sources(f, fichier):
+    import confiance
     if not (isinstance(f["date"], int) and f["date"] >= _date(fichier)
-            and spotpass.verifier(CLE_SOURCES, message_sources(f["date"], f["donnees"]), base64.b64decode(f["signature"], validate=True))):
+            and confiance.signe_par("contenus", message_sources(f["date"], f["donnees"]), base64.b64decode(f["signature"], validate=True))):
         raise ValueError("adresses refusées")
 
 def _adresses(sources):
@@ -337,35 +338,78 @@ def candidats(depot):
     if adresse(apercu, {"repository-images.githubusercontent.com"}):
         yield apercu
 
-def image(url):
-    import base64
+LICENCES = ((r"GNU AFFERO GENERAL PUBLIC LICENSE\s+Version 3", "AGPL-3.0"), (r"GNU LESSER GENERAL PUBLIC LICENSE\s+Version 3", "LGPL-3.0"),
+            (r"GNU LESSER GENERAL PUBLIC LICENSE\s+Version 2\.1", "LGPL-2.1"), (r"GNU GENERAL PUBLIC LICENSE\s+Version 3", "GPL-3.0"),
+            (r"GNU GENERAL PUBLIC LICENSE\s+Version 2", "GPL-2.0"), (r"Apache License\s+Version 2\.0", "Apache-2.0"),
+            (r"Mozilla Public License,? [Vv]ersion 2\.0", "MPL-2.0"), (r"Permission is hereby granted, free of charge", "MIT"),
+            (r"Redistribution and use in source and binary forms.*Neither the name", "BSD-3-Clause"),
+            (r"Redistribution and use in source and binary forms", "BSD-2-Clause"),
+            (r"Permission to use, copy, modify, and(/or)? distribute this software for any", "ISC"),
+            (r"free and unencumbered software released into the public domain", "Unlicense"), (r"CC0 1\.0 Universal", "CC0-1.0"))
+SPDX = re.compile(r"[\w.+() -]{1,80}")
+
+def _licence_du_texte(texte):
+    return next((nom for motif, nom in LICENCES if re.search(motif, texte, re.S)), "")
+
+def licence(url):
+    depot = DEPOT_GITHUB.fullmatch(str(url))
+    if not depot:
+        return ""
+    base = "https://raw.githubusercontent.com/" + depot[1] + "/HEAD/"
+    l = _cherche(depot[1], "licence", lambda: json.loads(_lire_page(base + "package.json")).get("license"))
+    if SPDX.fullmatch(l) and not l.upper().startswith("SEE "):   
+        return l
+    for nom in ("LICENSE", "LICENSE.md", "LICENSE.txt", "COPYING"):
+        if l := _cherche(depot[1], nom, lambda: _licence_du_texte(_lire_page(base + nom, 4096))):
+            return l
+    return ""
+
+def _image_source(url, ancien=None):
     from infinimii import _contexte
     depot = DEPOT_GITHUB.fullmatch(str(url))
     if depot:
         for u in candidats(depot[1]):
             try:
-                if r := image(u):
-                    return r
+                if r := _image_source(u, ancien if ancien and ancien.get("source") == u else None):
+                    return r if r == "inchange" else {**r, "source": u}
             except (OSError, ValueError):
                 continue
-        return {}
+        return None
     if not adresse(url, HOTES_IMAGES):
-        return {}
-    debut = time.perf_counter()
+        return None
+    entetes = {"User-Agent": UA, "Accept": "image/png, image/jpeg, image/webp"}
+    if ancien and ancien.get("etag"):
+        entetes["If-None-Match"] = ancien["etag"]
+    if ancien and ancien.get("lm"):
+        entetes["If-Modified-Since"] = ancien["lm"]
     ouvre = urllib.request.build_opener(RedirectionsImages(), urllib.request.HTTPSHandler(context=_contexte()))
-    with ouvre.open(urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "image/png, image/jpeg, image/webp"}), timeout=10) as r:
-        genre = r.headers.get_content_type()
-        if genre not in ("image/jpeg", "image/png", "image/webp"):
-            return {}
-        b = r.read(MAX_IMAGE + 1)
+    try:
+        with ouvre.open(urllib.request.Request(url, headers=entetes), timeout=10) as r:
+            genre = r.headers.get_content_type()
+            if genre not in ("image/jpeg", "image/png", "image/webp"):
+                return None
+            b = r.read(MAX_IMAGE + 1)
+            etag, lm = r.headers.get("ETag") or "", r.headers.get("Last-Modified") or ""
+    except urllib.error.HTTPError as e:
+        if e.code == 304:
+            return "inchange"
+        if e.code in (404, 410):
+            return None
+        raise
+    except ValueError:   
+        return None
     if len(b) > MAX_IMAGE:
-        return {}
-    w, h = _dimensions(b)
+        return None
+    try:
+        w, h = _dimensions(b)
+    except ValueError:
+        return None
     if not (0 < w <= 4096 and 0 < h <= 4096 and w * h <= 8 * 1024 * 1024):
+        return None
+    return {"octets": b, "type": genre, "etag": etag, "lm": lm, "source": url}
+
+def image(url, dossier=None):
+    import images_cache
+    if not DEPOT_GITHUB.fullmatch(str(url)) and not adresse(url, HOTES_IMAGES):
         return {}
-    lecture = time.perf_counter()
-    code = base64.b64encode(b).decode("ascii")
-    return {"image": "data:" + genre + ";base64," + code,
-            "mesures": {"lecture_ms": round((lecture - debut) * 1000, 2),
-                        "base64_ms": round((time.perf_counter() - lecture) * 1000, 2),
-                        "octets": len(b), "base64_octets": len(code)}}
+    return images_cache.lire(str(url), _image_source, dossier)
