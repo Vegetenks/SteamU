@@ -268,7 +268,6 @@
       const un = (m) => mats.get(m) || mats.set(m, habillerMateriau(m, Mat, teinte, !marques, type, cm)).get(m);
       x.material = Array.isArray(x.material) ? x.material.map(un) : un(x.material);
     });
-    if (a.categorie === "chapeau" && a.attache === "tete") for (const m of mats.values()) m.side = T.DoubleSide;
     return { racine, materiaux: [...mats.values()] };
   };
   const RAD = Math.PI / 180;

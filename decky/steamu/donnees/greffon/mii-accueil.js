@@ -293,15 +293,8 @@
   let toile = null, rendu = null, rendLisse = false, scene = null, cam = null, camEcran = null, raf = 0, dernier = 0, minuterie = 0, veille = 0, demarre = false;
   const acteurs = [];
   const jeterRendu = () => {
-    generationConnexion++;
-    preparationConnexion = null;
-    connexionPrete = false;
     oublierMiiAvance();
     if (!rendu) return;
-    miiChaud?.liberer();
-    miiChaud = null;
-    if (objetsChauds) jeter(objetsChauds);
-    objetsChauds = null;
     viderPartage();
     rendu.dispose();
     rendu.forceContextLoss();
@@ -350,18 +343,16 @@
       a.tailleVue = hMii();
     }
   };
-  const cadre = { w: 0, h: 0, petit: 0, x: null, y: null, dx: 0 };
+  const cadre = { w: 0, h: 0, petit: 0, x: null, y: null };
   const cadrer = (t) => {
     const h = hMii(), Q = 128, W = innerWidth, H = innerHeight;
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     for (const a of acteurs) {
-      if (a.dessine) {
-        const b = a.mii.rectEcran(camEcran, W, H);
-        x0 = Math.min(x0, b.x0);
-        y0 = Math.min(y0, b.y0);
-        x1 = Math.max(x1, b.x1);
-        y1 = Math.max(y1, b.y1);
-      }
+      const b = a.mii.rectEcran(camEcran, W, H);
+      x0 = Math.min(x0, b.x0);
+      y0 = Math.min(y0, b.y0);
+      x1 = Math.max(x1, b.x1);
+      y1 = Math.max(y1, b.y1);
       for (const o of a.objets) if (o.visible) {
         const c = boiteObjet(o);
         x0 = Math.min(x0, c.x0);
@@ -391,10 +382,9 @@
       toile.style.width = w + "px";
       toile.style.height = hh + "px";
     }
-    if (cadre.x !== x0 || cadre.y !== y0 || cadre.dx) {
+    if (cadre.x !== x0 || cadre.y !== y0) {
       cadre.x = x0;
       cadre.y = y0;
-      cadre.dx = 0;
       toile.style.transform = `translate(${x0}px, ${y0}px)`;
     }
     cam.left = x0;
@@ -777,13 +767,6 @@
     },
     k7: (x) => {
       for (const [cx, cy, c] of [[30, 30, "#8a5a32"], [62, 40, "#6cb544"], [44, 66, "#7a4e2b"], [70, 70, "#97663c"]]) {
-        x.fillStyle = c;
-        x.fillRect(cx - 12, cy - 12, 24, 24);
-      }
-    },
-    // (21/11) les éclats de pierre (le bloc miné : gris comme lui)
-    k8: (x) => {
-      for (const [cx, cy, c] of [[30, 30, "#7f7f7f"], [62, 40, "#939393"], [44, 66, "#5f5f5f"], [70, 70, "#888888"]]) {
         x.fillStyle = c;
         x.fillRect(cx - 12, cy - 12, 24, 24);
       }
@@ -1186,26 +1169,13 @@
       for (const [i, j, m] of [[-3, 8, d2], [-2, 9, d1], [-1, 10, d1], [0, 10, d1], [1, 10, d1], [2, 9, d1], [3, 8, d2], [-4, 7, d2], [4, 7, d2], [-1, 11, noir], [0, 11, noir], [1, 11, noir], [-2, 10, noir], [2, 10, noir], [-3, 9, noir], [3, 9, noir], [-4, 8, noir], [4, 8, noir]]) px(i, j, m);
       return g;
     },
-    // (21/11) sorte : « herbe » (le bloc de l'accueil), « pierre » (miné à la pioche sur la place), « pave » (ce qu'il en reste)
-    o13: (sorte = "herbe") => {
-      const h = hMii(), c = 0.55 * h, cle = sorte === "herbe" ? "" : sorte;
-      const VERT = ["#5ea33a", "#6cb544", "#4f8f30", "#78c04c"], TERRE = ["#8a5a32", "#7a4e2b", "#97663c", "#6d4425"], GRIS = ["#7f7f7f", "#888888", "#747474", "#939393"];
-      const GERMES = [[2, 2], [8, 1], [13, 3], [4, 7], [10, 7], [15, 9], [1, 12], [7, 12], [12, 14]], germe = (i, j) => {
-        let k = 0, d = 1e9;
-        GERMES.forEach(([x, y], n) => {
-          const e = Math.min(Math.abs(x - i), 16 - Math.abs(x - i)) ** 2 + Math.min(Math.abs(y - j), 16 - Math.abs(y - j)) ** 2;
-          if (e < d) {
-            d = e;
-            k = n;
-          }
-        });
-        return k;
-      };
+    o13: () => {
+      const h = hMii(), c = 0.55 * h;
       const pixels = (haut2, f) => {
         const t = toile2D(16, (x) => {
           for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) {
             const r = (i * 7 + j * 13 + i * j % 5) % 4;
-            x.fillStyle = sorte === "pierre" ? GRIS[r] : sorte === "pave" ? germe(i, j) !== germe((i + 1) % 16, j) || germe(i, j) !== germe(i, (j + 1) % 16) ? "#4b4b4b" : GRIS[(germe(i, j) + (r > 2 ? 1 : 0)) % 4] : haut2 || j < 4 ? VERT[r] : TERRE[r];
+            x.fillStyle = haut2 ? ["#5ea33a", "#6cb544", "#4f8f30", "#78c04c"][r] : j < 4 ? ["#5ea33a", "#6cb544", "#4f8f30", "#78c04c"][r] : ["#8a5a32", "#7a4e2b", "#97663c", "#6d4425"][r];
             x.fillRect(i, j, 1, 1);
           }
           x.fillStyle = "#1e140c";
@@ -1217,8 +1187,8 @@
         return t;
       };
       const mats = [0, 1, 2, 3].map((f) => {
-        const cote = une("mat:o13" + cle + "c" + f, () => new T.MeshLambertMaterial({ map: pixels(false, f) })), dessus2 = une("mat:o13" + cle + "h" + f, () => new T.MeshLambertMaterial({ map: pixels(true, f) }));
-        return [cote, cote, dessus2, cle ? cote : mat(7160869), cote, cote];
+        const cote = une("mat:o13c" + f, () => new T.MeshLambertMaterial({ map: pixels(false, f) })), dessus2 = une("mat:o13h" + f, () => new T.MeshLambertMaterial({ map: pixels(true, f) }));
+        return [cote, cote, dessus2, mat(7160869), cote, cote];
       });
       const o = new T.Mesh(une("geo:caisse", () => new T.BoxGeometry(1, 1, 1)), mats[0]);
       o.scale.setScalar(c);
@@ -1228,29 +1198,6 @@
       g.userData.c = c;
       g.userData.fissures = (f) => {
         o.material = mats[Math.max(0, Math.min(3, f))];
-      };
-      return g;
-    },
-    o19: () => FABRIQUES.o13("pierre"),
-    o20: () => FABRIQUES.o13("pave"),
-    // (21/11) les éclats d'un bloc qui se casse : de petits cubes lancés en gerbe qui retombent et s'effacent ; eclater(k), k en
-    // secondes depuis la casse (origine : le pied du bloc)
-    o21: () => {
-      const h = hMii(), g = new T.Group(), c = 0.55 * h, e = c / 7, G = 5 * h, m = une("mat:o21", () => new T.MeshLambertMaterial({ color: 8553090 })), m2 = une("mat:o21b", () => new T.MeshLambertMaterial({ color: 6250335 }));
-      const bouts = Array.from({ length: 12 }, (_, i) => {
-        const a = i * 2.39, v = (0.9 + i * 37 % 10 / 20) * h, b = new T.Mesh(une("geo:caisse", () => new T.BoxGeometry(1, 1, 1)), i % 3 ? m : m2);
-        b.scale.setScalar(e * (0.7 + i % 4 * 0.15));
-        g.add(b);
-        return { b, p0: new T.Vector3(Math.cos(a) * c * 0.3, c * (0.25 + i % 5 * 0.13), Math.sin(a) * c * 0.3), v: new T.Vector3(Math.cos(a) * v * 0.55, v * (1.1 + i % 3 * 0.3), Math.sin(a) * v * 0.55) };
-      });
-      g.userData.eclater = (k) => {
-        for (const x of bouts) {
-          const y = Math.max(x.b.scale.y / 2, x.p0.y + x.v.y * k - G * k * k / 2), sol = y <= x.b.scale.y / 2;
-          if (!sol) x.b.position.set(x.p0.x + x.v.x * k, y, x.p0.z + x.v.z * k);
-          else x.b.position.y = y;
-          x.b.rotation.set(k * 7 + x.p0.x, k * 5, 0);
-          x.b.visible = k < 0.75;
-        }
       };
       return g;
     },
@@ -1592,10 +1539,8 @@
       mii.compile = true;
     };
     if (!rendu.compileAsync) {
-      rendu.compile(mii.objet, cam, scene);
-      rendu.compile(mii.ombre, cam, scene);
       fait();
-      return Promise.resolve();
+      return mii.compile = Promise.resolve();
     }
     return mii.compile = Promise.all([rendu.compileAsync(mii.objet, cam, scene), rendu.compileAsync(mii.ombre, cam, scene)]).then(fait, fait);
   };
@@ -1607,29 +1552,6 @@
   const oublierMiiAvance = () => {
     miiAvance?.mii.liberer();
     miiAvance = null;
-  };
-  let preparationConnexion = null, connexionPrete = false, miiChaud = null, objetsChauds = null, generationConnexion = 0;
-  const preparerConnexion = () => {
-    if (!REG.actif || connexionPrete) return true;
-    preparationConnexion ||= (async () => {
-      const debut = performance.now(), generation = generationConnexion;
-      try {
-        if (!await moteur() || generation !== generationConnexion || !pret() || !preparerRendu()) return;
-        const renderer = rendu;
-        miiChaud = fabriquerMii(choisirHabitant());
-        objetsChauds = new T.Group();
-        for (const [nom, fabriquer] of Object.entries(FABRIQUES)) objetsChauds.add(fabriquer(nom === "echelle" ? hMii() : void 0));
-        const compilerObjets = renderer.compileAsync ? renderer.compileAsync(objetsChauds, cam, scene) : Promise.resolve(renderer.compile(objetsChauds, cam, scene));
-        await Promise.all([precompiler(miiChaud), compilerObjets]);
-        if (rendu !== renderer) return;
-        console.info("SteamU pr\xE9chauffage 3D accueil : " + Math.round(performance.now() - debut) + " ms");
-      } catch (e) {
-        console.warn("mii-accueil : pr\xE9chauffage interrompu", e);
-      } finally {
-        if (generation === generationConnexion) connexionPrete = true;
-      }
-    })();
-    return false;
   };
   const creerActeur = (cle, visiteur = null) => {
     const r = !cle && !visiteur && miiAvance && miiAvance.rendu === rendu && !acteurs.some((a2) => !a2.sorti && a2.qui === miiAvance.qui.cle) ? miiAvance : null;
@@ -2355,7 +2277,7 @@
       vF.copy(vB).sub(vA).normalize();
       m.objet.getWorldQuaternion(qMii);
       vX.set(1, 0, 0).applyQuaternion(qMii);
-      const ang = o.userData.angle ?? o2.angle ?? Math.PI / 2, lame = vF.clone().applyAxisAngle(vX, -(typeof ang === "function" ? ang(vF) : ang));
+      const lame = vF.clone().applyAxisAngle(vX, -(o.userData.angle ?? o2.angle ?? Math.PI / 2));
       o.position.copy(vB).addScaledVector(vF, (o2.avance ?? 0.04) * hMii());
       o.position.z += o2.dz ?? 30;
       o.quaternion.setFromUnitVectors(AXE_Y, lame);
@@ -4025,26 +3947,26 @@
       },
       jouer: async (a, p) => {
         const h = hMii(), m = a.mii, yS = () => haut(SOL);
-        const pi = enMain(a, prendreObjet(a, "o12"), { angle: (d) => (58 + 37 * borne((d.y + 0.6) / 1.4, 0, 1)) * Math.PI / 180 });
+        const pi = enMain(a, prendreObjet(a, "o12"), { angle: Math.PI * 0.35 });
         await entrerVite(a, p.x, 7);
         const s = a.x < innerWidth / 2 ? 1 : -1, xb = a.x + s * 0.8 * h;
         m.capVise = s * Math.PI / 2 * 0.8;
-        const b = prendreObjet(a, "o19");
+        const b = prendreObjet(a, "o13");
         b.position.set(xb, -yS(), a.z - 10);
         nuage(a, xb, yS(), 4);
         await animer(b, 0.12, (q) => b.scale.setScalar(Math.max(0.01, rebond(q))));
-        m.jouer("miner", { fondu: 0.04, redemarrer: true });
-        await attendre(a, 0.62 / 2.4);
-        for (let k = 0; k < 5; k++) {
-          if (k < 4) b.userData.fissures(k);
-          for (let j = 0; j < 3; j++) marque(a, "k8", { x: xb + alea(-0.25, 0.25) * h, y: yS() - alea(0.1, 0.5) * h, vx: alea(-0.7, 0.7), vy: alea(0.4, 1.2), vie: 0.5, taille: 0.16 });
-          if (k < 4) await attendre(a, 1 / 2.4);
+        for (let k = 0; k < 4; k++) {
+          m.jouer("frapper", { fondu: 0.04, redemarrer: true });
+          pi.userData.angle = Math.PI * 0.1;
+          await attendre(a, 0.2);
+          pi.userData.angle = Math.PI * 0.35;
+          b.userData.fissures(k);
+          for (let j = 0; j < 3; j++) marque(a, "k7", { x: xb + alea(-0.25, 0.25) * h, y: yS() - alea(0.1, 0.5) * h, vx: alea(-0.7, 0.7), vy: alea(0.4, 1.2), vie: 0.5, taille: 0.16 });
+          await attendre(a, 0.14);
         }
-        m.jouer("repos", { fondu: 0.15 });
-        pi.userData.angle = Math.PI * 0.35;
         lacher(a, b);
-        for (let j = 0; j < 8; j++) marque(a, "k8", { x: xb + alea(-0.3, 0.3) * h, y: yS() - alea(0.1, 0.5) * h, vx: alea(-1, 1), vy: alea(0.6, 1.6), vie: 0.6, taille: 0.2 });
-        const mini = prendreObjet(a, "o20");
+        for (let j = 0; j < 8; j++) marque(a, "k7", { x: xb + alea(-0.3, 0.3) * h, y: yS() - alea(0.1, 0.5) * h, vx: alea(-1, 1), vy: alea(0.6, 1.6), vie: 0.6, taille: 0.2 });
+        const mini = prendreObjet(a, "o13");
         mini.scale.setScalar(0.35);
         mini.position.set(xb, -(yS() - 0.25 * h), a.z + 20);
         let t = 0;
@@ -4861,12 +4783,6 @@
       }
     });
   };
-  const acteurVisible = (a) => {
-    const m = a.mii, h = Math.max(a.tailleVue, Math.abs(m.objet.scale.y * m.D.haut));
-    if (!m.objet.visible || m.masque || a.x + h < 0 || a.x - h > innerWidth || a.y + h < 0 || a.y - 2 * h > innerHeight) return false;
-    const r = a.cache?.r;
-    return !r || a.x - h < r.left || a.x + h > r.right || a.y - 2 * h < r.top || a.y + h > r.bottom;
-  };
   const majActeur = (a, dt) => {
     if (a.appui && a.mode === "appui") {
       if (!reprendre(a.appui)) {
@@ -4916,7 +4832,7 @@
       }
     }
     a.verif = (a.verif || 0) - dt;
-    if (a.verif <= 0 && acteurVisible(a) && document.body.classList.contains("pcv-zone-jaquettes") && a.nom !== "salut" && a.nom !== "bravo") {
+    if (a.verif <= 0 && document.body.classList.contains("pcv-zone-jaquettes") && a.nom !== "salut" && a.nom !== "bravo") {
       a.verif = 0.5;
       const sel = document.querySelector("#pcv-console .cel.sel"), b = sel && a.mii.rectEcran(camEcran, innerWidth, innerHeight);
       if (sel) {
@@ -4936,9 +4852,7 @@
     }
     a.mii.sol = a.mode === "appui" && a.bord === "dessus" && !a.cache ? -a.y : a.solVol != null ? -a.solVol : null;
     a.mii.objet.position.set(a.x, -a.y, a.z);
-    a.dessine = acteurVisible(a);
-    if (a.dessine) a.mii.maj(dt);
-    else a.mii.t += dt * a.mii.vitesse;
+    a.mii.maj(dt);
     cache(a);
   };
   let appui = -1e9;
@@ -4946,67 +4860,40 @@
   window.addEventListener("vgp_onbuttondown", window.__pcvMiiAppui = () => {
     appui = performance.now();
   }, true);
-  const ECONOMIE = { ips: 30, watts: 6 };
-  const plafondImages = (t) => {
-    const C = window.__pcvCharge, appareil = window.__pcvAppareil;
-    const bas = window.__pcvModes?.lire().economie || (window.__pcvBridge?.limiteTdp() || Infinity) <= ECONOMIE.watts || /Steam Deck|Jupiter|Galileo|AMD Custom APU/i.test([appareil?.sProductName, appareil?.sCPUName].join(" "));
-    const choisi = REG.plafond || C?.reglage().miiIps || (t - appui < 300 && C?.palier() ? ECONOMIE.ips : 0);
-    return bas ? Math.min(ECONOMIE.ips, choisi || ECONOMIE.ips) : choisi;
-  };
-  let attenteImage = 0, imagePeinte = false;
-  const prochaineImage = (delai = 0) => {
-    if (raf || attenteImage || !demarre || !acteurs.length) return;
-    if (delai > 0) attenteImage = setTimeout(() => {
-      attenteImage = 0;
-      raf = requestAnimationFrame(tour);
-    }, delai);
-    else raf = requestAnimationFrame(tour);
-  };
+  let attenteEconomie = 0;
   const tour = (t) => {
-    raf = 0;
+    if (window.__pcvModes?.coupe("place")) {
+      actif();
+      raf = 0;
+      if (!attenteEconomie) attenteEconomie = setTimeout(() => {
+        attenteEconomie = 0;
+        if (demarre) demarrerBoucle();
+      }, 500);
+      return;
+    }
+    raf = requestAnimationFrame(tour);
+    window.__pcvGrilleAvantImage?.(t);
+    const C = window.__pcvCharge, plafond = REG.plafond || C?.reglage().miiIps || (t - appui < 300 && C?.palier() ? 30 : 0);
+    if (plafond && t - dernier < 1e3 / plafond - 2) return;
+    const eu = t - dernier, dt = Math.max(0, Math.min(0.1, eu / 1e3));
+    dernier = t;
+    dtImage = dt;
     if (!actif()) {
       toutRetirer();
       return;
     }
-    if (autrePage !== void 0 || window.__pcvModes?.coupe("place")) {
-      prochaineImage(120);
-      return;
-    }
-    const C = window.__pcvCharge, plafond = plafondImages(t), pas = plafond ? 1e3 / plafond - 6 : 0, bouge = window.__pcvGrilleBouge?.();
-    if (t - dernier < pas) {
-      if (!bouge) {
-        prochaineImage(pas - (t - dernier));
-        return;
-      }
-      window.__pcvGrilleAvantImage?.(t);
-      const suivi = suivre(bouge);
-      if (suivi === 0) {
-        prochaineImage(pas - (t - dernier));
-        return;
-      }
-      if (suivi === 1) {
-        raf = requestAnimationFrame(tour);
-        return;
-      }
-    }
-    window.__pcvGrilleAvantImage?.(t);
-    const eu = t - dernier, dt = Math.max(0, Math.min(0.1, eu / 1e3));
-    dernier = t;
-    dtImage = dt;
+    if (autrePage !== void 0) return;
     const t0 = performance.now();
     if (!gel) for (const a of [...acteurs]) majActeur(a, dt);
-    else for (const a of acteurs) {
-      if (a.mode === "appui" && reprendre(a.appui)) {
-        [a.x, a.y] = ancre(a.appui, a.bord, a.u, a.dy);
-        a.mii.objet.position.set(a.x, -a.y, a.z);
-      }
-      a.dessine = acteurVisible(a);
+    else for (const a of acteurs) if (a.mode === "appui" && reprendre(a.appui)) {
+      [a.x, a.y] = ancre(a.appui, a.bord, a.u, a.dy);
+      a.mii.objet.position.set(a.x, -a.y, a.z);
     }
     const t1 = performance.now();
     if (!acteurs.length) return;
     scene.updateMatrixWorld();
     for (const a of acteurs) {
-      if (a.dessine) suivreMain(a);
+      suivreMain(a);
       if (!gel) for (let i = a.objets.length - 1; i >= 0; i--) {
         const o = a.objets[i];
         if (o.userData.maj && !o.userData.maj(dt)) {
@@ -5015,67 +4902,26 @@
         }
       }
     }
-    const masques = [];
-    for (const a of acteurs) if (!a.dessine) {
-      for (const o of [a.mii.objet, a.mii.ombre, a.occ]) if (o?.visible) {
-        masques.push(o);
-        o.visible = false;
-      }
-    }
-    if (acteurs.some((a) => a.dessine || a.objets.some((o) => o.visible))) {
-      cadrer(t);
-      rendu.render(scene, cam);
-      imagePeinte = true;
-      const g = document.querySelector("#pcv-console .grille");
-      xRendu = g ? xGrille(g) : 0;
-    } else if (imagePeinte) {
-      rendu.clear();
-      imagePeinte = false;
-    }
-    for (const o of masques) o.visible = true;
+    cadrer(t);
+    rendu.render(scene, cam);
     const t2 = performance.now();
     C?.noter(t, plafond ? 1e3 / plafond : 0, eu, t2 - t0);
     mesure.n++;
     mesure.logique += t1 - t0;
     mesure.rendu += t2 - t1;
-    if (window.__pcvGrilleBouge?.()) raf = requestAnimationFrame(tour);
-    else prochaineImage(Math.max(0, pas - (performance.now() - dernier)));
   };
   const mesure = { n: 0, logique: 0, rendu: 0 };
-  let xRendu = 0;
-  const xGrille = (g) => {
-    const m = getComputedStyle(g).transform;
-    return m && m !== "none" ? new DOMMatrixReadOnly(m).m41 : 0;
-  };
-  const suivre = (bouge) => {
-    const g = document.querySelector("#pcv-console .grille"), vus = acteurs.filter((a) => a.dessine), sur = (a) => a.mode === "appui" && !!a.appui?.el && g.contains(a.appui.el);
-    if (!g || !vus.some(sur)) return 0;
-    if (bouge !== "glisse" || !imagePeinte || !vus.every(sur)) return 2;
-    const dx = xGrille(g) - xRendu;
-    if (dx !== cadre.dx) {
-      cadre.dx = dx;
-      toile.style.transform = `translate(${cadre.x + dx}px, ${cadre.y}px)`;
-    }
-    return 1;
-  };
-  window.__pcvMiiSuivre = () => {
-    if (!attenteImage) return;
-    clearTimeout(attenteImage);
-    attenteImage = 0;
-    raf = requestAnimationFrame(tour);
-  };
   const demarrerBoucle = () => {
-    if (raf || attenteImage) return;
+    if (raf || attenteEconomie) return;
     toile.classList.add("vu");
     dernier = performance.now();
-    prochaineImage();
+    raf = requestAnimationFrame(tour);
   };
   const arreterBoucle = () => {
-    clearTimeout(attenteImage);
-    attenteImage = 0;
+    clearTimeout(attenteEconomie);
+    attenteEconomie = 0;
     cancelAnimationFrame(raf);
     raf = 0;
-    imagePeinte = false;
     if (rendu) {
       rendu.clear();
       toile.classList.remove("vu");
@@ -5279,7 +5125,6 @@
   window.__pcvMiiAccueil = {
     demarrer,
     arreter,
-    preparerConnexion,
     marche: () => demarre,
     reglages: REG,
     // (marche : le metteur en scène tourne, même entre deux scènes)
@@ -5343,8 +5188,6 @@
     },
     _acteurs: () => acteurs,
     // essais : figer les Mii pour une capture
-    recalage: () => cadre.dx,
-    // essais : le recalage de la toile sur la grille qui glisse (px), voir suivre
     // essais : figer un Mii dans une animation (et un geste du bras), pour la regarder
     poser: (nom, bras = null, k = 0) => {
       const a = acteurs[k];

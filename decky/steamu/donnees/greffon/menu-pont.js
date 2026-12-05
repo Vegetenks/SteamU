@@ -51,14 +51,9 @@
     }
     return r;
   };
-  const dessins = /* @__PURE__ */ new WeakMap();
   const dessinDe = (el) => {
     const s0 = el.querySelector("svg");
     if (!s0) return "";
-    if (!dessins.has(s0)) dessins.set(s0, dessinNeuf(s0));
-    return dessins.get(s0);
-  };
-  const dessinNeuf = (s0) => {
     const c = getComputedStyle(s0), s = s0.cloneNode(true);
     s.querySelectorAll("script, foreignObject, style").forEach((x) => x.remove());
     [s, ...s.querySelectorAll("*")].forEach((n) => [...n.attributes].forEach((a) => (/^on|href$/i.test(a.name) || a.name === "class" || a.name === "style") && n.removeAttribute(a.name)));
@@ -83,11 +78,8 @@
     entete();
     greffons();
   };
-  const deSteam = (l) => l.some((m) => !m.target.closest?.(".pcv-pe"));
   tour();
-  (window.__pcvMenuObs = new MutationObserver((l) => {
-    if (deSteam(l)) tour();
-  })).observe(document.body, { childList: true, subtree: true });
+  (window.__pcvMenuObs = new MutationObserver(tour)).observe(document.body, { childList: true, subtree: true });
   const PAR_RANG = ["accueil", "bibliotheque", "magasin", "contacts", "medias", "telechargements", "parametres", "alimentation"];
   window.opener.__pcvAller = (n) => {
     marquer();
@@ -192,10 +184,7 @@
   const ecrireDuree = (el, a) => {
     const t = Date.now() / 1e3, t0 = debut(a);
     const m = Math.floor((t - t0) / 60), h = Math.floor(m / 60), s = "\u25CF " + T("dispo.en_cours", "En cours") + ", " + (h ? `${h} h ${m % 60} min` : `${m} min`);
-    if (el.textContent !== s) {
-      el.innerHTML = '<span class="pcv-puce">\u25CF</span>';
-      el.append(s.slice(1));
-    }
+    if (el.textContent !== s) el.textContent = s;
   };
   const habiller = (col) => {
     const a = appDe(col);
@@ -280,9 +269,7 @@
     if (vers) noeud(f.parentElement.querySelector(`[data-pcv-jeu=${vers}]`))?.BTakeFocus(4);
   };
   window.addEventListener("vgp_onbuttondown", touche, true);
-  const jeuObs = new MutationObserver((l) => {
-    if (deSteam(l)) jeuTour();
-  });
+  const jeuObs = new MutationObserver(jeuTour);
   jeuObs.observe(document.body, { childList: true, subtree: true });
   const minute = setInterval(() => {
     if ("pcvJeuCarte" in document.documentElement.dataset) jeuTour();

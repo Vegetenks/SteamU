@@ -29,15 +29,14 @@
       return [];
     }
   };
-  const version = () => window.__pcvDecky?.version()?.match(/^\d+\.\d+\.\d+/)?.[0];
+  const version = () => O.DeckyPluginLoader?.plugins?.find((p) => p.name === window.__pcvGreffon?.nom)?.version?.match(/^\d+\.\d+\.\d+/)?.[0];
   const notes = (v) => /^\d+\.\d+\.0$/.test(v || "");
   const ech = P.echapper;
   const G = (c, p) => window.__pcvT("guide." + c, p);
-  const GUIDE = "pcv-guide-vu", LARGEUR_CARTE = 800, CASES_MINI = 72;
-  const PAGES_GUIDE = ["logo", "confid", "grille", "place", "home", "rapide", "manettes", "musiques", "applis", "nintendo", "import", "spotpass", "fin"];
+  const GUIDE = "pcv-guide-vu", LARGEUR_CARTE = 800;
+  const PAGES_GUIDE = ["logo", "grille", "place", "home", "applis", "confid", "nintendo", "import", "spotpass", "fin"];
   const nouveau = () => window.__pcvGreffon?.decouverte === true && !lire(GUIDE);
-  let importGuide = null, questionGuide = 0;
-  let guide = false, suspendu = false, zi = 1, essaisZoom = 0, carteGuide = -1;
+  let guide = false, suspendu = false, etatImport = null, zi = 1, essaisZoom = 0, carteGuide = -1;
   let page = 0, choix = 0, ouverte = false, courante = "", vueSeance = "", retourDemande = "";
   const racine = document.createElement("div");
   racine.id = "pcv-bienvenue";
@@ -107,7 +106,9 @@
     #pcv-bienvenue.guide .guide-page.centre { display:flex; text-align:center; gap:calc(var(--u)*20); }
     #pcv-bienvenue.guide h1 { font-size:calc(var(--u)*40); line-height:1.18; margin-bottom:calc(var(--u)*18); }
     #pcv-bienvenue.guide p { font-size:calc(var(--u)*26); line-height:1.4; }
-    #pcv-bienvenue.guide :is(img,video) { object-fit:cover; object-position:center; }
+    #pcv-bienvenue.guide .capture { width:100%; border-radius:calc(var(--u)*22); box-shadow:var(--pcv-reflet),var(--pcv-ombre); }
+    #pcv-bienvenue.guide .menus-images { display:flex; gap:calc(var(--u)*20); width:100%; min-height:0; }
+    #pcv-bienvenue.guide .menus-images img { width:calc(50% - var(--u)*10); object-fit:contain; min-height:0; }
     #pcv-bienvenue.guide .guide-film { --pcv-relief-taille:calc(var(--u)*220); display:flex; justify-content:center; animation:pcvGuideLogo 5s ease-in-out infinite; margin-bottom:calc(var(--u)*24); }
     #pcv-bienvenue.guide .guide-fin { animation:none; }
     #pcv-bienvenue.guide .guide-fin svg { overflow:visible; fill:none; stroke:var(--pcv-relief-couleur); stroke-linecap:round; stroke-linejoin:round; }
@@ -135,20 +136,18 @@
     #pcv-bienvenue.guide article { text-align:left; cursor:pointer; }
     #pcv-bienvenue.guide article p { font-size:calc(var(--u)*18); line-height:normal; }
     #pcv-bienvenue.guide .apercu { position:relative; flex:1; min-height:0; width:100%; overflow:hidden; border-radius:calc(var(--u)*16); background:var(--pcv-creux); }
-    #pcv-bienvenue.guide .apercu :is(img,video) { position:absolute; inset:0; width:100%; height:100%; }
-    #pcv-bienvenue.guide :is(.apercu,.mini-place) video:not(.joue) { visibility:hidden; }
+    #pcv-bienvenue.guide .apercu :is(img,video) { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+    #pcv-bienvenue.guide .apercu video:not(.joue) { visibility:hidden; }
     #pcv-bienvenue.guide .guide-page > .carte { display:flex; flex-direction:column; padding:calc(var(--u)*22); border-radius:calc(var(--u)*24); background:var(--pcv-verre); box-shadow:var(--pcv-reflet),var(--pcv-ombre); text-align:center; }
-    #pcv-bienvenue.guide .carte .detail { font-size:calc(var(--u)*20); color:var(--pcv-texte2); }
     #pcv-bienvenue.guide .carte .pcv-marque-relief { --pcv-relief-taille:calc(var(--u)*70); margin:0 auto calc(var(--u)*12); }
-    
-    #pcv-bienvenue.guide .mini-barre { --guide-rond:calc(100cqw * 56 / 1280); isolation:isolate; position:absolute; top:4%; left:calc(100cqw * 20 / 1280); right:4%; display:flex; align-items:center; gap:2%; height:var(--guide-rond); pointer-events:none; }
+    #pcv-bienvenue.guide .mini-barre { --guide-rond:calc(100cqw * 56 / 1280); position:absolute; top:4%; left:calc(100cqw * 20 / 1280); right:4%; display:flex; align-items:center; gap:2%; height:var(--guide-rond); pointer-events:none; }
     #pcv-bienvenue.guide .mini-barre .rond { position:static; display:flex; flex:none; width:var(--guide-rond); height:var(--guide-rond); border-radius:50%; padding:.5%; background:var(--pcv-verre); box-shadow:var(--pcv-reflet),var(--pcv-ombre); }
     #pcv-bienvenue.guide .mini-barre .rond img { width:100%; height:100%; border-radius:50%; object-fit:cover; }
     #pcv-bienvenue.guide .mini-barre .rond i { width:calc(100cqw * 22 / 1280); height:calc(100cqw * 22 / 1280); margin:auto; mask:var(--m) center / contain no-repeat; background:var(--c); }
     #pcv-bienvenue.guide .mini-barre .etat { position:static; flex:none; margin-left:auto; --u:calc(100cqw / 1280); --pcv-etat-h:calc(var(--u)*56); --pcv-etat-texte:calc(var(--u)*18); --pcv-etat-ico:calc(var(--u)*25); --pcv-etat-chiffres:calc(var(--u)*16); }
     #pcv-bienvenue.guide .mini-barre .etat svg.ico { width:var(--pcv-etat-ico); height:var(--pcv-etat-ico); }
-    #pcv-bienvenue.guide .mini-place { position:absolute; inset:0; width:100%; height:100%; background:var(--pcv-fond-place-base); opacity:0; pointer-events:none; }
-    #pcv-bienvenue.guide .mini-place :is(img,video) { position:absolute; inset:0; width:100%; height:100%; }
+    #pcv-bienvenue.guide .mini-place { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:var(--pcv-fond-place-base); opacity:0; pointer-events:none; }
+    #pcv-bienvenue.guide .mini-place :is(img,video) { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
     #pcv-bienvenue.guide .mini-place.on { opacity:1; }
     #pcv-bienvenue.guide .petit-ecran[data-action] { cursor:pointer; }
     #pcv-bienvenue.guide .geste { margin-top:calc(var(--u)*22); display:flex; gap:calc(var(--u)*12); align-items:center; font-size:calc(var(--u)*22); }
@@ -163,6 +162,7 @@
     #pcv-bienvenue.guide .fichiers { display:grid; gap:calc(var(--u)*10); width:100%; text-align:left; }
     #pcv-bienvenue.guide .fichier { text-align:left; display:flex; align-items:center; gap:calc(var(--u)*15); padding:calc(var(--u)*10) calc(var(--u)*18); border-radius:calc(var(--u)*16); background:var(--pcv-verre); box-shadow:var(--pcv-reflet),var(--pcv-ombre); }
     #pcv-bienvenue.guide .fichier .pastille { --c:var(--pcv-ambre-texte); width:calc(var(--u)*44); height:calc(var(--u)*44); padding:calc(var(--u)*10); }
+    #pcv-bienvenue.guide .fichier.ok .pastille { --c:var(--pcv-vert-texte); }
     #pcv-bienvenue.guide .confid-ligne .pastille { --c:var(--pcv-cyan-plein); }
     #pcv-bienvenue.guide .fichier > span { flex:1; }
     #pcv-bienvenue.guide .fichier b { font-size:calc(var(--u)*24); }
@@ -170,44 +170,26 @@
     #pcv-bienvenue.guide .import-page { inset:13% 10% 21%; gap:calc(var(--u)*12); }
     #pcv-bienvenue.guide .import-page p { font-size:calc(var(--u)*22); }
     #pcv-bienvenue.guide .import-page .fichier { padding-block:calc(var(--u)*8); }
-    #pcv-bienvenue.guide .import-page .fichiers { overflow:auto; min-height:0; padding:calc(var(--u)*12); }
+    #pcv-bienvenue.guide .fichier.neutre .pastille { --c:var(--pcv-texte3); }
     #pcv-bienvenue.guide .porte-import { display:flex; align-items:center; justify-content:center; gap:calc(var(--u)*24); width:100%; min-height:calc(var(--u)*90); }
-    #pcv-bienvenue.guide :is(.sel,button:hover,button:focus-visible,.points .on) { outline:none; box-shadow:var(--pcv-bombe), var(--pcv-anneau-choisi); }
+    #pcv-bienvenue.guide .porte-import:is(.sel,:hover,:focus-visible) { outline:none; box-shadow:var(--pcv-bombe), var(--pcv-anneau-choisi); }
     #pcv-bienvenue.guide .porte-import .pcv-marque-relief { --pcv-relief-taille:calc(var(--u)*70); }
     #pcv-bienvenue.guide .import-page h1 { margin:0; }
+    #pcv-bienvenue.guide .fichier small .attente { float:right; margin-left:calc(var(--u)*24); color:var(--pcv-texte2); background:var(--pcv-creux); border-radius:calc(var(--u)*12); padding:0 calc(var(--u)*8); }
     #pcv-bienvenue.guide .import-page small { font-size:calc(var(--u)*16); }
-    #pcv-bienvenue.guide .medias-guide { display:flex; flex-direction:column; gap:calc(var(--u)*10); width:100%; min-height:0; flex:1; }
-    #pcv-bienvenue.guide .medias-guide > .apercu { flex:1; }
-    #pcv-bienvenue.guide .medias-guide > .points { position:static; flex:none; padding:calc(var(--u)*4); }
-    #pcv-bienvenue.guide .guide-page > .apercu, #pcv-bienvenue.guide .guide-page > .medias-guide > .apercu { aspect-ratio:16/10; }
-    
-    #pcv-bienvenue.guide article .medias-guide > .apercu { aspect-ratio:16/10; width:auto; max-width:100%; align-self:center; }
-    #pcv-bienvenue.guide img[data-capture][src=""], #pcv-bienvenue.guide img[data-capture]:not([src]) { visibility:hidden; }
-    #pcv-bienvenue.guide .confid-page { inset:13% 10% 18%; }
-    #pcv-bienvenue .question-guide { display:flex; flex-direction:column; align-items:center; gap:calc(var(--u)*26); --pcv-relief-taille:calc(var(--u)*150); }
-    #pcv-bienvenue .question-guide h2 { font-size:calc(var(--u)*34); margin:0; }
-    #pcv-bienvenue .question-guide .question-n { font-size:calc(var(--u)*20); color:var(--pcv-texte2); font-weight:800; }
-    #pcv-bienvenue .question-guide .actions .sel { outline:none; box-shadow:var(--pcv-bombe), var(--pcv-anneau-choisi); }
-    body:has(#pcv-bienvenue.guide:not([hidden])) #pcv-dossiers { z-index:2147483001; }
-    #pcv-bienvenue.guide .etape-import { overflow:auto; }
-    #pcv-bienvenue.guide .etape-import pre { font-size:calc(var(--u)*18); text-align:left; }
-    #pcv-bienvenue.guide .schema-qr { display:flex; align-items:center; gap:calc(var(--u)*20); }
-    #pcv-bienvenue.guide .schema-qr figure { margin:0; font-size:calc(var(--u)*16); }
-    #pcv-bienvenue.guide .schema-qr .code { width:calc(var(--u)*130); margin:auto; }
     @media (prefers-reduced-motion:reduce) { #pcv-bienvenue.guide .guide-film { animation:none; } }
   </style><div class="contenu"></div>`;
   racine.dataset.pcvEspace = "notifs";
   document.body.appendChild(racine);
   racine.style.setProperty("--pcv-fond-page", `var(--pcv-fond-${racine.dataset.pcvEspace}-base)`);
   const captures = /* @__PURE__ */ new Map();
-  const MEDIA_COMMUN = { "guide-casino": "apercu-casino" };
   const image = (cle) => {
     const a = document.documentElement.dataset.pcvApparence || "clair", l = window.__pcvLangue?.() || "fr", k = l + "/" + a + "/" + cle;
     if (!captures.has(k)) {
       captures.set(k, "");
       (async () => {
         for (const x of [.../* @__PURE__ */ new Set([l, "en", "fr"])].flatMap((l2) => [a, ...a === "noir" ? ["gris", "clair"] : a === "gris" ? ["noir", "clair"] : ["gris", "noir"]].map((y) => l2 + "/" + y))) {
-          const b = await (O?.DeckyBackend || window.DeckyBackend)?.call("loader/call_plugin_method", window.__pcvGreffon.nom, "ressource", `@bienvenue/${x}/${MEDIA_COMMUN[cle] || cle}.jpg`).catch(() => null);
+          const b = await (O?.DeckyBackend || window.DeckyBackend)?.call("loader/call_plugin_method", window.__pcvGreffon.nom, "ressource", `@bienvenue/${x}/${cle}.jpg`).catch(() => null);
           if (b) {
             captures.set(k, "data:image/jpeg;base64," + b);
             if (guide) {
@@ -272,102 +254,26 @@
     const a = window.__pcvApplis?.[cle];
     return a ? window.__pcvIconeAppli(a, true) : "";
   };
-  const CARTES_GUIDE = ["boutiques", "bibliotheque", "lancement", "perso", "dossiers", "collections", "themes", "telechargements", "amis", "notifications", "profil", "parametres"];
-  const applisGuide = () => CARTES_GUIDE.map((id) => ({ id, nom: G("applis." + id + ".nom") }));
-  const SANS_SOUS_TITRE = ["boutiques", "lancement", "parametres"];
-  const sousTitre = (id) => SANS_SOUS_TITRE.includes(id) ? "" : `<p>${ech(G("applis." + id))}</p>`;
-  const mediasCarte = (id) => id === "boutiques" ? ["guide-boutiques-jeux", "guide-boutiques-themes", "guide-boutiques-greffons"] : ["guide-" + id];
-  const mediaGuide = (cle, video = false, differe = false) => `<div class="apercu"><img data-capture="${cle}"${differe ? "" : ` src="${image(cle)}"`} alt="">${video ? `<video data-film="${cle}" muted loop playsinline preload="none" aria-hidden="true"></video>` : ""}</div>`;
-  const TEXTES_MEDIAS = {
-    "guide-miimaker": ["steamu.appli.mii", "guide.applis.miimaker"],
-    "guide-badges": ["steamu.appli.badges", "guide.applis.badges"],
-    "guide-casino": ["steamu.appli.casino", "guide.applis.casino"],
-    "guide-boutiques-jeux": ["boutique.jeux"],
-    "guide-boutiques-themes": ["boutique.themes"],
-    "guide-boutiques-greffons": ["acces.greffons_legende"]
-  };
-  const mediasGuide = (cles, differe = false) => `<div class="medias-guide"${cles.length > 1 ? ` data-medias="${cles.join(" ")}"` : ""}>${mediaGuide(cles[0], true, differe)}${cles.length > 1 ? `<div class="points">${cles.map((c, i) => `<button data-media="${i}" tabindex="-1" class="${i ? "" : "on"}" aria-pressed="${!i}" aria-label="${ech(window.__pcvT(TEXTES_MEDIAS[c][0]))}"></button>`).join("")}</div>` : ""}</div>`;
-  const jouerFilm = (v) => film(v.dataset.film).then((u) => {
-    if (!u || !ouverte || suspendu || !v.isConnected) return;
-    const carte = v.closest("[data-appli]"), place = v.closest(".mini-place");
-    if (carte && carte.getAttribute("aria-hidden") === "true" || place && !place.classList.contains("on")) return;
-    if (v.getAttribute("src") !== u) v.setAttribute("src", u);
-    return v.play().then(() => {
-      if (!v.paused) v.classList.add("joue");
-      return !v.paused;
-    }).catch(() => false);
-  });
-  let mediaEnCours = null;
-  const arreterMedias = () => {
-    if (!mediaEnCours) return;
-    clearTimeout(mediaEnCours.delai);
-    mediaEnCours.animation?.cancel();
-    mediaEnCours = null;
-  };
-  const dechargerFilm = (v) => {
-    v.pause();
-    v.classList.remove("joue");
-    if (v.hasAttribute("src")) {
-      v.removeAttribute("src");
-      v.load?.();
-    }
-  };
-  const montrerMedia = async (zone, n = Number(zone.dataset.index || 0), doux = false) => {
-    arreterMedias();
-    const etat = { zone };
-    mediaEnCours = etat;
-    const valide = () => mediaEnCours === etat && ouverte && !suspendu && zone.isConnected && zone.closest("[data-appli]")?.getAttribute("aria-hidden") !== "true";
-    const cles = zone.dataset.medias.split(" "), avant = zone.querySelector(".apercu");
-    const o = window.__pcvReduit() ? { duration: window.__pcvRapide, easing: "ease-out" } : window.__pcvPanneau();
-    if (doux) {
-      avant.querySelector("video")?.pause();
-      etat.animation = avant.animate({ opacity: [1, 0] }, { ...o, fill: "forwards" });
-      await etat.animation.finished.catch(() => null);
-      if (!valide()) return;
-    }
-    avant.querySelectorAll("video").forEach(dechargerFilm);
-    const cle = cles[n], cadre = document.createElement("div");
-    cadre.innerHTML = mediaGuide(cle, true);
-    avant.replaceWith(cadre.firstElementChild);
-    zone.dataset.index = n;
-    const carte = zone.closest("[data-appli], .guide-page"), textes = TEXTES_MEDIAS[cle];
-    carte.querySelector("h1, h2").textContent = window.__pcvT(textes[0]);
-    if (textes[1]) carte.querySelector("p").textContent = window.__pcvT(textes[1]);
-    zone.querySelectorAll("[data-media]").forEach((b, i) => {
-      b.classList.toggle("on", i === n);
-      b.setAttribute("aria-pressed", String(i === n));
-    });
-    if (doux) etat.animation = zone.querySelector(".apercu").animate({ opacity: [0, 1] }, o);
-    const suivant = () => {
-      if (valide()) montrerMedia(zone, (n + 1) % cles.length, true);
-    };
-    const immobile = () => {
-      if (!valide()) return;
-      v.pause();
-      v.classList.remove("joue");
-      clearTimeout(etat.delai);
-      etat.delai = setTimeout(suivant, 6e3);
-    };
-    const v = zone.querySelector("video");
-    v.loop = false;
-    v.onended = suivant;
-    v.onerror = immobile;
-    if (!await jouerFilm(v)) immobile();
-  };
+  const applisGuide = () => Object.entries(window.__pcvApplis || {}).filter(([, a]) => !a.greffon).sort(([a], [b]) => Number(b === "casino") - Number(a === "casino")).map(([id, a]) => ({ id, ...a, nom: id === "album" ? window.__pcvT("spaces.medias.nom") : a.nom })).concat([
+    window.__pcvThemes && { id: "themes", nom: window.__pcvT("spaces.themes.nom"), ic: "nuancier", fond: window.__pcvApplis?.perso?.fond },
+    window.__pcvEshopThemes && { id: "themeboutique", nom: G("applis.themeboutique.nom") },
+    window.__pcvDeco && { id: "badges", nom: window.__pcvT("steamu.appli.badges"), ic: "badges", fond: "var(--pcv-cyan-plein)" },
+    window.__pcvTelech && { id: "telechargements", nom: window.__pcvT("home.telechargements"), ic: "telecharger", fond: "var(--pcv-cyan-plein)" },
+    window.__pcvStockage && { id: "stockage", nom: G("applis.stockage.nom"), ic: "disque", fond: window.__pcvApplis?.parametres?.fond }
+  ].filter(Boolean)).concat(["amis", "notifications", "recherche", "profil", "fiche", "dossiers", "plugins"].map((id) => ({ id, nom: G("applis." + id + ".nom") })));
   const filmsGuide = /* @__PURE__ */ new Map();
   const arreterFilms = () => {
-    arreterMedias();
-    racine.querySelectorAll("video").forEach(dechargerFilm);
+    racine.querySelectorAll("video").forEach((v) => v.pause());
     filmsGuide.forEach((p) => p.then((u) => {
       if (u) URL.revokeObjectURL(u);
     }));
     filmsGuide.clear();
   };
   const film = (cle) => {
-    const apparence2 = document.documentElement.dataset.pcvApparence || "clair", langue = window.__pcvLangue?.() || "fr", k = langue + "/" + apparence2 + "/" + cle;
+    const apparence2 = document.documentElement.dataset.pcvApparence || "clair", k = apparence2 + "/" + cle;
     if (!filmsGuide.has(k)) filmsGuide.set(k, (async () => {
-      for (const l of [.../* @__PURE__ */ new Set([langue, "en", "fr"])]) for (const a of [.../* @__PURE__ */ new Set([apparence2, "clair"])]) {
-        const b = await (O.DeckyBackend || window.DeckyBackend)?.call("loader/call_plugin_method", window.__pcvGreffon.nom, "ressource", "@bienvenue/" + l + "/" + a + "/" + (MEDIA_COMMUN[cle] || cle) + ".webm").catch(() => null);
+      for (const l of [.../* @__PURE__ */ new Set([window.__pcvLangue?.() || "fr", "en", "fr"])]) for (const a of [.../* @__PURE__ */ new Set([apparence2, "clair"])]) {
+        const b = await (O.DeckyBackend || window.DeckyBackend)?.call("loader/call_plugin_method", window.__pcvGreffon.nom, "ressource", "@bienvenue/" + l + "/" + a + "/" + cle + ".webm").catch(() => null);
         if (b) return URL.createObjectURL(new Blob([Uint8Array.from(atob(b), (c) => c.charCodeAt(0))], { type: "video/webm" }));
       }
       return null;
@@ -380,11 +286,13 @@
     carteGuide = n;
     const position = racine.querySelector(".carte-position");
     if (position) position.textContent = G("applis.position", { n: n + 1, total: cartes.length });
-    if (mediaEnCours && mediaEnCours.zone.closest("[data-appli]") !== c) arreterMedias();
     cartes.forEach((e) => {
-      const actif = e === c;
+      const actif = e === c, v2 = e.querySelector("video");
       e.classList.toggle("sel", actif && (!guide || choix === 0));
-      if (!actif) e.querySelectorAll("video").forEach(dechargerFilm);
+      if (!actif) {
+        v2.pause();
+        v2.classList.remove("joue");
+      }
     });
     P.rangee(cartes, n, [704, 104], LARGEUR_CARTE);
     cartes.forEach((e, i) => {
@@ -398,75 +306,44 @@
     });
     cartes.forEach((e, i) => {
       if (Math.abs(i - n) > 1) return;
-      e.querySelectorAll("img").forEach((img) => {
-        img.src = image(img.dataset.capture);
-      });
+      const img = e.querySelector("img");
+      img.src = image(img.dataset.capture);
     });
-    const zone = c.querySelector("[data-medias]");
-    if (zone) {
-      if (mediaEnCours?.zone !== zone) montrerMedia(zone);
-    } else c.querySelectorAll("video").forEach((v) => {
-      if (v.paused || !v.classList.contains("joue")) jouerFilm(v);
+    const id = c.dataset.appli, v = c.querySelector("video");
+    if (v.classList.contains("joue") && !v.paused) return;
+    film("apercu-" + id).then((u) => {
+      if (!u || !ouverte || suspendu || !v.isConnected || carteGuide !== n) return;
+      if (v.getAttribute("src") !== u) v.src = u;
+      v.play().then(() => {
+        if (!v.paused) v.classList.add("joue");
+      }).catch(() => null);
     });
   };
+  const lireImport = async () => {
+    const v = await (O.DeckyBackend || window.DeckyBackend)?.call("loader/call_plugin_method", window.__pcvGreffon.nom, "import_etat").catch(() => null);
+    if (!ouverte || !guide) return;
+    etatImport = v;
+    if (PAGES_GUIDE[page] === "import") dessiner();
+  };
+  const sansImport = () => !!etatImport && !etatImport.importe && !Object.values(etatImport.sons || {}).some((s) => s.n > 0) && !["cle3ds", "mii", "visages", "luigi", "badge_arcade", "moteur_ffl"].some((c) => etatImport[c]) && !Object.values(etatImport.applis || {}).some((a) => a.pret);
   const traitGuide = (n) => window.__pcvIcones.svg(n, { attrs: 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"' });
-  const cocheGuide = () => {
-    const oui = window.__pcvSpotPass?.actif();
-    return `<button class="fichier confid-ligne${oui ? " oui" : ""}" data-reglage="spotpass" role="checkbox" aria-checked="${!!oui}"><i class="pastille">${traitGuide("spotpass")}</i><span><b>${ech(G("confid.spotpass"))}</b><small>${ech(G(oui ? "confid.oui" : "confid.non"))}</small></span><i class="inter"></i></button>`;
+  const cocheGuide = (c) => {
+    const oui = c === "spotpass" ? window.__pcvSpotPass?.actif() : c === "annonces" ? window.__pcvAnnonces?.actif() : window.__pcvSteamU?.paroles();
+    return `<button class="fichier confid-ligne${oui ? " oui" : ""}" data-reglage="${c}" role="checkbox" aria-checked="${!!oui}"><i class="pastille">${traitGuide({ spotpass: "spotpass", annonces: "monde", paroles: "paroles" }[c])}</i><span><b>${ech(G("confid." + c))}</b><small>${ech(G(oui ? "confid.oui" : "confid.non"))}</small></span><i class="inter"></i></button>`;
   };
-  const reglagesGuide = () => window.__pcvSteamU?.reglagesGuide?.() || [];
-  const questionsGuide = () => {
-    const S = window.__pcvSteamU, fond = (id) => window.__pcvApplis?.[id]?.fond.split(",").at(-1).trim() || "cyan-plein";
-    const reglages = [
-      { id: "annonces", valeur: window.__pcvAnnonces?.actif() },
-      { id: "paroles", valeur: S?.paroles?.() },
-      ...["art_auto", "maj"].map((id) => ({ id, valeur: S?.confidentialite?.(id) })),
-      ...reglagesGuide()
-    ];
-    return [
-      ["annonces", "annonces", "c-spotpass"],
-      ["paroles", "paroles", fond("perso")],
-      ["art_auto", "images", fond("bibliotheque")],
-      ["maj", "mise-a-jour", fond("telechargements")],
-      ["canal", "telechargements", fond("telechargements")],
-      ["led", "manette", fond("parametres")],
-      ["pause", "pause", "cyan-plein"]
-    ].map(([id, icone, couleur2]) => {
-      const r = reglages.find((r2) => r2.id === id);
-      if (!r || r.valeur === void 0) return null;
-      return { ...r, icone, couleur: couleur2, reponses: r.choix || [true, false] };
-    }).filter(Boolean);
-  };
-  const dessinerQuestion = () => {
-    const questions = questionsGuide(), r = questions[questionGuide];
-    if (!r) return "";
-    if (choix < 0 || choix >= r.reponses.length) choix = Math.max(0, r.reponses.indexOf(r.valeur));
-    return `<div class="question-guide" data-question="${r.id}">${window.__pcvIcones.relief(r.icone, r.couleur)}<h2>${ech(G("confid.question." + r.id))}</h2><div class="actions">${r.reponses.map((v, i) => `<button data-reponse="${i}" class="${i === choix ? "principal sel" : ""}">${ech(window.__pcvT(r.choix ? r.nom + "." + v : "biblio." + (v ? "oui" : "non")))}</button>`).join("")}</div><span class="question-n">${ech(window.__pcvT("arcade.n_sur", { n: questionGuide + 1, total: questions.length }))}</span></div>`;
-  };
-  const avancerQuestion = (d) => {
-    const n = questionGuide + d;
-    if (n < 0 || n >= questionsGuide().length) return deplacer(d);
-    questionGuide = n;
-    choix = -1;
-    dessiner();
-  };
-  const validerQuestion = (i) => {
-    const r = questionsGuide()[questionGuide];
-    if (!r || i < 0 || i >= r.reponses.length) return;
-    const v = r.reponses[i];
-    if (v !== r.valeur) {
-      if (r.regler) r.regler(r.choix ? v : void 0);
-      else window.__pcvSteamU?.basculerConfidentialite(r.id);
-    }
-    avancerQuestion(1);
-  };
-  const fichiers = () => ["wiiu", "3ds", "mii", "badges", "casino", "cle3ds"].map((c) => `<button class="fichier" data-import-guide="${{ wiiu: "wiiu", "3ds": "sons3ds", mii: "mii", badges: "badges", casino: "luigi", cle3ds: "cle3ds" }[c]}"><i class="pastille">${traitGuide("info")}</i><span><b>${ech(G("fichiers." + c))}</b><small>${ech(G("import.comment." + c))}</small></span></button>`).join("");
-  const ouvrirEtape = (id, n = 0) => {
-    const e = window.__pcvSteamU?.etapeImport?.(id, n);
-    if (!e) return;
-    importGuide = { id, ...e };
-    choix = -1;
-    dessiner();
+  const fichiers = () => {
+    if (!etatImport) return `<p>${ech(G("import.attente"))}</p>`;
+    if (sansImport()) return ["wiiu", "3ds", "mii", "badges", "casino"].map((c) => `<div class="fichier neutre"><i class="pastille">${traitGuide("plus")}</i><span><b>${ech(G("fichiers." + c))}</b><small>${ech(G("import.debloque." + c))}<span class="attente">${ech(G("import.a_importer"))}</span></small></span></div>`).join("");
+    const e = etatImport;
+    const sons = (f) => {
+      const s = e.sons?.[f];
+      return { ok: !!s?.sur && s.n === s.sur, detail: s?.sur ? window.__pcvT("steamu.etat.compte", s) : G("import.aucun") };
+    };
+    const appli = (a) => {
+      const s = e.applis?.[a], manque = (s?.manque || []).map((c) => window.__pcvT("steamu.manque." + c)).concat((s?.conseils || []).map((c) => window.__pcvT("steamu.conseil." + c)));
+      return { ok: !!s?.pret && !manque.length, detail: manque.length ? manque.join(", ") : s?.pret ? G("import.complet") : G("import.aucun") };
+    };
+    return [["wiiu", sons("wiiu")], ["3ds", sons("3ds")], ["mii", appli("mii")], ["badges", appli("badges")], ["casino", appli("casino")]].map(([cle, v]) => `<div class="fichier${v.ok ? " ok" : ""}"><i class="pastille">${traitGuide(v.ok ? "coche" : "info")}</i><span><b>${ech(G("fichiers." + cle))}</b><small>${ech(v.detail)}</small></span></div>`).join("");
   };
   const mini = (animer = false) => {
     const el = racine.querySelector(".mini-grille"), J = window.__pcvJeux;
@@ -476,9 +353,8 @@
     el.style.setProperty("--guide-c", z.c / 12.8 + "cqw");
     el.style.setProperty("--guide-g", z.g / 12.8 + "cqw");
     if (!el.children.length) {
-      const applis = Object.keys(window.__pcvApplis || {}).filter((id) => !window.__pcvApplis[id].greffon), apps = J.apps();
-      const jeux = [...new Set((window.__pcvGrille?.cases() || []).filter((c) => c.app).map((c) => c.app).concat([...apps.keys()]))].map((id) => apps.get(id)).filter((a) => a && J.installe(a)).slice(0, CASES_MINI);
-      el.innerHTML = Array.from({ length: CASES_MINI }, (_, i) => `<div class="mini-tuile${i >= jeux.length + applis.length ? " vide" : ""}">${i >= jeux.length && i < jeux.length + applis.length ? reliefAppli(applis[i - jeux.length]) : ""}</div>`).join("");
+      const applis = Object.keys(window.__pcvApplis || {}), jeux = (window.__pcvGrille?.cases() || []).filter((c) => c.app).slice(0, 4).map((c) => J.apps().get(c.app)).filter(Boolean);
+      el.innerHTML = Array.from({ length: 72 }, (_, i) => `<div class="mini-tuile${i >= jeux.length + applis.length ? " vide" : ""}">${i >= jeux.length && i < jeux.length + applis.length ? reliefAppli(applis[i - jeux.length]) : ""}</div>`).join("");
       jeux.forEach((a, i) => J.peindre(el.children[i], a, z.c));
     }
     if (animer && !window.__pcvReduit?.()) J.glisser([...el.children], avant);
@@ -493,7 +369,7 @@
       max: () => J.zooms.length - 1,
       barre: (n) => racine.querySelectorAll(".mini-zoom i").forEach((e, i) => e.classList.toggle("on", i === n)),
       aller: (n) => {
-        if (!ouverte || !guide || PAGES_GUIDE[page] !== "grille" || suspendu) return;
+        if (!ouverte || !guide || page !== 1 || suspendu) return;
         zi = n;
         essaisZoom++;
         mini(true);
@@ -511,41 +387,36 @@
       if (id === "spotpass") c.style.setProperty("--c", "var(--pcv-c-spotpass)");
       return c.outerHTML;
     })()}</span>`;
-  }).join("")}${document.querySelector("#pcv-barre .etat")?.outerHTML || window.__pcvEtat.html()}</div><div class="mini-grille"></div><div class="zoom mini-zoom"></div>${place ? `<div class="mini-place"><img data-capture="guide-place" src="${image("guide-place")}" alt="${ech(G("place.titre"))}"><video data-film="guide-place" muted loop playsinline preload="none" aria-hidden="true"></video></div>` : ""}</div>`;
+  }).join("")}${document.querySelector("#pcv-barre .etat")?.outerHTML || window.__pcvEtat.html()}</div><div class="mini-grille"></div><div class="zoom mini-zoom"></div>${place ? `<div class="mini-place"><img data-capture="guide-place" src="${image("guide-place")}" alt="${ech(G("place.titre"))}"><video muted loop playsinline preload="none" aria-hidden="true"></video></div>` : ""}</div>`;
   const basculerPlace = () => {
     const el = racine.querySelector(".mini-place");
     if (!el) return;
     const transition = document.getElementById("pcv-place") ? getComputedStyle(document.getElementById("pcv-place")).transition : "opacity var(--pcv-panneau-duree)";
     el.style.transition = window.__pcvReduit?.() ? "none" : transition;
     const on = el.classList.toggle("on"), v = el.querySelector("video");
-    if (!on) {
-      v.pause();
-      v.classList.remove("joue");
-    } else jouerFilm(v);
+    if (!on) return v.pause();
+    film("guide-place").then((u) => {
+      if (!u || !ouverte || suspendu || !el.isConnected || !el.classList.contains("on")) return;
+      if (v.getAttribute("src") !== u) v.src = u;
+      v.play().catch(() => null);
+    });
   };
   const texteGuide = (cle) => `<div class="texte"><h1>${ech(G(cle + ".titre"))}</h1><p>${ech(G(cle + ".texte"))}</p>${cle === "place" ? `<div class="geste">${window.__pcvIcones.touche(4)}${ech(G("place.geste"))}</div>` : ""}</div>`;
   const dessinerGuide = () => {
-    arreterMedias();
-    racine.querySelectorAll("video").forEach(dechargerFilm);
+    racine.querySelectorAll("video").forEach((v) => v.pause());
     const cle = PAGES_GUIDE[page];
     let contenu;
-    if (cle === "logo") contenu = `<div class="guide-page centre guide-logo"><div class="guide-film" aria-hidden="true">${window.__pcvIcones.logoOfficiel()}</div>${marque("SteamU")}<h1>${ech(G("titre"))}</h1></div>`;
+    if (cle === "logo") contenu = `<div class="guide-page centre guide-logo"><div class="guide-film" aria-hidden="true">${window.__pcvIcones.relief("logo-u", "cyan-plein")}</div>${marque("SteamU")}<h1>${ech(G("titre"))}</h1></div>`;
     else if (cle === "grille") contenu = `<div class="guide-page">${petitAccueil()}<div>${texteGuide(cle)}<div class="geste pcv-legende">${window.__pcvIcones.legende([[[5, 6], G("grille.essayer")]])}</div><div class="reussi"></div></div></div>`;
-    else if (["home", "rapide", "manettes", "musiques"].includes(cle)) contenu = `<div class="guide-page">${mediaGuide("guide-" + cle)}${texteGuide(cle)}</div>`;
+    else if (cle === "home") contenu = `<div class="guide-page centre">${texteGuide(cle)}<div class="menus-images"><img class="capture" data-capture="guide-home" src="${image("guide-home")}" alt=""><img class="capture" data-capture="guide-rapide" src="${image("guide-rapide")}" alt=""></div></div>`;
     else if (cle === "place") contenu = `<div class="guide-page">${petitAccueil(true)}${texteGuide(cle)}</div>`;
-    else if (cle === "nintendo") contenu = `<div class="guide-page">${mediasGuide(["guide-miimaker", "guide-badges", "guide-casino"])}${texteGuide(cle)}</div>`;
-    else if (cle === "spotpass") contenu = `<div class="guide-page"><div class="carte">${ico("spotpass")}<h2>${ech(G("spotpass.titre"))}</h2><p>${ech(G("spotpass.texte"))}</p><p class="detail">${ech(G("spotpass.carte"))}</p></div><div><div class="fichiers">${cocheGuide()}</div></div></div>`;
-    else if (cle === "applis") contenu = `<div class="guide-page applis-page"><h1>${ech(G("applis.titre"))}</h1><div class="piste cartes">${applisGuide().map((a) => article(`data-appli="${a.id}" role="button" tabindex="-1"`, `${mediasGuide(mediasCarte(a.id), true)}<h2>${ech(a.nom)}</h2>${sousTitre(a.id)}`, LARGEUR_CARTE)).join("")}</div><span class="carte-position"></span>${fleches('data-carte-pas="-1"', 'data-carte-pas="1"', G("applis.precedent"), G("continuer"))}</div>`;
-    else if (cle === "confid") contenu = `<div class="guide-page centre confid-page">${dessinerQuestion()}</div>`;
-    else if (cle === "import") contenu = `<div class="guide-page centre import-page"><h1>${ech(G("import.titre"))}</h1><button class="porte-import" data-action="importer">${reliefAppli("bibliotheque")}${ech(G("import.maintenant"))}</button><div class="fichiers">${fichiers()}</div><p>${ech(G("import.texte"))}</p></div>`;
+    else if (cle === "nintendo") contenu = `<div class="guide-page"><img class="capture" data-capture="guide-${cle}" src="${image("guide-" + cle)}" alt="">${texteGuide(cle)}</div>`;
+    else if (cle === "spotpass") contenu = `<div class="guide-page"><div class="carte">${ico("spotpass")}<h2>SpotPass</h2><p>${ech(G("spotpass.carte"))}</p></div><div><div class="fichiers">${cocheGuide("spotpass")}</div></div></div>`;
+    else if (cle === "applis") contenu = `<div class="guide-page applis-page"><h1>${ech(G("applis.titre"))}</h1><div class="piste cartes">${applisGuide().map((a) => article(`data-appli="${a.id}" role="button" tabindex="-1"`, `<div class="apercu"><img data-capture="apercu-${a.id}" alt=""><video muted loop playsinline preload="none" aria-hidden="true"></video></div><h2>${ech(a.nom)}</h2><p>${ech(G("applis." + a.id))}</p>`, LARGEUR_CARTE)).join("")}</div><span class="carte-position"></span>${fleches('data-carte-pas="-1"', 'data-carte-pas="1"', G("applis.precedent"), G("continuer"))}</div>`;
+    else if (cle === "confid") contenu = `<div class="guide-page centre">${texteGuide(cle)}<div class="fichiers">${["annonces", "paroles"].map(cocheGuide).join("")}</div></div>`;
+    else if (cle === "import") contenu = `<div class="guide-page centre import-page"><h1>${ech(G("import.titre"))}</h1><button class="porte-import" data-action="importer">${reliefAppli("bibliotheque")}${ech(G("import.maintenant"))}</button><div class="fichiers">${fichiers()}</div><p>${ech(G(sansImport() ? "import.premier" : "import.texte"))}</p></div>`;
     else contenu = `<div class="guide-page centre"><span class="guide-film guide-fin">${window.__pcvIcones.relief("coche", "cyan-plein").replace(/<svg[\s\S]*<\/svg>/, '<svg viewBox="0 0 24 24"><circle class="halo" cx="12" cy="12" r="10" transform="rotate(-90 12 12)"/><circle cx="12" cy="12" r="10" stroke-width="2.2" transform="rotate(-90 12 12)"/><path d="m7.5 12.3 3 3 6-6.3"/></svg>')}</span><h1>${ech(G("fin.titre"))}</h1></div>`;
-    if (importGuide) contenu = `<div class="guide-page centre etape-import"><h1>${ech(importGuide.titre)}</h1><p>${ech(importGuide.texte)}</p>${importGuide.schema}<span>${ech(G("page", { n: importGuide.n + 1, total: importGuide.total }))}</span><div class="actions"><button data-action="import-retour">${ech(G("precedent"))}</button><button data-action="import-suite">${ech(G(importGuide.n + 1 === importGuide.total ? "import.retour" : "continuer"))}</button></div></div>`;
     racine.querySelector(".contenu").innerHTML = `<style>${["grille", "place"].includes(cle) ? [...document.querySelector("#pcv-console > style")?.sheet?.cssRules || []].filter((r) => /^#pcv-console \.zoom\b/.test(r.selectorText || "")).map((r) => r.cssText.replaceAll("#pcv-console", "#pcv-bienvenue.guide .petit-ecran")).join("") : ""}</style><div class="chapitres"><span class="${page < PAGES_GUIDE.indexOf("nintendo") ? "on" : ""}">SteamU</span><span class="${page >= PAGES_GUIDE.indexOf("nintendo") ? "on" : ""}">${ech(G("nintendo.titre"))}</span></div><div class="points">${PAGES_GUIDE.map((_, i) => `<button data-page="${i}" class="${i === page ? "on" : ""}" aria-label="${i + 1}" ${i === page ? 'aria-current="step"' : ""}></button>`).join("")}</div>${contenu}<div class="guide-pied"><span>${ech(G("page", { n: page + 1, total: PAGES_GUIDE.length }))}</span><div class="pcv-legende">${legende()}</div></div>`;
-    if (importGuide) {
-      marquerGuide();
-      return;
-    }
-    if (cle === "nintendo") montrerMedia(racine.querySelector("[data-medias]"));
     if (cle === "applis") survolGuide(Math.max(0, carteGuide));
     if (cle === "grille" || cle === "place") {
       mini();
@@ -568,6 +439,7 @@
       suspendu = false;
       if (ouverte && guide) {
         dessiner();
+        lireImport();
       }
     }
   };
@@ -602,8 +474,6 @@
     if (!ouverte) return;
     ouverte = false;
     suspendu = false;
-    ecouterStickDroit(false);
-    importGuide = null;
     gestes.annuler();
     window.__pcvAuRelacher?.(null);
     const f = derriere;
@@ -658,8 +528,6 @@
     guide = decouverte;
     suspendu = false;
     racine.classList.toggle("guide", guide);
-    importGuide = null;
-    questionGuide = 0;
     courante = v;
     page = 0;
     choix = guide ? -1 : 0;
@@ -673,56 +541,28 @@
     window.__pcvNotifsMontrer?.(false);
     window.__pcvSteamU?.fermer();
     ouverte = true;
-    ecouterStickDroit(guide);
     vueSeance = v;
     if (!guide) ecrire(VUES, JSON.stringify([.../* @__PURE__ */ new Set([...vues(), v])]));
     racine.hidden = false;
     window.__pcvFond?.(racine);
     dessiner();
     window.__pcvApparition?.(racine);
+    if (guide) lireImport();
     return true;
   };
-  const legende = (fin = page === CLES.length + 1) => {
-    if (guide) {
-      const cle = PAGES_GUIDE[page];
-      return window.__pcvIcones.legende([
-        ...cle === "applis" ? [[[5, 6], G("cartes")], ["stick-droit", G("pages")]] : cle === "confid" ? [["gd", window.__pcvT("touche.choisir")]] : cle === "place" ? [[4, G("place.geste")]] : cle === "grille" ? [[[5, 6], G("grille.essayer")]] : [],
-        [2, G(page ? "precedent" : "passer")],
-        [1, cle === "confid" ? G("valider") : cle === "applis" ? G("continuer") : racine.querySelector(".sel")?.getAttribute("aria-label") || racine.querySelector(".sel")?.querySelector("b, h2")?.textContent || racine.querySelector(".sel")?.textContent || G(cle === "fin" ? "fin.action" : page === 0 ? "commencer" : "continuer")]
-      ]);
-    }
-    return window.__pcvIcones.legende(window.__pcvLegendeDe([page > 0 && [5, "\u25C0"], page > 0 && !fin && [6, "\u25B6"], [1, T(page >= CLES.length ? "terminer" : page === 0 ? choix ? "passer" : "decouvrir" : page === 1 && choix ? "sommaire" : "continuer")], !fin && !(page === 0 && choix) && [2, T("passer")]].filter(Boolean)));
-  };
-  const commandesGuide = () => [...racine.querySelectorAll('.guide-page button, .guide-page [data-appli], .guide-page [data-action="place"], .guide-pied [data-action="importer"]')].filter((e) => e.dataset.media === void 0 && e.getAttribute("aria-hidden") !== "true");
+  const legende = (fin = page === CLES.length + 1) => guide ? window.__pcvIcones.legende([
+    [[5, 6], G(PAGES_GUIDE[page] === "grille" ? "grille.essayer" : PAGES_GUIDE[page] === "applis" ? "cartes" : "pages")],
+    ["stick-droit", G("pages")],
+    ...PAGES_GUIDE[page] === "place" ? [[4, G("place.geste")]] : [],
+    [2, G(page ? "precedent" : "passer")],
+    [1, racine.querySelector(".sel")?.getAttribute("aria-label") || racine.querySelector(".sel")?.querySelector("b, h2")?.textContent || racine.querySelector(".sel")?.textContent || G(PAGES_GUIDE[page] === "fin" ? "fin.action" : page === 0 ? "commencer" : "continuer")]
+  ]) : window.__pcvIcones.legende(window.__pcvLegendeDe([page > 0 && [5, "\u25C0"], page > 0 && !fin && [6, "\u25B6"], [1, T(page >= CLES.length ? "terminer" : page === 0 ? choix ? "passer" : "decouvrir" : page === 1 && choix ? "sommaire" : "continuer")], !fin && !(page === 0 && choix) && [2, T("passer")]].filter(Boolean)));
+  const commandesGuide = () => [...racine.querySelectorAll('.guide-page button, .guide-page [data-appli], .guide-page [data-action="place"], .guide-pied [data-action="importer"]')].filter((e) => e.getAttribute("aria-hidden") !== "true");
   const marquerGuide = () => {
     const liste = commandesGuide();
     if (choix >= liste.length) choix = -1;
-    liste.forEach((e, i) => {
-      e.classList.toggle("sel", i === choix);
-      if (e.dataset.reponse !== void 0) e.classList.toggle("principal", i === choix);
-    });
-    liste[choix]?.scrollIntoView?.({ block: "nearest" });
-    racine.scrollLeft = racine.scrollTop = 0;
+    liste.forEach((e, i) => e.classList.toggle("sel", i === choix));
     dessinerLegende();
-  };
-  const naviguerGuide = (b) => {
-    const liste = commandesGuide(), d = b === 9 || b === 11 ? -1 : 1, cible = liste[choix];
-    if (PAGES_GUIDE[page] === "confid") {
-      choix = Math.max(0, Math.min(liste.length - 1, choix + d));
-      marquerGuide();
-      return;
-    }
-    if ((b === 11 || b === 12) && !cible) return;
-    if (!cible) choix = d < 0 ? liste.length - 1 : Math.min(0, liste.length - 1);
-    else if (b === 9 || b === 10) choix = Math.max(-1, Math.min(liste.length - 1, choix + d));
-    else if (cible.dataset.reglage) {
-      if (cible.getAttribute("aria-checked") === "true" !== d > 0) cible.click();
-    } else {
-      const r = cible.getBoundingClientRect();
-      const voisins = liste.map((e, i) => ({ i, r: e.getBoundingClientRect() })).filter((v) => v.r.top < r.bottom && v.r.bottom > r.top && d * (v.r.left - r.left) > 0).sort((a, b2) => Math.abs(a.r.left - r.left) - Math.abs(b2.r.left - r.left));
-      if (voisins.length) choix = voisins[0].i;
-    }
-    marquerGuide();
   };
   const choisirCarteGuide = (c) => {
     choix = 0;
@@ -741,8 +581,6 @@
   const deplacer = (d) => {
     const suivante = Math.max(0, Math.min(guide ? PAGES_GUIDE.length - 1 : CLES.length + 1, page + d));
     if (suivante === page) return;
-    importGuide = null;
-    questionGuide = 0;
     page = suivante;
     choix = guide ? -1 : 0;
     dessiner();
@@ -751,37 +589,27 @@
   const avancerCarte = (d) => {
     if (d > 0 && carteGuide === applisGuide().length - 1 || d < 0 && carteGuide <= 0) return deplacer(d);
     survolGuide(Math.max(0, Math.min(applisGuide().length - 1, Math.max(0, carteGuide) + d)));
-    const liste = commandesGuide();
-    if (liste[choix]?.dataset.appli) choix = liste.indexOf(racine.querySelectorAll("[data-appli]")[carteGuide]);
     marquerGuide();
   };
   const continuer = () => guide && PAGES_GUIDE[page] === "applis" ? avancerCarte(1) : guide ? PAGES_GUIDE[page] === "fin" ? fermer() : deplacer(1) : page >= CLES.length ? fermer() : deplacer(1);
   const touche = (b) => {
-    if (!ouverte || suspendu || guide && window.__pcvDossiers?.modal?.()) return false;
+    if (!ouverte || suspendu) return false;
     if (guide) {
       const cle = PAGES_GUIDE[page];
-      if (importGuide) {
-        if (b === 2 || b === 5) etapeGuide(-1);
-        else if (b === 6) etapeGuide(1);
-        else if ([9, 10, 11, 12].includes(b)) naviguerGuide(b);
-        else if (b === 1) {
-          const cible = commandesGuide()[choix];
-          if (cible) cible.click();
-          else etapeGuide(1);
-        }
-        return true;
-      }
       if (cle === "grille" && (b === 5 || b === 6)) {
         zoomGuide(b === 5 ? -1 : 1);
         marquerGuide();
       } else if (cle === "applis" && (b === 5 || b === 6)) avancerCarte(b === 5 ? -1 : 1);
-      else if (b === 5 || b === 6) deplacer(b === 5 ? -1 : 1);
+      else if (b === 5 || b === 6 || b === 26 || b === 27) deplacer(b === 5 || b === 26 ? -1 : 1);
       else if (cle === "place" && b === 4) basculerPlace();
       else if (cle === "applis" && (b === 11 || b === 12)) avancerCarte(b === 11 ? -1 : 1);
-      else if ([9, 10, 11, 12].includes(b)) naviguerGuide(b);
-      else if (b === 2) {
-        if (cle === "confid") avancerQuestion(-1);
-        else if (page) deplacer(-1);
+      else if ([9, 10, 11, 12].includes(b)) {
+        const liste = commandesGuide();
+        const d = [9, 11].includes(b) ? -1 : 1;
+        choix = choix < 0 ? d < 0 ? liste.length - 1 : Math.min(0, liste.length - 1) : Math.max(-1, Math.min(liste.length - 1, choix + d));
+        marquerGuide();
+      } else if (b === 2) {
+        if (page) deplacer(-1);
         else fermer();
       } else if (b === 1) {
         const cible = commandesGuide()[choix];
@@ -819,54 +647,36 @@
   racine.onclick = (e) => {
     if (!gestes.accepter(e)) return;
     const z = e.target.closest("[data-z]");
-    if (guide && PAGES_GUIDE[page] === "grille" && z) return zoomGuide(+z.dataset.z);
+    if (guide && page === 1 && z) return zoomGuide(+z.dataset.z);
     if (guide && e.target.closest('[data-action="place"]')) return basculerPlace();
     const b = e.target.closest("button, [data-appli]");
     if (!b) return;
-    if (guide && b.dataset.media !== void 0) {
-      const zone = b.closest("[data-medias]");
-      if (Number(zone.dataset.index || 0) !== +b.dataset.media) montrerMedia(zone, +b.dataset.media, true);
-      return;
-    }
     if (guide && b.dataset.cartePas) {
       if (Number(b.dataset.cartePas) < 0 && carteGuide === 0) deplacer(-1);
       else avancerCarte(Number(b.dataset.cartePas));
       return;
     }
     if (guide && b.dataset.appli) {
-      b.querySelectorAll("video").forEach((v) => {
-        v.currentTime = 0;
-      });
+      const v = b.querySelector("video");
+      if (v) v.currentTime = 0;
       return choisirCarteGuide(b);
     }
     if (b.dataset.page !== void 0) {
       if (page === +b.dataset.page) return;
-      importGuide = null;
-      questionGuide = 0;
       page = +b.dataset.page;
       choix = guide ? -1 : 0;
       dessiner();
-    } else if (guide && b.dataset.reponse !== void 0) validerQuestion(+b.dataset.reponse);
-    else if (guide && b.dataset.importGuide) ouvrirEtape(b.dataset.importGuide);
-    else if (guide && b.dataset.action === "import-retour") etapeGuide(-1);
-    else if (guide && b.dataset.action === "import-suite") etapeGuide(1);
-    else if (guide && b.dataset.reglage === "spotpass") {
-      if (window.__pcvSpotPass?.actif()) window.__pcvSpotPass.desactiver();
-      else window.__pcvSpotPass?.activer();
+    } else if (guide && b.dataset.reglage) {
+      const c = b.dataset.reglage;
+      if (c === "spotpass") {
+        if (window.__pcvSpotPass?.actif()) window.__pcvSpotPass.desactiver();
+        else window.__pcvSpotPass?.activer();
+      } else window.__pcvSteamU?.basculerConfidentialite(c);
       dessiner();
     } else if (guide && b.dataset.action === "importer") reglerGuide();
     else if (b.dataset.action === "fermer") fermer();
     else if (b.dataset.action === "precedent") deplacer(-1);
     else continuer();
-  };
-  const etapeGuide = (d) => {
-    const e = importGuide;
-    if (!e) return;
-    if (e.n + d < 0 || e.n + d >= e.total) {
-      importGuide = null;
-      choix = -1;
-      dessiner();
-    } else ouvrirEtape(e.id, e.n + d);
   };
   racine.onpointerover = (e) => {
     const c = e.target.closest("[data-appli]");
@@ -885,16 +695,11 @@
       if (Math.abs(a.dx) > 40 * innerHeight / 800 && Math.abs(a.dx) > Math.abs(a.dy)) avancerCarte(a.dx < 0 ? 1 : -1);
       return;
     }
-    if (guide && window.__pcvDossiers?.modal?.()) return;
-    if (importGuide) {
-      if (Math.abs(a.dx) > 40 * innerHeight / 800 && Math.abs(a.dx) > Math.abs(a.dy)) etapeGuide(a.dx < 0 ? 1 : -1);
-      return;
-    }
     if (page > 0 && Math.abs(a.dx) > 40 * innerHeight / 800 && Math.abs(a.dx) > Math.abs(a.dy)) deplacer(a.dx < 0 ? 1 : -1);
   } });
   const clavier = (e) => {
     const b = { ArrowLeft: 11, ArrowRight: 12, ArrowUp: 9, ArrowDown: 10, Escape: 2, Enter: 1, x: 3, y: 4, q: 5, e: 6 }[e.key];
-    if (!ouverte || suspendu || guide && window.__pcvDossiers?.modal?.() || !b) return;
+    if (!ouverte || suspendu || !b) return;
     e.stopImmediatePropagation();
     e.preventDefault();
     if (b === 1) {
@@ -942,29 +747,9 @@
     }
   };
   (window.__pcvManette ||= {}).bienvenue = touche;
-  let stickDroit = null;
-  const ecouterStickDroit = (oui) => {
-    const I = (window.SteamClient || O.SteamClient)?.Input;
-    if (stickDroit) {
-      stickDroit.unregister?.();
-      I?.EnableControllerAnalogInputMessages?.(false);
-      stickDroit = null;
-    }
-    if (!oui) return;
-    const positions = /* @__PURE__ */ new Map();
-    I?.EnableControllerAnalogInputMessages?.(true);
-    stickDroit = I?.RegisterForControllerAnalogInputMessages?.((i, source, _, x, y) => {
-      if (source !== 47) return;
-      const p = positions.get(i), maintenant = performance.now();
-      positions.set(i, { x, y, dernier: p?.dernier ?? -Infinity });
-      if (!p || !ouverte || !guide || suspendu || window.__pcvDossiers?.modal?.() || window.__pcvSteamDessus?.()) return;
-      const dx = x - p.x, dy = y - p.y, delta = Math.abs(dx) > Math.abs(dy) ? dx : dy;
-      if (!delta || maintenant - p.dernier < 400) return;
-      positions.get(i).dernier = maintenant;
-      if (importGuide) etapeGuide(Math.sign(delta));
-      else deplacer(Math.sign(delta));
-    });
-  };
+  const stickDroit = (window.SteamClient || O.SteamClient)?.Input?.RegisterForControllerInputMessages((_, source, appuye) => {
+    if (appuye && (source === 26 || source === 27) && ouverte && guide && !suspendu && !window.__pcvSteamDessus?.()) touche(source);
+  });
   const suivi = setInterval(verifier, 250);
   const attendu = () => {
     const v = version();
@@ -990,7 +775,7 @@
     masquer: () => ecrire(MASQUE, version()),
     liste: () => CLES.map((c) => `<li><b>${ech(T(c + ".titre"))}</b> : ${texte(c)}</li>`).join(""),
     detruire: () => {
-      ecouterStickDroit(false);
+      stickDroit?.unregister?.();
       symboles.disconnect();
       arreterFilms();
       ouverte = false;

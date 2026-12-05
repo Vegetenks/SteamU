@@ -49,15 +49,7 @@
   }).catch(() => {
   });
   const pc = (v) => Math.round(v * 100) + " %";
-  const tdpLu = () => {
-    const r = O.__pcvTdpReel, w = r > 0 ? r : client().steamos_tdp_limit_enabled ? client().steamos_tdp_limit : tdp.max;
-    return Math.max(0, Math.min(1, (w - tdp.min) / (tdp.max - tdp.min)));
-  };
-  const relireTdp = () => B.callPlugin(window.__pcvGreffon.nom, "tdp_reel").then((w) => {
-    O.__pcvTdpReel = w;
-    e.racine.querySelectorAll('[data-curseur="tdp"]:not(.regle)').forEach((c) => peindreCurseur(c, tdpLu()));
-  }).catch(() => {
-  });
+  const tdpLu = () => client().steamos_tdp_limit_enabled ? Math.max(0, Math.min(1, (client().steamos_tdp_limit - tdp.min) / (tdp.max - tdp.min))) : 1;
   const CURSEURS = {
     lum: { lire: () => val(systeme().DisplayBrightness), ecrire: (v) => systeme().SetDisplayBrightness(v), texte: pc, pas: 0.05 },
     vol: { lire: () => appareil(SORTIE).getDeviceVolume(SORTIE), ecrire: (v) => appareil(SORTIE).setDeviceVolume(SORTIE, v), texte: pc, pas: 0.05 },
@@ -66,7 +58,6 @@
       lire: tdpLu,
       ecrire: (v) => {
         const w = Math.round(tdp.min + v * (tdp.max - tdp.min));
-        O.__pcvTdpReel = v >= 1 ? tdp.max : w;
         if (v >= 1) return window.__pcvModes.tdp(void 0, false);
         window.__pcvModes.tdp(w, true);
       },
@@ -339,26 +330,8 @@
   const wifiVoile = () => e.$(".wifi-motdepasse");
   const wifiChamp = () => e.$("#pcv-wifi-secret");
   const wifiClavier = () => window.__pcvClavier ? window : principale().m_BrowserWindow;
-  const wifiDegager = (oui) => {
-    const r = e.racine, f = wifiVoile().querySelector(".fenetre"), md = oui && principale().m_BrowserWindow.document;
-    const k = md && md.querySelector('[class*="KeyTheme_"]')?.closest('[class*="Layout_"]')?.parentElement?.getBoundingClientRect();
-    if (!k?.height) {
-      h.style.removeProperty("background");
-      r.style.clipPath = f.style.translate = "";
-      return;
-    }
-    const m = md.body.getBoundingClientRect(), x = (v) => (v - m.left) / m.width * 100 + "%", y = (v) => (v - m.top) / m.height * 100 + "%";
-    h.style.setProperty("background", "none", "important");
-    r.style.clipPath = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${x(k.left)} ${y(k.top)}, ${x(k.right)} ${y(k.top)}, ${x(k.right)} ${y(k.bottom)}, ${x(k.left)} ${y(k.bottom)}, ${x(k.left)} ${y(k.top)})`;
-    f.style.translate = "";
-    const b = r.getBoundingClientRect(), g = f.getBoundingClientRect();
-    const trop = (g.bottom - b.top) / b.height + 0.015 - (k.top - m.top) / m.height, haut = (g.top - b.top) / b.height;
-    if (trop > 0) f.style.translate = `0 ${-Math.min(trop, haut) * parseFloat(r.style.height)}px`;
-  };
   const fermerWifi = () => {
     if (!wifiFenetre) return;
-    wifiFenetre.abo?.Unsubscribe();
-    wifiDegager(false);
     wifiClavier().__pcvClavierCacher?.();
     wifiChamp().value = "";
     wifiChamp().blur();
@@ -386,8 +359,6 @@
   };
   const saisirWifi = () => {
     if (!wifiFenetre || wifiFenetre.occupe) return;
-    wifiFenetre.abo ||= principale().VirtualKeyboardManager?.IsShowingVirtualKeyboard?.Subscribe((v) => setTimeout(() => Promise.all(wifiVoile().getAnimations({ subtree: true }).map((a) => a.finished.catch(() => {
-    }))).then(() => wifiDegager(v && !!wifiFenetre)), v ? 400 : 0));
     if (!wifiClavier().__pcvClavier?.(wifiChamp())) wifiChamp().focus();
   };
   const connecterWifi = async () => {
@@ -510,25 +481,18 @@
     ouvrirSous("batt");
     peindreBatterie();
     const { branche, s } = etatPile(p);
-    const peindre2 = (b) => {
-      const lignes = [
-        [branche ? T("acces.branchee", "Branch\xE9e") : s > 0 ? T("acces.sur_batterie_reste", "Sur batterie, il te reste") : T("acces.sur_batterie", "Sur batterie"), branche ? Math.round(p.percent * 100) >= 99 ? T("acces.charge_terminee", "charge termin\xE9e") : T("acces.en_charge", "en charge") : s > 0 ? T("acces.temps_restant", "environ {temps}", { temps: duree(s) }) : Math.round(p.percent * 100) + " %"],
-        [T("acces.consommation", "La console consomme"), b.watts != null && b.watts.toLocaleString(LOCALE()) + " W"],
-        [T("acces.sante_batterie", "Sant\xE9 de la batterie"), b.sante != null && `${b.sante >= 90 ? T("acces.sante_tresbonne", "tr\xE8s bonne") : b.sante >= 80 ? T("acces.sante_bonne", "bonne") : T("acces.sante_fatiguee", "fatigu\xE9e")} (${b.sante} %)`, b.sante >= 80 ? "vert" : ""],
-        [T("acces.cycles_charge", "Cycles de charge"), b.cycles != null && String(b.cycles)]
-      ].filter(([, v]) => v);
-      if (B.battery()?.present === true && sousOuvert() === "batt") e.$(".details-batt").innerHTML = lignes.map(([k, v, c]) => `<div class="ligne fixe">${k}<span class="${c || "noir"}">${esc(v)}</span></div>`).join("");
-    };
-    peindre2({});
-    let delai;
+    let b = {};
     try {
-      peindre2(await Promise.race([B.callPlugin(window.__pcvGreffon.nom, "batterie"), new Promise((_, non) => {
-        delai = setTimeout(non, 4e3);
-      })]) || {});
+      b = await B.callPlugin(window.__pcvGreffon.nom, "batterie") || {};
     } catch (x) {
-    } finally {
-      clearTimeout(delai);
     }
+    const lignes = [
+      [branche ? T("acces.branchee", "Branch\xE9e") : T("acces.sur_batterie_reste", "Sur batterie, il te reste"), branche ? Math.round(p.percent * 100) >= 99 ? T("acces.charge_terminee", "charge termin\xE9e") : T("acces.en_charge", "en charge") : s > 0 && T("acces.temps_restant", "environ {temps}", { temps: duree(s) })],
+      [T("acces.consommation", "La console consomme"), b.watts != null && b.watts.toLocaleString(LOCALE()) + " W"],
+      [T("acces.sante_batterie", "Sant\xE9 de la batterie"), b.sante != null && `${b.sante >= 90 ? T("acces.sante_tresbonne", "tr\xE8s bonne") : b.sante >= 80 ? T("acces.sante_bonne", "bonne") : T("acces.sante_fatiguee", "fatigu\xE9e")} (${b.sante} %)`, b.sante >= 80 ? "vert" : ""],
+      [T("acces.cycles_charge", "Cycles de charge"), b.cycles != null && String(b.cycles)]
+    ].filter(([, v]) => v);
+    if (B.battery()?.present === true && sousOuvert() === "batt") e.$(".details-batt").innerHTML = lignes.map(([k, v, c]) => `<div class="ligne fixe">${k}<span class="${c || "noir"}">${esc(v)}</span></div>`).join("");
   };
   const greffons = () => window.__pcvDecky.liste();
   const peindreListe = () => {
@@ -578,7 +542,6 @@
     if (b.__sig !== sig) {
       b.__sig = sig;
       b.innerHTML = l.map((p) => `<span class="tuile-c" data-a="greffon:${esc(p.name)}"><span class="ico-c">${icone(p)}</span><b>${esc(p.name)}</b></span>`).join("");
-      b.querySelectorAll(".ico-c > :not(svg) > svg").forEach((s) => s.parentElement.setAttribute("data-pcv-enveloppe", ""));
     }
     const t = [...b.children], i = l.findIndex((p) => p.name === nom);
     t.forEach((x, k) => x.classList.toggle("on", k === i));
@@ -1699,6 +1662,7 @@
     }
   };
   const ADAPTER = {
+    // Speed Test : ses courbes ont une largeur fixe (140 px, sans viewBox) ; elles s'étirent sur la largeur de leur colonne
     // (12/11, l'auteur) MagicPods, sa page d'origine ouverte par « Réglages de MagicPods » (mp.etat « leur ») : ce que notre panneau fait déjà
     // n'y revient pas (ses batteries, son contrôle du bruit, la pause à l'oreille, le micro HD, la conversation). Reconnu par SA commande
     // (le texte de son onChange) et par le dessin de ses batteries ; une autre version où rien ne correspond : rien n'est caché. Sa page
@@ -1718,8 +1682,6 @@
       }
       c.toggleAttribute("data-pcv-mp-leur", ici);
     },
-    // Speed Test : ses courbes ont une largeur fixe (140 px, sans viewBox) ; elles s'étirent sur la largeur de leur colonne (leur div
-    // parent marqué data-pcv-courbe pour le thème, v0.4 : plus de :has())
     "Speed Test": (c) => {
       for (const g of c.querySelectorAll("svg[width][height]:not([viewBox])")) if (g.querySelector("path")) {
         g.setAttribute("viewBox", `0 0 ${g.getAttribute("width")} ${g.getAttribute("height")}`);
@@ -1727,7 +1689,6 @@
         const k = g.clientHeight / g.getAttribute("height") / (g.clientWidth / g.getAttribute("width") || 1);
         for (const t of g.querySelectorAll("text")) Object.assign(t.style, { transformBox: "fill-box", transformOrigin: "0 50%", transform: `scaleX(${k.toFixed(3)})` });
       }
-      for (const g of c.querySelectorAll('svg[preserveAspectRatio="none"]')) if (g.parentElement?.tagName === "DIV") g.parentElement.setAttribute("data-pcv-courbe", "");
     }
   };
   const fibre = (el) => el && el[Object.keys(el).find((k) => k.startsWith("__reactFiber"))];
@@ -2558,19 +2519,13 @@
     prendre(p);
     ranger(c);
   };
-  const marquer = (c) => {
-    for (const x of c.querySelectorAll(':scope > .Panel > {{Title@QuickAccessMenu}} div[style*="margin-right: auto"]')) x.toggleAttribute("data-pcv-sans-commande", !x.querySelector("button, .Focusable"));
-    for (const x of c.querySelectorAll(`${CHAMP} > {{FieldLabelRow@FieldLabel}}`)) x.toggleAttribute("data-pcv-vide", !x.querySelector("*:not(:empty)"));
-  };
   let suiviGreffon = null;
   const suivreGreffon = (c) => {
     if (suiviGreffon?.c === c) return;
     suiviGreffon?.disconnect();
     let t = 0;
     const relire = () => {
-      if (!cadre) return;
-      marquer(c);
-      if (cadre.main?.brut) return;
+      if (!cadre || cadre.main?.brut) return;
       if (main(c) || MAIN[c.dataset.pcvGreffon]?.brut) return;
       replis(c);
       ADAPTER[c.dataset.pcvGreffon]?.(c);
@@ -3151,11 +3106,9 @@
       }
       return quitterCadre();
     },
-    // (02/12) fenêtre Wi-Fi : les touches vont au clavier de Steam seulement tant qu'il est ouvert (comme barre-haut.js,
-    // clavierOuvert) ; le seul focus du champ les donnait toutes à Steam, la manette ne quittait plus le champ
     // dans le cadre, les touches vont au contenu de Steam (sa navigation), sauf B et ses changements d'onglet (LB RB LT RT :
     // touche() ci-dessous : d'un greffon à l'autre, sinon le son du bord ; B ramène à la liste)
-    laisser: (b) => !!wifiFenetre && !!principale().VirtualKeyboardManager?.IsShowingVirtualKeyboard?.Value || !!cadre && !cadre.panne && !cadre.main && b !== 2 && !(b >= 5 && b <= 8) || b === 2 && !!cadre && surcouche(),
+    laisser: (b) => !!wifiFenetre && d.activeElement === wifiChamp() || !!cadre && !cadre.panne && !cadre.main && b !== 2 && !(b >= 5 && b <= 8) || b === 2 && !!cadre && surcouche(),
     y: (el) => el.dataset.y === "wifi-afficher" ? afficherWifi() : el.dataset.y.startsWith("main:") ? agirMain(el.dataset.y.slice(5)) : el.dataset.y.startsWith("oublier:") ? oublier(el.dataset.y.slice(8)) : reglages(el.dataset.y),
     // LB / RB : un lecteur à l'autre ; X : lecture / pause du lecteur montré
     // (15/10 soir, l'auteur) LB / RB : morceau précédent / suivant (le lecteur revient au début du morceau s'il joue
@@ -3178,7 +3131,6 @@
       fermerCadre();
       regler(null);
       peindre();
-      relireTdp();
       queueMicrotask(ouvrirPluginDemande);
     },
     minute: peindre,

@@ -783,14 +783,6 @@
     }
     return true;
   };
-  const clavier = (e) => {
-    if (!S.actif || e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
-    const b = { ArrowUp: 9, ArrowDown: 10, ArrowLeft: 11, ArrowRight: 12 }[e.key];
-    if (!b || (e.composedPath?.() || [e.target]).some((el) => el?.matches?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])'))) return;
-    window.__pcvPrendre?.({ detail: { button: b }, stopPropagation: () => e.stopImmediatePropagation(), preventDefault: () => e.preventDefault() });
-  };
-  window.removeEventListener?.("keydown", window.__pcvStockage?.clavier, true);
-  window.addEventListener?.("keydown", clavier, true);
   const tuile = () => document.querySelector('.PageListColumn [role=tab][id$="/settings/storage"]');
   const doitMontrer = () => document.body.dataset.pcvPage === "parametres" && tuile()?.getAttribute("aria-selected") === "true" && !window.__pcvSteamU?.ouvert?.() && !window.__pcvEcran?.ouvert?.();
   const ouvrir = () => {
@@ -828,7 +820,7 @@
     S.dep.p = e.flProgress;
     page.querySelector(".jq.dep .prog b")?.style.setProperty("--p", e.flProgress);
   }
-  window.__pcvStockage = { ouvert: () => S.actif, etat: () => ({ ...S, choix: S.choix && [...S.choix] }), agir, progres, veiller, clavier, essai: (d) => {
+  window.__pcvStockage = { ouvert: () => S.actif, etat: () => ({ ...S, choix: S.choix && [...S.choix] }), agir, progres, veiller, essai: (d) => {
     banc = !!d;
     disques = d || [];
     lire();

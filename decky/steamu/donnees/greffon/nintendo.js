@@ -90,7 +90,7 @@
       #pcv-verrou p { margin: 0; font-size: calc(var(--u) * 26); line-height: 1.35; }
       #pcv-verrou ul { list-style: none; margin: calc(var(--u) * 16) 0 calc(var(--u) * 32); padding: 0; font-size: calc(var(--u) * 29); font-weight: 800; }
       #pcv-verrou li { margin: calc(var(--u) * 6) 0; }
-      #pcv-verrou li::before { content: "\u25CF "; color: var(--pcv-accent, #2fb8ff); font-family: var(--pcv-police-puce, sans-serif); }
+      #pcv-verrou li::before { content: "\u25CF "; color: var(--pcv-accent, #2fb8ff); }
       #pcv-verrou button { border: 0; font: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: calc(var(--u) * 14); }
       #pcv-verrou .ajouter { padding: calc(var(--u) * 22) calc(var(--u) * 50); border-radius: 999px; background: var(--pcv-accent, #2fb8ff); color: var(--pcv-sur-accent); font-size: calc(var(--u) * 33); font-weight: 800;
         box-shadow: inset 0 3px 1px rgba(255,255,255,.5), 0 calc(var(--u) * 6) calc(var(--u) * 18) rgba(0,0,0,.18); }

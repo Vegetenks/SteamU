@@ -904,7 +904,6 @@
     ramasser(m);
   };
   let racine = null, hote = null, vue = "hall", sel = 1, mJeu = null, boucle = 0, minuteries = [], boiteOuverte = false, gainOuvert = null, ficheOuverte = null;
-  let seule = null;
   const $ = (s) => racine?.querySelector(s);
   const plus_tard = (f, ms) => {
     const t = setTimeout(f, ms);
@@ -1102,7 +1101,6 @@
   
   .pcv-arcade .boite { position: absolute; inset: 0; z-index: 50; background: linear-gradient(180deg, #fff7d6, #ffe3ef); transform: translateY(105%); transition: transform .45s cubic-bezier(.3,1.15,.45,1); }
   .pcv-arcade .boite.on { transform: none; }
-  .pcv-arcade.seule { background: none; pointer-events: none; } .pcv-arcade.seule .boite { pointer-events: auto; }
   .pcv-arcade.boite-on .salle, .pcv-arcade.boite-on .jeu { visibility: hidden; }   
   .pcv-arcade .boite .tete-b { position: absolute; left: 22u; top: 14u; display: flex; align-items: center; gap: 12u; height: 56u; padding: 0 22u 0 7u; border-radius: 28u; background: var(--pcv-carte); box-shadow: 0 4u 0 rgba(200,90,140,.16); }
   .pcv-arcade .boite .tete-b b { font-size: 22u; font-weight: 900; } .pcv-arcade .boite .tete-b small { font-size: 14u; font-weight: 800; color: #9a7aa8; }
@@ -1969,33 +1967,6 @@
     majHud();
     majCote();
     if (vue === "machine") demarrer();
-    if (seule) finSeule();
-  };
-  const finSeule = () => {
-    const r = seule, r0 = racine;
-    seule = null;
-    setTimeout(() => racine === r0 && fermer(), 480);
-    r();
-  };
-  const ouvrirBoiteSeule = async (conteneur, retour) => {
-    fermer();
-    if (!conteneur) return false;
-    const r0 = racine = document.createElement("div");
-    racine.className = "pcv-arcade seule";
-    racine.innerHTML = `<style>${STYLE}</style><div class="boite"></div>`;
-    racine.addEventListener("click", (e) => {
-      if (e.target.closest('[data-action="fermer-boite"]')) {
-        e.stopPropagation();
-        fermerBoite();
-      }
-    });
-    conteneur.appendChild(racine);
-    seule = retour;
-    await chargerIndex();
-    if (racine !== r0) return false;
-    void racine.offsetWidth;
-    ouvrirBoite();
-    return true;
   };
   const afficherSerie = () => {
     const o = bs.ordre[bs.s], el = $(".boite");
@@ -2030,10 +2001,9 @@
     return Math.max(0, s ? s.lots.findIndex((f) => possede(b, `${s.id}/${f}`)) : 0);
   };
   const colonnes = () => {
-    const gr = $(".boite .grille");
-    return gr ? Math.max(1, getComputedStyle(gr).gridTemplateColumns.split(" ").filter(Boolean).length) : 1;
+    const gr = $(".boite .grille"), c = gr?.querySelector(".case");
+    return c ? Math.max(1, Math.round((gr.clientWidth - 20) / (c.offsetWidth + 10 * innerHeight / 800))) : 1;
   };
-  const pasGrille = (g, b, n, k) => b === 11 ? g - 1 : b === 12 ? Math.min(n - 1, g + 1) : b === 9 ? g >= k ? g - k : g : b === 10 ? Math.floor(g / k) < Math.floor((n - 1) / k) ? Math.min(n - 1, g + k) : g : g;
   const marquerGrille = () => {
     const el = $(".boite");
     el.classList.toggle("grille-active", bs.zone === "g");
@@ -2095,7 +2065,6 @@
     boiteOuverte = false;
     racine.classList.remove("boite-on");
     $(".boite").classList.remove("on");
-    if (seule) finSeule();
     coller(acte === "morceau" ? f.morceaux[f.k] : f.id);
   };
   const capter = (el, e) => {
@@ -2222,7 +2191,6 @@
   const pasManette = 26;
   const touche = (b) => {
     if (!racine) return false;
-    if (seule && !boiteOuverte) return true;
     if (gainOuvert) {
       const g = gainOuvert, n = g.actes.length;
       if (b === 11 || b === 12) {
@@ -2292,14 +2260,16 @@
         return true;
       }
       const n = bs.ordre[bs.s]?.s.lots.length || 0, k = colonnes();
-      if (b === 1) {
+      if (b === 11) {
+        if (bs.g % k === 0) {
+          bs.zone = "s";
+        } else bs.g--;
+      } else if (b === 12) bs.g = Math.min(n - 1, bs.g + 1);
+      else if (b === 9) bs.g = Math.max(0, bs.g - k);
+      else if (b === 10) bs.g = Math.min(n - 1, bs.g + k);
+      else if (b === 1) {
         ouvrirFiche();
         return true;
-      }
-      if ([9, 10, 11, 12].includes(b)) {
-        const g = pasGrille(bs.g, b, n, k);
-        if (g < 0) bs.zone = "s";
-        else bs.g = g;
       }
       son("bouge");
       marquerGrille();
@@ -2411,7 +2381,6 @@
     racine = null;
     mJeu = null;
     boiteOuverte = false;
-    seule = null;
     gainOuvert = null;
     ficheOuverte = null;
     vue = "hall";
@@ -2420,13 +2389,11 @@
     ouvrir,
     fermer,
     touche,
-    boite: ouvrirBoiteSeule,
     info,
     collection: () => Object.keys(boite()),
     surColler: null,
     charger: chargerIndex,
     exemplaires,
-    lireSucces,
     banc: () => ({ machine: mJeu, machines, sel, vue, geler: (v) => gel = v, simuler: (s) => {
       for (let k = 0; k < s * 120; k++) avancer(mJeu, 1 / 120);
     } })

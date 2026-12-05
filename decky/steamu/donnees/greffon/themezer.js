@@ -44,12 +44,22 @@
       pomper();
     };
     const pomper = () => {
-      while (enCours < 4 && enFile.length) {
+      while (enCours < 2 && enFile.length) {
         const k = enFile.shift(), [id, ecran] = k.split(":");
         enCours++;
         appeler("themezer_apercu", cle, id, +ecran).then((r) => {
-          M.apercus.set(k, /^http:\/\/127\.0\.0\.1:1337\//.test(r?.image) ? r.image : null);
-          if (M.apercus.size > 600) M.apercus.delete(M.apercus.keys().next().value);
+          if (!r || typeof r.b64 !== "string" || !/^image\/(webp|jpeg|png)$/.test(r.type)) {
+            M.apercus.set(k, null);
+            return;
+          }
+          const bin = atob(r.b64), oct = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) oct[i] = bin.charCodeAt(i);
+          M.apercus.set(k, URL.createObjectURL(new Blob([oct], { type: r.type })));
+          if (M.apercus.size > 200) {
+            const [k0, u] = M.apercus.entries().next().value;
+            if (u) URL.revokeObjectURL(u);
+            M.apercus.delete(k0);
+          }
         }).catch(() => {
         }).finally(() => {
           enAttente.delete(k);

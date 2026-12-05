@@ -20,17 +20,6 @@ def _iw(interface, valeur=None):
     except (OSError, subprocess.SubprocessError): return None
     return "on" if "Power save: on" in s else "off" if "Power save: off" in s else None
 
-def tdp_reel():
-    try:
-        from jeepney import DBusAddress, Properties
-        from jeepney.io.blocking import open_dbus_connection
-        a = DBusAddress("/com/steampowered/SteamOSManager1", bus_name="com.steampowered.SteamOSManager1", interface="com.steampowered.SteamOSManager1.TdpLimit1")
-        with open_dbus_connection(bus=f"unix:path=/run/user/{os.getuid()}/bus", enable_fds=False) as con:
-            v = con.send_and_get_reply(Properties(a).get("TdpLimit"), timeout=1).body[0]
-        v = v[1] if isinstance(v, tuple) else v
-        return int(v) if isinstance(v, (int, float)) and v > 0 else None
-    except Exception: return None
-
 class Economie:
     def __init__(self, fichier, racine="", iw=_iw):
         self.f, self.r, self.iw = pathlib.Path(fichier), racine, iw

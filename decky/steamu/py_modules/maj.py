@@ -24,24 +24,18 @@ def _origine(u):
     p = urllib.parse.urlsplit(u)
     return (p.scheme, p.netloc)
 
-def manifeste_permis(u):
-    try: p = urllib.parse.urlsplit(u)
-    except ValueError: return False
-    return (p.scheme == "https" and p.hostname in ("github.com", "raw.githubusercontent.com") and p.port is None
-            and not p.username and not p.password and p.path.startswith("/" + DEPOT + "/"))
-
 def verifier(installee, manifeste=""):
     manifeste = manifeste or MANIFESTE
-    if not manifeste_permis(manifeste): return {}
+    if _origine(manifeste)[0] not in ("http", "https"): return {}
     from infinimii import _contexte
     with urllib.request.urlopen(manifeste, timeout=DELAI, context=_contexte()) as r:
         m = json.loads(r.read(TAILLE_MAX))
     v, url, h = str(m.get("version", "")), str(m.get("url", "")), str(m.get("sha256", "")).lower()
-    if not (re.fullmatch(VERSION, v) and canal_de(v) == "stable" and _origine(url) == _origine(manifeste) and re.fullmatch(r"[0-9a-f]{64}", h)): return {}
+    if not (_cle(v) and canal_de(v) == "stable" and _origine(url) == _origine(manifeste) and re.fullmatch(r"[0-9a-f]{64}", h)): return {}
     if not plus_recente(v, installee): return {}
     n = m.get("notes") if isinstance(m.get("notes"), dict) else {}
     notes = {k: [str(l)[:400] for l in n[k][:30]] for k in ("fr", "en", "es") if isinstance(n.get(k), list)}
-    return signee({"version": v, "url": url, "sha256": h, "notes": notes})
+    return {"version": v[:40], "url": url, "sha256": h, "notes": notes}
 
 DEPOT = "Vegetenks/SteamU"
 API_PUBLICATIONS = "https://api.github.com/repos/" + DEPOT + "/releases?per_page=30"
@@ -88,59 +82,12 @@ def choisir(publications, canal, installee):
     return p if p and plus_recente(p["version"], installee) else {}
 
 def verifier_canal(installee, canal):
-    return signee(choisir(_publications(), canal, installee))
+    return choisir(_publications(), canal, installee)
 
 def trouver(version):
     if version and not re.fullmatch(VERSION, str(version)): return {}
     l = _publications()
-    return signee(choisir(l, "stable", "") if not version else next((p for p in l if p["version"] == version), {}))
-
-SIGNATURE = ARCHIVE + ".sig.json"
-HOTES_SIGNATURE = frozenset(("github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"))
-
-class SignatureRefusee(ValueError):
-    pass
-
-def message_maj(version, sha256):
-    return b"SteamU mise-a-jour v1\n" + json.dumps({"version": version, "canal": canal_de(version), "fichier": "SteamU-v" + version + ".zip",
-                                                     "sha256": sha256}, sort_keys=True, separators=(",", ":")).encode()
-
-class _RedirectionSignature(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        p = urllib.parse.urlsplit(newurl)
-        if not (p.scheme == "https" and p.hostname in HOTES_SIGNATURE and p.port is None and not p.username and not p.password):
-            raise ValueError("redirection refusée")
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
-
-def _lire_signature(version):
-    import urllib.error
-    from infinimii import _contexte
-    ouvreur = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(context=_contexte()), _RedirectionSignature())
-    try:
-        with ouvreur.open(SIGNATURE.format(v=version), timeout=DELAI) as r:
-            brut = r.read(TAILLE_MAX + 1)
-    except urllib.error.HTTPError: raise SignatureRefusee("signature absente")
-    if len(brut) > TAILLE_MAX: raise SignatureRefusee("signature trop grande")
-    return brut
-
-CLE_SECOURS_MAJ = bytes.fromhex("98c65cb874be3bbe1c5497352b20bae0dfa411b732582efb878c0dee40383fe6")
-
-def signee(p, cle=None):
-    if not p: return {}
-    import base64, binascii, spotpass
-    if cle is None:
-        import confiance
-        cle = confiance.cles("maj")
-    if cle == (): raise SignatureRefusee("aucune clé de mise à jour autorisée")
-    try:
-        s = json.loads(_lire_signature(p["version"]))
-        sig = base64.b64decode(s["signature"], validate=True)
-    except (ValueError, TypeError, KeyError, binascii.Error) as e:
-        if isinstance(e, SignatureRefusee): raise
-        raise SignatureRefusee("signature illisible")
-    cles = cle if isinstance(cle, tuple) else (cle,)
-    if not any(spotpass.verifier(k, message_maj(p["version"], p["sha256"]), sig) for k in cles): raise SignatureRefusee("signature invalide")
-    return p
+    return choisir(l, "stable", "") if not version else next((p for p in l if p["version"] == version), {})
 
 def message_annonce(a):
     return b"SteamU annonce preversion v1\n" + json.dumps({k: v for k, v in a.items() if k != "signature"}, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
@@ -161,9 +108,7 @@ def annonces_sures(annonces, installee, cle):
         if isinstance(a, dict) and "preversion" in a:
             try: sig = base64.b64decode(a.get("signature", ""), validate=True)
             except (TypeError, ValueError): continue
-            cles = cle if isinstance(cle, tuple) else (cle,)
-            if not (cle and "lien" not in a and preversion_bonne(a["preversion"])
-                    and any(spotpass.verifier(k, message_annonce(a), sig) for k in cles)
+            if not (cle and "lien" not in a and preversion_bonne(a["preversion"]) and spotpass.verifier(cle, message_annonce(a), sig)
                     and plus_recente(a["preversion"]["version"], installee)): continue
             a = {k: v for k, v in a.items() if k != "signature"}
         garde.append(a)

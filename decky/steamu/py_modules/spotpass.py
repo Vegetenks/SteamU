@@ -233,10 +233,10 @@ def message_visiteur(v):
     return b"SteamU visiteur v1\n" + json.dumps(v, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
 
 def visiteur_signe(m, langue):
-    import confiance   
+    from eshop import CLE_SOURCES   
     try:
         v = {k: m[k] for k in VISITEUR_SIGNE}
-        if isinstance(v["phrases"], dict) and confiance.signe_par("contenus", message_visiteur(v), base64.b64decode(m["signature"], validate=True)):
+        if isinstance(v["phrases"], dict) and verifier(CLE_SOURCES, message_visiteur(v), base64.b64decode(m["signature"], validate=True)):
             return {**v, "phrase": v["phrases"].get(langue)}
     except (TypeError, KeyError, ValueError):
         pass
@@ -312,9 +312,9 @@ def rare_bon(v):
             "entree": v["entree"], "arrivee": v.get("arrivee", "victoire"), "aura": v["aura"], "phrase": phrase}
 
 def _verifier_signe(f, message, date_gardee):
-    import confiance   
+    from eshop import CLE_SOURCES   
     if not (isinstance(f, dict) and isinstance(f.get("date"), int) and f["date"] >= date_gardee and isinstance(f.get("donnees"), dict)
-            and confiance.signe_par("contenus", message(f["date"], f["donnees"]), base64.b64decode(f["signature"], validate=True))):
+            and verifier(CLE_SOURCES, message(f["date"], f["donnees"]), base64.b64decode(f["signature"], validate=True))):
         raise ValueError("fichier refusé")
 
 def _lire_json(f):
@@ -356,11 +356,7 @@ ANNONCES = "annonces.json"
 ANNONCES_MAX = 20   
 message_annonces = message_signe(b"SteamU annonces v1\n")
 
-def annonces(dossier, canal="stable"):
-    from maj import CANAUX
-    if canal not in CANAUX: return {"annonces": []}
-    nom = ANNONCES if canal == "stable" else "annonces-" + canal + ".json"
-    garde = _relire_signe(dossier, nom, "/annonces-signees?canal=" + canal, message_annonces, _lire_json(pathlib.Path(dossier) / nom))
-    d = garde.get("donnees")
-    l = d.get("annonces") if isinstance(d, dict) and d.get("canal", "stable") == canal else None
+def annonces(dossier):
+    garde = _relire_signe(dossier, ANNONCES, "/annonces-signees", message_annonces, _lire_json(pathlib.Path(dossier) / ANNONCES))
+    l = garde.get("donnees", {}).get("annonces") if isinstance(garde.get("donnees"), dict) else None
     return {"annonces": l[:ANNONCES_MAX] if isinstance(l, list) else []}

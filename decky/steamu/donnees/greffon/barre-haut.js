@@ -323,26 +323,10 @@
         return 0;
       }
     };
-    const menuLateral = () => {
-      try {
-        return !!O.SteamUIStore.WindowStore.GamepadUIMainWindowInstance.MenuStore.m_eOpenSideMenu;
-      } catch (e) {
-        return true;
-      }
-    };
     O.__pcvJeuDevant = () => {
       try {
         const a = appidJeu();
-        return !!a && focusId() === a && !menuLateral();
-      } catch (e) {
-        return false;
-      }
-    };
-    const vus = /* @__PURE__ */ new Set();
-    const lance = () => {
-      try {
-        const a = appidJeu();
-        return !!a && !vus.has(a);
+        return !!a && focusId() === a && !O.SteamUIStore.WindowStore.GamepadUIMainWindowInstance.MenuStore.m_eOpenSideMenu;
       } catch (e) {
         return false;
       }
@@ -350,7 +334,7 @@
     appelPCV("degel_securite").catch(() => {
     });
     O.__pcvPauser = (pid) => {
-      if (!active() || lance()) return Promise.resolve();
+      if (!active()) return Promise.resolve();
       O.__pcvHomePid = pid;
       const p = O.__pcvPauseEnVol = appelPCV("figer_jeu", pid).then(() => fige(pid)).catch(() => {
       });
@@ -418,10 +402,6 @@
     let depuis = 0, tic = 0;
     window.__pcvGardePause = setInterval(() => {
       if (O.__pcvHomePid && !appidJeu()) O.__pcvHomePid = 0;
-      const l = enCours(), f = focusId();
-      for (const id of vus) if (!l.some((a) => a.appid === id)) vus.delete(id);
-      if (l.some((a) => a.appid === f)) vus.add(f);
-      if (O.__pcvHomePid && lance() && !menuLateral() && !O.__pcvReprise && !O.__pcvPauseEnVol) O.__pcvJeuReprendre(true);
       veillerDerriere();
       const devant = O.__pcvJeuDevant();
       if (O.__pcvHomePid && !devant && !O.__pcvReprise && !O.__pcvPauseEnVol && ++tic % 2 === 0) {
@@ -788,11 +768,6 @@
     } catch (e) {
     }
   };
-  window.__pcvMenuMarque = () => {
-    const m = !!window.__pcvMenuOuvert?.();
-    if (document.body.classList.contains("pcv-menu-ouvert") !== m) document.body.classList.toggle("pcv-menu-ouvert", m);
-    return m;
-  };
   const suivre = () => {
     const p = window.opener.location.pathname;
     const page = pageDe(p);
@@ -807,7 +782,8 @@
       if (c && c.hasAttribute("data-pcv-proprietes") !== oui) c.toggleAttribute("data-pcv-proprietes", oui);
     }
     {
-      const m = window.__pcvMenuMarque();
+      const m = !!window.__pcvMenuOuvert?.();
+      if (document.body.classList.contains("pcv-menu-ouvert") !== m) document.body.classList.toggle("pcv-menu-ouvert", m);
       if (m) return;
     }
     for (const h of document.querySelectorAll("{{HeaderItem@Header}}")) {
@@ -945,12 +921,6 @@
   let machine = null;
   const hex = (n) => (+n || 0).toString(16).padStart(4, "0");
   window.__pcvPictoManette = (c) => emulee(c) ? "integree" : PICTO_USB.find(([r]) => r.test(hex(c.unVendorID) + ":" + hex(c.unProductID)))?.[1] || PICTO_TYPE[c.eControllerType] || PICTO_NOM.find(([r]) => r.test(c.strName || ""))?.[1] || "manette-inconnue";
-  window.__pcvNomManette = (n) => {
-    if (!/^#/.test(n || "")) return n || "";
-    const jeton = n.slice(1), cle = "manettes.nom." + jeton.replace(/^controller_/i, ""), nom = T(cle);
-    return nom !== cle ? nom : window.__pcvBridge?.texteSteam?.(jeton) || jeton.replace(/^controller_?/i, "").replace(/_/g, " ").trim() || jeton;
-  };
-  window.__pcvSansDoublons = (l) => l.some((j) => j.integree && j.c.eControllerType === 100) ? l.filter((j) => !j.integree || j.c.eControllerType === 100) : l;
   window.__pcvJoueurs = async (tous, manettes) => {
     try {
       machine = await window.opener.DeckyBackend.call("loader/call_plugin_method", window.__pcvGreffon.nom, "machine") || machine;
@@ -985,9 +955,7 @@
       return [t2, ps ? PASTILLE_PS : PASTILLE_NEUTRE, html || echapT(t2)];
     }
     if (h.pcvManette === "ps" && PS[k]) return [PS[k][0], PASTILLE_PS, dessinPS(k)];
-    const v = (TOUCHES[h.pcvManette] || TOUCHES.xbox)[k];
-    if (!v && typeof k !== "number") return null;
-    const [t, c] = v || ["?", PASTILLE_NEUTRE];
+    const [t, c] = (TOUCHES[h.pcvManette] || TOUCHES.xbox)[k] || ["?", PASTILLE_NEUTRE];
     return [t, c, echapT(t)];
   };
   suivre();
@@ -1466,12 +1434,9 @@
         s.oninput = () => chercher?.(s.value);
         s.onkeydown = (x) => {
           if (x.key === "Enter" || x.key === "Escape") {
-            x.preventDefault();
-            x.stopPropagation();
             const r = rendre;
             rendre = null;
             fermerRecherche();
-            window.__pcvClavierCacher?.();
             marquer();
             r?.();
           }
@@ -1532,10 +1497,6 @@
         return false;
       }
       if (!rendre && curs < 0) return false;
-      if ((b === 5 || b === 6) && document.body.dataset.pcvPage === "parametres") {
-        window.__pcvPageVoisine(b === 6 ? 1 : -1);
-        return true;
-      }
       if (curs < 0) {
         if (b === 10 || b === 2) {
           const r = rendre;
@@ -1627,13 +1588,6 @@
     if (b === 1 && connexion?.affiche && !connexion.valide) {
       connexion.entrees = (connexion.entrees || 0) + 1;
       connexion.steamDessus = !!window.__pcvSteamDessus?.();
-    }
-    if (window.__pcvLancement?.bloque?.() && !window.__pcvSteamDessus()) {
-      if (b >= 1 && b <= 26) {
-        e.stopPropagation();
-        e.preventDefault();
-      }
-      return;
     }
     if (b === 14 && document.body.dataset.pcvPage === "fiche" && !window.__pcvEcran?.ouvert?.() && !window.__pcvSteamDessus()) {
       const bt = document.querySelector(".pcv-options-steam");
@@ -2042,9 +1996,7 @@
       const connexion = (n) => (n === MENU || n === ACCES) && !!document.getElementById("pcv-connexion") && !window.__pcvConnexionDiagnostic?.valide;
       const garde = m.OpenSideMenu = function(n, ...a) {
         if (connexion(n)) return;
-        const r = ouvrir.call(this, n, ...a);
-        window.__pcvMenuMarque?.();
-        return r;
+        return ouvrir.call(this, n, ...a);
       };
       m.ToggleSideMenu = function(n, force) {
         if (connexion(n)) return;
@@ -2054,12 +2006,11 @@
             return;
           }
           noter("bascule", n, this.m_eOpenSideMenu);
-          if (Object.values(this.__pcvVerrou || {}).some((t) => t > performance.timeOrigin + performance.now())) {
+          if (Object.values(this.__pcvVerrou || {}).some(Boolean)) {
             this.__pcvEnAttente = this.__pcvEnAttente === n ? null : n;
             noter("bascule-en-attente", n, this.__pcvEnAttente);
             return;
           }
-          this.__pcvEnAttente = null;
           const v = n === this.m_eOpenSideMenu && this.__pcvVideurs?.[n];
           if (v) return v(() => basculer.call(this, n, force));
         }
@@ -2391,30 +2342,25 @@
         osd.querySelector(".ico-o").innerHTML = I?.svg(n, { classe: "ico" }) || "";
       }
     };
-    const marquer = (oui) => osd.ownerDocument.body?.classList.toggle("pcv-osd-vu", oui);
-    fins.push(() => marquer(false));
     const garder = (ms) => {
       clearTimeout(cache);
       cache = setTimeout(() => {
-        if (!touche) {
-          osd.classList.remove("vu", "large");
-          marquer(false);
-        }
+        if (!touche) osd.classList.remove("vu", "large");
       }, ms);
     };
     const montrer = (s, v, doigt = false) => {
+      try {
+        if (window.__pcvBridge.menuState() === 2) return;
+      } catch (e) {
+      }
       if (v == null || isNaN(v) || touche && !doigt) return;
       sorte = s;
       peindreIcone(v);
       osd.style.setProperty("--f", Math.max(0, Math.min(1, v)).toFixed(3));
       osd.querySelector("b").textContent = Math.round(v * 100) + " %";
-      const m = window.__pcvBridge?.menuState?.(), W = m && window.__pcvFenetreMenu?.(m), hote = (W ? W.document : document).body;
-      if (hote && osd.parentNode !== hote) {
-        marquer(false);
-        hote.appendChild(hote.ownerDocument.adoptNode(osd));
-      }
+      const W = window.__pcvBridge?.menuState?.() === 1 && window.__pcvFenetreMenu?.(1), hote = (W ? W.document : document).body;
+      if (hote && osd.parentNode !== hote) hote.appendChild(hote.ownerDocument.adoptNode(osd));
       osd.classList.add("vu");
-      marquer(true);
       garder(osd.classList.contains("large") ? 3e3 : 1600);
     };
     const ecrireValeur = (v) => {
@@ -2434,7 +2380,7 @@
       }, 60);
     };
     const position = (ev, el) => {
-      const d = el.ownerDocument, k = d.documentElement.getBoundingClientRect().width / d.defaultView.innerWidth || 1, r = el.getBoundingClientRect();
+      const k = document.documentElement.getBoundingClientRect().width / innerWidth || 1, r = el.getBoundingClientRect();
       return (ev.clientX * k - r.left) / r.width;
     };
     osd.addEventListener("pointerdown", (ev) => {

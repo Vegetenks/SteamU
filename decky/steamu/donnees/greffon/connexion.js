@@ -320,9 +320,7 @@
       return;
     }
     preparationDepuis ??= Date.now();
-    const placePrete = window.__pcvPlace3D?.preparerConnexion ? window.__pcvPlace3D.preparerConnexion() : !(Date.now() - preparationDepuis < PREPARATION_MS && window.__pcvVraisMii?.chargement);
-    const accueilPret = window.__pcvMiiAccueil?.preparerConnexion?.() ?? true;
-    if (!placePrete || !accueilPret) {
+    if (Date.now() - preparationDepuis < PREPARATION_MS && (window.__pcvPlace3D?.preparerConnexion ? !window.__pcvPlace3D.preparerConnexion() : !!window.__pcvVraisMii?.chargement)) {
       attenteDessus = setTimeout(() => montrer(choisi), 250);
       return;
     }

@@ -252,13 +252,16 @@ def apercu(console, ident, ecran=0):
     ecran = ecran if isinstance(ecran, int) and not isinstance(ecran, bool) and 0 <= ecran < len(vu["apercus"]) else 0
     if not vu["apercus"] or not vu["apercus"][ecran]:
         return None
-    import images_cache
-
-    def telecharger(url, _ancien):
-        octets = _obtenir(url, MAX["apercu"], ("image/webp", "image/jpeg", "image/png"))
+    k = cle + (ecran,)
+    if k not in _cache_apercus:
+        octets = _obtenir(vu["apercus"][ecran], MAX["apercu"], ("image/webp", "image/jpeg", "image/png"))
         genre = _genre(octets)
-        return {"octets": octets, "type": TYPES[genre]} if genre in ("webp", "jpg", "png") else None
-    return images_cache.lire(vu["apercus"][ecran], telecharger, reverifier=None)
+        if genre not in ("webp", "jpg", "png"):
+            raise Refus("aperçu qui n'est pas une image")
+        if len(_cache_apercus) > 150:
+            _cache_apercus.pop(next(iter(_cache_apercus)))
+        _cache_apercus[k] = {"type": TYPES[genre], "b64": base64.b64encode(octets).decode()}
+    return _cache_apercus[k]
 
 def _genre(octets):
     for g, sig in SIGNATURES.items():
