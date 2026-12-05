@@ -109,7 +109,7 @@
     danger: '<path d="M12 3 2.5 20h19z"/><path d="M12 9.3v5M12 17.2h.01"/>',
     image: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/>'
   };
-  for (const n of ["reglages", "info", "accueil", "bibliotheque", "manette", "soleil", "ecran", "musique", "casino", "epingle", "antenne", "crayon", "lune", "couches", "lecture", "mise-a-jour", "nuage"]) ICO[n] = window.__pcvIcones?.trace(n) || "";
+  for (const n of ["reglages", "info", "accueil", "bibliotheque", "manette", "soleil", "ecran", "musique", "casino", "epingle", "antenne", "crayon", "lune", "couches", "lecture", "mise-a-jour", "nuage", "boutique"]) ICO[n] = window.__pcvIcones?.trace(n) || "";
   const APPLIS = [["mii", "#2fbf71"], ["casino", "#e5484d"], ["badges", "#f5a000"], ["sons", "#8a63ff"]];
   const GUIDES = (imp = T("steamu.importer")) => [
     { id: "mii", c: "#2fbf71", ico: ICO.mii, pret: true, schemas: [
@@ -207,6 +207,7 @@
     { id: "home", ic: "accueil", c: "--c-home", libelle: "steamu.tab.home" },
     { id: "confid", ic: "cadenas", c: "--c-confid", libelle: "steamu.tab.confid" },
     { id: "pause", ic: "pause", c: "--c-pause", libelle: "steamu.tab.pause" },
+    { id: "unifideck", ic: "boutique", c: "--c-import", libelle: "steamu.tab.unifideck" },
     { id: "aide", ic: "aide", c: "--c-aide", libelle: "steamu.tab.aide" },
     { id: "maj", ic: "mise-a-jour", c: "--c-import", libelle: "steamu.maj.titre" },
     // (14/11, l'auteur : sorti d'Options de réinitialisation)
@@ -216,7 +217,8 @@
   ];
   const regleSU = (id) => window.__pcvReglages?.regle("steamu." + id);
   const onglets = () => {
-    const o = ONGLETS.filter((x) => regleSU(x.id)?.choix !== "retirer");
+    // (Unifideck) son onglet n'existe que si l'addon Unifideck est actif
+    const o = ONGLETS.filter((x) => regleSU(x.id)?.choix !== "retirer" && (x.id !== "unifideck" || window.__pcvBridge?.unifideck?.actif?.()));
     return S.debug ? [...o, { id: "debug", ic: "info", c: "--c-debug", libelle: "steamu.tab.debug" }] : o;
   };
   const DANGER = { reset: { ic: ICO.redemarrer, cle: "steamu.danger.reset" }, effacer: { ic: ICO.poubelle, cle: "steamu.danger.effacer" } };
@@ -955,11 +957,6 @@
   const AUTRES = () => [
     ...regleSU("interface")?.vers === "steamu.debug" ? [] : [STYLE_ACCUEIL],
     { cle: "pcv-accueil-jeux", def: "installes", ic: "bibliotheque", nom: "steamu.reg.jeux", choix: ["installes", "tous"] },
-    // (PR #29 de lieserlV) une seule tuile par jeu présent dans plusieurs boutiques (accueil et bibliothèque) ; montré
-    // seulement si Unifideck a répondu avec au moins un doublon (unifideck-page.js)
-    // (Unifideck) ne pas mettre à l'accueil les jeux Xbox Cloud d'Unifideck ; montré seulement si l'addon Unifideck est actif
-    ...window.__pcvBridge?.unifideck?.actif?.() ? [{ cle: "pcv-masquer-xcloud", def: false, ic: "nuage", nom: "steamu.reg.xcloud", aide: "steamu.reg.xcloud.aide" }] : [],
-    ...window.__pcvDoublons?.disponible() ? [{ cle: window.__pcvDoublons.cle, def: false, ic: "bibliotheque", nom: "steamu.reg.doublons", aide: "steamu.reg.doublons.aide" }] : [],
     // les symboles de touches (barre-haut.js, __pcvTouche) : ceux de la manette branchée, ou une famille imposée (la Legion Go
     // passe par Handheld Daemon, qui se fait passer pour une DualSense alors que ses boutons portent A B X Y)
     { cle: "pcv-touches", def: "auto", ic: "manette", nom: "steamu.reg.touches", choix: ["auto", "xbox", "ps", "nintendo"] },
@@ -993,11 +990,21 @@
       }
     }
   ];
+  // (Unifideck) Les réglages de SteamU propres à Unifideck, dans leur onglet (affiché seulement si l'addon est actif)
+  const UNIFIDECK = () => [
+    // ne pas mettre à l'accueil les jeux Xbox Cloud d'Unifideck
+    { cle: "pcv-masquer-xcloud", def: false, ic: "nuage", nom: "steamu.reg.xcloud", aide: "steamu.reg.xcloud.aide" },
+    // (PR #29 de lieserlV) une seule tuile par jeu présent dans plusieurs boutiques (accueil et bibliothèque) ; montré
+    // seulement si Unifideck a répondu avec au moins un doublon (unifideck-page.js)
+    ...window.__pcvDoublons?.disponible() ? [{ cle: window.__pcvDoublons.cle, def: false, ic: "bibliotheque", nom: "steamu.reg.doublons", aide: "steamu.reg.doublons.aide" }] : []
+  ];
   const valeur = (r) => lireBool(r.cle, r.def);
   const ligneReglage = (r, a) => r.choix ? `<button class="bouton ligne-reg" data-a="${a}"><i class="pastille" style="--c:var(--c-autres)">${ico(ICO[r.ic])}</i><span>${T(r.nom)}</span><em>${T(r.nom + "." + valeur(r))}</em></button>` : `<button class="bouton confid-ligne${(r.oui ? r.oui() : valeur(r)) ? " oui" : ""}${r.eteint ? " eteint" : ""}" data-a="${a}"><i class="pastille" style="--c:${r.c || "var(--c-autres)"}">${ico(ICO[r.ic])}</i>
         <span>${T(r.nom)}${r.aide ? `<small>${T(r.aide)}</small>` : ""}</span><i class="inter"></i></button>`;
   const dessinerAutres = () => `<div class="vue autres${S.og === "autres" ? " on" : ""}"><h3>${T("steamu.tab.autres")}</h3>
       <div class="danger-liste">${AUTRES().map((r, i) => ligneReglage(r, "autre:" + i)).join("")}</div></div>`;
+  const dessinerUnifideck = () => `<div class="vue unifideck${S.og === "unifideck" ? " on" : ""}"><h3>${T("steamu.tab.unifideck")}</h3>
+      <div class="danger-liste">${UNIFIDECK().map((r, i) => ligneReglage(r, "unifideck:" + i)).join("")}</div></div>`;
   const pauseOui = (k) => !!O.__pcvPauseReglage?.(k);
   const PAUSE = () => [["actif", "pause", "var(--pcv-cyan-plein)"], ["veille", "lune", "var(--c-veille)"], ["derriere", "couches", "var(--c-pause)"]].map(([k, ic, c], i) => ({ ic, c, nom: "steamu.pause." + k, aide: `steamu.pause.${k}.aide`, eteint: i > 0 && !pauseOui("actif"), oui: () => pauseOui(k), basculer: () => ecrireBool(O.__pcvPauseCles[k][0], !pauseOui(k)) }));
   const jamaisPause = () => [].concat(O.__pcvPauseReglage?.("jamais") || []);
@@ -1267,7 +1274,7 @@
   window.__pcvOnglet = (a, choisi, c, ic, nom, sous = "") => `<button class="bouton onglet${choisi ? " choisi" : ""}" data-a="${a}">
       <i class="pastille" style="--c:${c}">${ic.includes("<") ? ic : window.__pcvIcones?.svg(ic, { attrs: 'fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"' }) || ""}</i><span><b>${nom}</b>${sous ? `<small>${sous}</small>` : ""}</span></button>`;
   const dessinerColonne = () => `<div class="colonne">${onglets().map((o) => window.__pcvOnglet("og:" + o.id, S.og === o.id, `var(${o.c})`, ico(ICO[o.ic]), T(o.libelle))).join("")}</div>`;
-  const SEL_CONTENU = { nouveautes: ".nouveautes .bouton", contrib: ".credit, .contrib .version", import: ".imp-corps .bouton[data-a]", applis: ".app", confid: ".confid-ligne", home: ".homeicones .confid-ligne", aide: ".aide .danger-liste [data-a]", danger: ".danger .danger-liste [data-a]", apparence: ".apparence .ligne", autres: ".autres [data-a]", pause: ".pause [data-a]", debug: ".debug [data-a]" };
+  const SEL_CONTENU = { nouveautes: ".nouveautes .bouton", contrib: ".credit, .contrib .version", import: ".imp-corps .bouton[data-a]", applis: ".app", confid: ".confid-ligne", home: ".homeicones .confid-ligne", aide: ".aide .danger-liste [data-a]", danger: ".danger .danger-liste [data-a]", apparence: ".apparence .ligne", autres: ".autres [data-a]", pause: ".pause [data-a]", unifideck: ".unifideck [data-a]", debug: ".debug [data-a]" };
   const contenuBoutons = () => [...page.querySelectorAll(SEL_CONTENU[S.og] || "#pcv-steamu-aucun")];
   const sansAnneau = () => document.querySelectorAll(".PageListColumn .pcv-f").forEach((t) => t.classList.remove("pcv-f"));
   let derniereLegende = null;
@@ -1299,7 +1306,7 @@
       window.__pcvVoile?.("steamu", etats.some(Boolean));
       const avant = [...page.children].slice(1, 3).map((v) => v.classList.contains("on"));
       const sortantes = avant.flatMap((on, i) => on && !etats[i] ? [window.__pcvApparition(page.children[i + 1], true, ".fenetre")] : []);
-      page.innerHTML = `<div class="panneau">${dessinerColonne()}<div class="contenu"><div class="vue nouveautes${S.og === "nouveautes" ? " on" : ""}"><h3>${T("bienvenue.rubrique")}</h3>${dessinerNouveautes()}</div>${dessinerContrib()}${dessinerImport()}${dessinerApplis(etat)}${dessinerHome()}${dessinerConfid()}${dessinerPause()}${dessinerAide()}${dessinerMaj()}${dessinerDanger()}${dessinerApparence()}${dessinerAutres()}${dessinerDebug()}</div></div><div class="voile${S.fenetre ? " on" : ""}"><div class="fenetre pcv-fenetre">${resultat ? `<h2>${resultat.titre}</h2><ul>${resultat.lignes.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>` + (resultat.fini ? `<button class="bouton" data-a="fermer">${touche(1)}${T("touche.fermer")}</button>` : "") : ""}</div></div><div class="voile${S.signaler ? " on" : ""}"><div class="fenetre signaler pcv-fenetre">${S.signaler ? dessinerSignaler() : ""}</div></div>`;
+      page.innerHTML = `<div class="panneau">${dessinerColonne()}<div class="contenu"><div class="vue nouveautes${S.og === "nouveautes" ? " on" : ""}"><h3>${T("bienvenue.rubrique")}</h3>${dessinerNouveautes()}</div>${dessinerContrib()}${dessinerImport()}${dessinerApplis(etat)}${dessinerHome()}${dessinerConfid()}${dessinerPause()}${dessinerUnifideck()}${dessinerAide()}${dessinerMaj()}${dessinerDanger()}${dessinerApparence()}${dessinerAutres()}${dessinerDebug()}</div></div><div class="voile${S.fenetre ? " on" : ""}"><div class="fenetre pcv-fenetre">${resultat ? `<h2>${resultat.titre}</h2><ul>${resultat.lignes.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>` + (resultat.fini ? `<button class="bouton" data-a="fermer">${touche(1)}${T("touche.fermer")}</button>` : "") : ""}</div></div><div class="voile${S.signaler ? " on" : ""}"><div class="fenetre signaler pcv-fenetre">${S.signaler ? dessinerSignaler() : ""}</div></div>`;
       [...page.children].slice(1, 3).forEach((v, i) => {
         if (etats[i] && !avant[i]) window.__pcvApparition(v, false, ".fenetre");
       });
@@ -1739,6 +1746,9 @@
       const r = AUTRES()[+a.slice(6)];
       if (r?.choix) choisirDans(r);
       else if (r) basculerAutre(r);
+    } else if (a.startsWith("unifideck:")) {
+      const r = UNIFIDECK()[+a.slice(10)];
+      if (r) basculerAutre(r);
     } else if (a.startsWith("pause") && page.querySelector(`[data-a="${a}"]`)?.classList.contains("eteint")) son("bord");
     else if (a.startsWith("pause:")) basculerAutre(PAUSE()[+a.slice(6)]);
     else if (a === "pause-jamais") choisirJamais();

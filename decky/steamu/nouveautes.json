@@ -14,11 +14,7 @@
    "Résolution de latences et de saccades, surtout à faible puissance.",
    "LB et RB marchent dans « Chercher un paramètre ».",
    "Le clavier se ferme quand tu valides une recherche dans la boutique.",
-   "Mises à jour : le canal par défaut est celui de la version installée.",
-   "Unifideck : les jeux EA sont reconnus (boutique, succès, sauvegardes cloud, langue d'installation).",
-   "Unifideck : les DLC des jeux Xbox PC se choisissent dans une rubrique DLC de la page du jeu ; les gros DLC se choisissent avant l'installation.",
-   "Unifideck : un jeu dont la boutique ne répond pas (un serveur GameVault injoignable, par exemple) n'est plus mis à l'accueil avec un statut inconnu ; la bibliothèque le garde.",
-   "Nouveau réglage Unifideck : masquer de l'accueil les jeux Xbox Cloud, même ceux qui existent en version PC sans être installés (ils restent dans la bibliothèque). Il n'apparaît que si Unifideck est actif."
+   "Mises à jour : le canal par défaut est celui de la version installée."
   ],
   "en": [
    "New in v0.3: a soundtrack, a portal on the 3D plaza, a Mii import assistant, a Controllers page, Pause Games built into SteamU, a new launch screen, notifications in stacks, a new plugin manager and a better quick menu.",
@@ -34,11 +30,7 @@
    "Fixed some lag and stutter, mostly at low power.",
    "LB and RB work in \"Search for a setting\".",
    "The keyboard closes when you confirm a search in the shop.",
-   "Updates: the default channel is the one of the installed version.",
-   "Unifideck: EA games are recognised (store, achievements, cloud saves, install language).",
-   "Unifideck: Xbox PC game DLC can be picked in a DLC section of the game page; large DLC is chosen before installing.",
-   "Unifideck: a game whose store does not answer (an unreachable GameVault server, for instance) is no longer put on Home with an unknown status; the library keeps it.",
-   "New Unifideck setting: hide Xbox Cloud games from Home, even those that also have a PC version but are not installed (they stay in the library). It only shows when Unifideck is active."
+   "Updates: the default channel is the one of the installed version."
   ],
   "es": [
    "Novedades de la v0.3: una banda sonora, un portal en la plaza 3D, un asistente para importar tus Mii, una página de Mandos, Pause Games integrado en SteamU, una nueva pantalla de inicio, las notificaciones en pilas, un nuevo gestor de plugins y un menú rápido mejorado.",
@@ -54,12 +46,8 @@
    "Corregidos retrasos y tirones, sobre todo a baja potencia.",
    "LB y RB funcionan en «Buscar un ajuste».",
    "El teclado se cierra al confirmar una búsqueda en la tienda.",
-   "Actualizaciones: el canal por defecto es el de la versión instalada.",
-   "Unifideck: se reconocen los juegos de EA (tienda, logros, partidas en la nube, idioma de instalación).",
-   "Unifideck: los DLC de los juegos de Xbox PC se eligen en una sección DLC de la ficha; los DLC grandes se eligen antes de instalar.",
-   "Unifideck: un juego cuya tienda no responde (un servidor GameVault inaccesible, por ejemplo) ya no aparece en Inicio con estado desconocido; la biblioteca lo conserva.",
-   "Nuevo ajuste de Unifideck: ocultar de Inicio los juegos de Xbox Cloud, incluso los que tienen versión de PC pero no están instalados (siguen en la biblioteca). Solo aparece si Unifideck está activo."
-  ]
+   "Actualizaciones: el canal por defecto es el de la versión instalada."
+]
  },
  "0.3.0-rc.2": {
   "fr": [
