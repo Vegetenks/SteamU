@@ -12,7 +12,7 @@
    "Unifideck : les jeux EA sont reconnus (boutique, succès, sauvegardes cloud, langue d'installation).",
    "Unifideck : les DLC des jeux Xbox PC se choisissent dans une rubrique DLC de la page du jeu ; les gros DLC se choisissent avant l'installation.",
    "Unifideck : un jeu dont la boutique ne répond pas (un serveur GameVault injoignable, par exemple) n'est plus affiché avec un statut inconnu.",
-   "Nouveau réglage : masquer les jeux Xbox Cloud (ceux qui n'existent pas en version PC)."
+   "Nouveau réglage : masquer de l'accueil les jeux Xbox Cloud, même ceux qui existent en version PC sans être installés (ils restent dans la bibliothèque)."
   ],
   "en": [
    "HOME Menu › Home always takes you back to your home screen, from any app.",
@@ -26,7 +26,7 @@
    "Unifideck: EA games are recognised (store, achievements, cloud saves, install language).",
    "Unifideck: Xbox PC game DLC can be picked in a DLC section of the game page; large DLC is chosen before installing.",
    "Unifideck: a game whose store does not answer (an unreachable GameVault server, for instance) is no longer shown with an unknown status.",
-   "New setting: hide Xbox Cloud games (those with no PC version)."
+   "New setting: hide Xbox Cloud games from Home, even those that also have a PC version but are not installed (they stay in the library)."
   ],
   "es": [
    "Menú HOME › Inicio siempre vuelve a tu pantalla de inicio, desde cualquier aplicación.",
@@ -40,7 +40,7 @@
    "Unifideck: se reconocen los juegos de EA (tienda, logros, partidas en la nube, idioma de instalación).",
    "Unifideck: los DLC de los juegos de Xbox PC se eligen en una sección DLC de la ficha; los DLC grandes se eligen antes de instalar.",
    "Unifideck: un juego cuya tienda no responde (un servidor GameVault inaccesible, por ejemplo) ya no se muestra con estado desconocido.",
-   "Nuevo ajuste: ocultar los juegos de Xbox Cloud (los que no tienen versión de PC)."
+   "Nuevo ajuste: ocultar de Inicio los juegos de Xbox Cloud, incluso los que tienen versión de PC pero no están instalados (siguen en la biblioteca)."
   ]
  },
  "0.3.0-rc.1": {

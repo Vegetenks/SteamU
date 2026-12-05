@@ -951,8 +951,8 @@
     { cle: "pcv-accueil-jeux", def: "installes", ic: "bibliotheque", nom: "steamu.reg.jeux", choix: ["installes", "tous"] },
     // (PR #29 de lieserlV) une seule tuile par jeu présent dans plusieurs boutiques (accueil et bibliothèque) ; montré
     // seulement si Unifideck a répondu avec au moins un doublon (unifideck-page.js)
-    // (Xbox Cloud) cacher les jeux qu'on ne peut que streamer ; montré seulement si Unifideck en liste au moins un
-    ...window.__pcvBridge?.unifideck?.aDuStreaming?.() || lireBool("pcv-masquer-xcloud", false) ? [{ cle: "pcv-masquer-xcloud", def: false, ic: "nuage", nom: "steamu.reg.xcloud", aide: "steamu.reg.xcloud.aide" }] : [],
+    // (Xbox Cloud) ne pas mettre à l'accueil les jeux Xbox en streaming ; montré seulement si Unifideck en liste au moins un
+    ...window.__pcvBridge?.unifideck?.aDuNuage?.() || lireBool("pcv-masquer-xcloud", false) ? [{ cle: "pcv-masquer-xcloud", def: false, ic: "nuage", nom: "steamu.reg.xcloud", aide: "steamu.reg.xcloud.aide" }] : [],
     ...window.__pcvDoublons?.disponible() ? [{ cle: window.__pcvDoublons.cle, def: false, ic: "bibliotheque", nom: "steamu.reg.doublons", aide: "steamu.reg.doublons.aide" }] : [],
     // les symboles de touches (barre-haut.js, __pcvTouche) : ceux de la manette branchée, ou une famille imposée (la Legion Go
     // passe par Handheld Daemon, qui se fait passer pour une DualSense alors que ses boutons portent A B X Y)

@@ -772,9 +772,8 @@ window.__pcvBridge = (() => {
         version: () => u.version,
         id: (store, jeu) => u.ids?.get(store + ":" + jeu),
         nuage: (a) => u.nuage.has(Number(a.appid)),
-        // (Xbox Cloud) un jeu qu'on ne peut que streamer (sans version PC) ; il y en a au moins un dans la liste d'Unifideck ?
-        streaming: (a) => u.nuage.has(Number(a.appid)) && !u.pc.has(Number(a.appid)),
-        aDuStreaming: () => [...u.nuage].some((k) => !u.pc.has(k)),
+        // (Xbox Cloud) y a-t-il au moins un jeu streamable non installé dans la liste d'Unifideck ? (montre le réglage)
+        aDuNuage: () => u.nuage.size > 0,
         // (Statut inconnu) un raccourci d'Unifideck que sa liste, pourtant lue, ne contient pas : sa boutique n'a pas répondu
         // (un serveur GameVault injoignable, une boutique déconnectée). Unifideck garde alors ses raccourcis sans pouvoir dire
         // s'ils sont installés : SteamU ne les montre pas tant que la boutique ne répond pas.
