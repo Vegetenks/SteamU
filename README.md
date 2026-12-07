@@ -273,6 +273,30 @@ WebSocket client, a screen-colour sampler) keeps its own license notice in its o
 
 Rare visitors are fan-made tributes; all trademarks belong to their respective owners.
 
+### Code and data credits
+
+SteamU builds on the work of these projects. Thank you to their authors!
+
+**Decky plugins**
+- [Pause Games](https://github.com/popsUlfr/SDH-PauseGames) by popsUlfr, wynn1212 and AkazaRenn (GPL-3.0): SteamU's built-in game pause reuses its way of freezing games (SteamU's own code).
+- [Ambideck](https://github.com/michpalm/ambideck) by michpalm (MIT): the screen-colour sampler behind "LEDs follow the screen". Its files are bundled unchanged except for the output, with their MIT notice (`decky/steamu/py_modules/ambideck/`).
+- [HueSync](https://github.com/honjow/HueSync) by honjow: SteamU leaves the LEDs to it when it's installed. The Lenovo LED reports follow those documented by HueSync and [Handheld Daemon](https://github.com/hhd-dev/hhd); no file is copied.
+- [Decky Loader](https://github.com/SteamDeckHomebrew/decky-loader) by SteamDeckHomebrew, which makes SteamU possible.
+
+**Libraries**
+- [three.js](https://github.com/mrdoob/three.js) (MIT), [planck.js](https://github.com/piqnt/planck.js) by Ali Shakiba, after Box2D by Erin Catto (MIT), [jsQR](https://github.com/cozmo/jsQR) by cozmo (Apache 2.0), [jeepney](https://gitlab.com/takluyver/jeepney) by Thomas Kluyver (MIT), [websocket-client](https://github.com/websocket-client/websocket-client) (Apache 2.0).
+
+**Miis**
+- [FFL.js](https://github.com/ariankordi/FFL.js) by Arian Kordi (AGPL-3.0): its JavaScript bindings are bundled. The parts that contain Nintendo code (the shaders and the WebAssembly built from aboood40091's [FFL decompilation](https://github.com/aboood40091/ffl)) are not bundled and must be imported.
+
+**Communities and data**
+- [ThemePlaza](https://themeplaza.art) and [Themezer](https://themezer.net) for 3DS and Switch themes, [InfiniMii](https://infinimii.com) for Miis, [titledb](https://github.com/blawar/titledb) by blawar (MIT), [LRCLIB](https://lrclib.net) for synced lyrics, [SteamGridDB](https://www.steamgriddb.com) for game artwork.
+
+**Art and fonts**
+- [Input Prompts](https://kenney.nl/assets/input-prompts) by Kenney (CC0): the controller outlines of the HOME menu.
+- [Nunito](https://fonts.google.com/specimen/Nunito) by Vernon Adams (SIL Open Font License).
+- The xBR pixel-art scaling algorithm by Hyllian.
+
 ### Music credits
 
 The menu, app, login, welcome and boot music comes from **The Soundtrack Of Frutiger Aero** and **The Soundtrack Of
