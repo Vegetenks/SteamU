@@ -69,6 +69,10 @@ No release dates are promised. Items under "Being considered" and "Later" are id
 
 ### Two screens, Wii U style
 - Your handheld as a second screen for a PC or Steam Machine on the TV
+- Dual-screen support on handhelds with two screens, like a real 3DS
+
+### Other systems
+- Extended compatibility: a standalone Windows version and an Android launcher
 
 ### Home
 - Newly downloaded games arrive as a gift on the home screen
