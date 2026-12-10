@@ -328,6 +328,18 @@
       return false;
     }
   };
+  // (Xbox Cloud) Les jeux dont Steam télécharge quelque chose (en cours ou en file) : Unifideck (0.8.1) fusionne ses
+  // téléchargements dans la page Téléchargements de Steam, où ils portent l'appid du jeu. Un jeu en téléchargement n'est pas
+  // masqué de l'accueil, même s'il est encore « à installer » : on y suit son installation.
+  const telechIds = () => {
+    try {
+      const f = window.__pcvBridge?.telech?.file?.();
+      return new Set([f?.cours, ...f?.suivants || []].filter(Boolean).map((x) => x.appid));
+    } catch (e) {
+      return /* @__PURE__ */ new Set();
+    }
+  };
+  const enTelechargement = (a, ids) => ids.size > 0 && (window.__pcvBridge?.unifideck?.formes?.(a.appid) || [a.appid]).some((k) => ids.has(k));
   let appsMemo = null, appsCle = null, appsT = -1e9;
   const apps = () => {
     const t = performance.now(), l = O.appStore.allApps || [], retires2 = O.__pcvRaccourcisRetires, cle = [l, l.length, window.__pcvBiblioFreq?.total, retires2?.size];
@@ -350,7 +362,7 @@
     return appsMemo = m;
   };
   const installe = (a) => raccourci(a) ? window.__pcvBridge?.unifideck?.etat(a) ?? true : !!a.local_per_client_data?.installed;
-  const versionUnifideck = () => (window.__pcvBridge?.unifideck?.version() ?? 0) + (window.__pcvDoublons?.actif() ? "+d" : "") + (masquerXcloud() ? "+x" : "");
+  const versionUnifideck = () => (window.__pcvBridge?.unifideck?.version() ?? 0) + (window.__pcvDoublons?.actif() ? "+d" : "") + (masquerXcloud() ? "+x" + [...telechIds()].join(",") : "");
   const distant = (a) => !!window.__pcvBridge?.unifideck?.nuage(a) || !installe(a) && (a.per_client_data || []).some((p) => p.clientid !== "0" && p.installed);
   const reglageJeux = () => {
     try {
@@ -375,7 +387,10 @@
   const montres = () => {
     const m = new Map(apps());
     for (const id of m.keys()) if (accueilRetire(id)) m.delete(id);
-    if (masquerXcloud()) for (const [id, a] of m) if (window.__pcvBridge?.unifideck?.nuage?.(a)) m.delete(id);
+    if (masquerXcloud()) {
+      const dl = telechIds();
+      for (const [id, a] of m) if (window.__pcvBridge?.unifideck?.nuage?.(a) && !enTelechargement(a, dl)) m.delete(id);
+    }
     // (Statut inconnu) pas à l'accueil un jeu d'Unifideck dont la boutique ne répond pas ; la bibliothèque et la recherche le gardent
     for (const [id, a] of m) if (window.__pcvBridge?.unifideck?.inconnu?.(a)) m.delete(id);
     const D = window.__pcvDoublons;
