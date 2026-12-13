@@ -11,12 +11,12 @@ data), [`CONTRIBUTING.md`](CONTRIBUTING.md) (contributions).
 
 | Item | Value |
 |---|---|
-| Version | 0.3.0 |
-| Source commit | `c5d84f8` (tag `v0.3.0` of this repository) |
-| Release archive | `SteamU-v0.3.0.zip` |
-| SHA-256 of the archive | `def017390798dc36dff2723d039948426db7b285c6032a939acb4322194378ee` |
-| Signature file | `SteamU-v0.3.0.zip.sig.json`, attached to the same GitHub release |
-| Date of this page (UTC) | 2026-12-03 |
+| Version | 0.3.1 |
+| Source commit | `f589ca4` (tag `v0.3.1` of this repository) |
+| Release archive | `SteamU-v0.3.1.zip` |
+| SHA-256 of the archive | `89494bbb686892b5ce55841a30a36551b9c8c409c80aa7409ed9599e190b3bed` |
+| Signature file | `SteamU-v0.3.1.zip.sig.json`, attached to the same GitHub release |
+| Date of this page (UTC) | 2026-12-13 |
 
 ## Verify a release archive yourself
 
@@ -42,7 +42,7 @@ To check an archive with OpenSSL 3 and Python 3, from the folder that contains b
 use `rc`, `beta` or `alpha` instead of `stable` for a pre-release such as `0.3.1-rc.1`):
 
 ```sh
-V=0.3.0; CANAL=stable; KEY=a1de12f5bbf334150ac663141bb34714376a810183b16f0a6a8be56906a1e064
+V=0.3.1; CANAL=stable; KEY=a1de12f5bbf334150ac663141bb34714376a810183b16f0a6a8be56906a1e064
 ZIP=SteamU-v$V.zip
 H=$(sha256sum "$ZIP" | cut -d' ' -f1); echo "$H"
 printf 'SteamU mise-a-jour v1\n{"canal":"%s","fichier":"%s","sha256":"%s","version":"%s"}' "$CANAL" "$ZIP" "$H" "$V" > message.bin
