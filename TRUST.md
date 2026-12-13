@@ -12,9 +12,9 @@ data), [`CONTRIBUTING.md`](CONTRIBUTING.md) (contributions).
 | Item | Value |
 |---|---|
 | Version | 0.3.1 |
-| Source commit | `f589ca4` (tag `v0.3.1` of this repository) |
+| Source commit | `fcfba99` (the tag `v0.3.1` points to `f589ca4`, the first upload; `fcfba99` only fixes the snow shader) |
 | Release archive | `SteamU-v0.3.1.zip` |
-| SHA-256 of the archive | `89494bbb686892b5ce55841a30a36551b9c8c409c80aa7409ed9599e190b3bed` |
+| SHA-256 of the archive | `0eb1e32d301633020304de85efe2c4194a09d30aaee490e91bba169d55279e2d` |
 | Signature file | `SteamU-v0.3.1.zip.sig.json`, attached to the same GitHub release |
 | Date of this page (UTC) | 2026-12-13 |
 
@@ -171,8 +171,8 @@ in [`PRIVACY.md`](PRIVACY.md), with the setting that turns it off where one exis
 
 ## Automated tests
 
-Every release is checked by an automated test suite before it is published. For this release: 370 test scripts,
-0 failures, on the development commit `53aabdf3`. These automated tests use a simulated Steam and Decky. SteamU is also tested by hand on real
+Every release is checked by an automated test suite before it is published. For this release: 371 test scripts,
+0 failures, on the development commit `3b5221ff`. These automated tests use a simulated Steam and Decky. SteamU is also tested by hand on real
 hardware: see "Real-device testing" below.
 
 A small, reproducible security test suite is available in this repository, in `tests/security/` (update signatures,
