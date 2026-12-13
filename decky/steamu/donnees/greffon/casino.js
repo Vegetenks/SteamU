@@ -19636,6 +19636,7 @@ if (window.__pcvCasinoPhysique?.version !== "417cd8e3405c") {
       opacity: 0; transform: translateY(-1.2cqh) scale(.98); transition: opacity .16s, transform .16s; pointer-events: none; }
     .pcvc .bulle.on { opacity: 1; transform: none; }
     .pcvc .bulle::before { content: attr(data-qui); position: absolute; left: 18.7u; top: -14.7u; padding: 4u 12u; border-radius: 12u; background: #2fae4c; color: #fff; font-size: 14.7u; font-weight: 900; line-height: 1.2; box-shadow: var(--pcv-bombe); }
+    .pcvc .bulle[data-qui=""]::before { display: none; }   
     .pcvc .bulle::after { left: clamp(16u, calc(var(--qx, .5) * 100cqw - var(--bx) - 14.7u), calc(100% - 45.3u)); bottom: -16u; width: 29.3u; height: 20u; }   
     .pcvc .bulle { --pointe-fond: var(--h2-fond); }
     .pcvc .bulle.bas { left: var(--h2-marge); bottom: calc(var(--h2-bas) + 72u); width: auto; max-width: 54cqw; padding-right: 22.7u; }
@@ -19788,6 +19789,7 @@ if (window.__pcvCasinoPhysique?.version !== "417cd8e3405c") {
     ch.innerHTML = (L.choix || []).map((c, k) => `<div class="${k ? "" : "sel"}">${balises(c)}</div>`).join("");
     el.querySelector(".suite").innerHTML = rond(1);
     el.classList.remove("fin");
+    el.dataset.qui = luigiObj ? "Luigi" : "";
     el.classList.toggle("bas", !!bulle.bas);
     el.classList.toggle("guichet", !!bulle.guichet);
     el.classList.toggle("seule", !bulle.bloque);

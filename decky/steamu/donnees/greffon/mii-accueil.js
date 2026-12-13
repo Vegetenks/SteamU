@@ -4505,14 +4505,14 @@
         await poser(a, "saluer", 1.1);
       }
     },
-    // le peintre : il apporte un pinceau sur une carte de l'étagère, le trempe dans la pastille de couleur du thème (le
-    // point coloré de la carte), puis repeint la carte à grands coups (taches de cette couleur, la carte brille) et
+    // le peintre : il apporte un pinceau sur une carte de l'étagère, le trempe dans un carré de couleur du thème
+    // (l'aperçu de la vignette), puis repeint la carte à grands coups (taches de cette couleur, la carte brille) et
     // s'essuie le front
     peintre: {
       pages: ["themes"],
       poids: 2.2,
       duree: "12\u201315 s",
-      preparer: (sup) => avecChemin({ sup, l: posables(sup).filter((s) => s.el.matches("#pcv-themes .carte") && s.el.querySelector(".nm i")) }, (C) => (s) => s === C),
+      preparer: (sup) => avecChemin({ sup, l: posables(sup).filter((s) => s.el.matches("#pcv-themes .carte") && s.el.querySelector(".apercu i")) }, (C) => (s) => s === C),
       jouer: async (a, p) => {
         const C = p.cible, h = hMii();
         const pi = prendreObjet(a, "pinceau");
@@ -4520,7 +4520,7 @@
         a.mii.bras = "tenir";
         await parcourir(a, p.chemin);
         if (!reprendre(C)) return;
-        const point = C.el.querySelector(".nm i"), rp = point.getBoundingClientRect(), st = getComputedStyle(point);
+        const point = C.el.querySelector(".apercu i"), rp = point.getBoundingClientRect(), st = getComputedStyle(point);
         const m = /rgba?\([^)]*\)|#[0-9a-f]{3,8}/i.exec(st.backgroundColor !== "rgba(0, 0, 0, 0)" ? st.backgroundColor : st.backgroundImage), couleur = m ? m[0] : "#2fb8ff";
         const [c0, c1] = segment(C);
         await marcher(a, borne((rp.left + rp.right) / 2, c0, c1) - C.r.left);

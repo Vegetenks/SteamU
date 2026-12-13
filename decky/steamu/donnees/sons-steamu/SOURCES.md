@@ -89,3 +89,6 @@ Peaks between -14.1 and -2.7 dBFS, no DC offset, clean first and last samples, e
 
 Interface sounds: original work made for SteamU, released with SteamU under the AGPL-3.0.
 Music: temcandoanything, CC BY 4.0 (see above).
+
+## Noël (10/12/2026)
+- `noel-boutique.ogg`, `noel-accueil.ogg`, `noel-place.ogg` : compositions originales générées avec ElevenLabs Music pour SteamU, choisies par l'auteur (exports MP3 192 kb/s convertis en Ogg Vorbis q5). Jouées à l'accueil, à la boutique et sur la place pendant Noël (themes.js, musiqueDe).

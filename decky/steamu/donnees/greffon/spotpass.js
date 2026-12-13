@@ -312,7 +312,8 @@
     // où trouver le fichier des visages (et les vrais corps) : le texte du guide et ses deux QR, à lire au téléphone
     "mii-guide": () => ({ b: [retourMii, T("touche.retour")], html: `${tete(T("mii.guide.titre"), 0, "", "livre")}
       <p class="info">${T("steamu.guide.moteur.2")}</p>
-      <div class="qrs">${[["qr1", "https://github.com/ariankordi/FFL-Testing"], ["qr2", "https://github.com/datkat21/mii-creator"]].map(([k2, url]) => {
+      <div class="qrs">${[["qr1", "#mii-faces"], ["qr2", "#mii-bodies-optional"]].map(([k2, ancre]) => {
+      const url = window.__pcvPageFichiers + ancre;
       let q = "";
       try {
         q = window.__pcvMiiQR.genererSvg(url, "livre");
@@ -627,6 +628,12 @@
   const trait = (n) => I.svg(n, { attrs: 'fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"' });
   const ligneSp = (id, ic2, nom, detail = "", o = {}) => `<button ${id ? `data-sp="${id}"` : "disabled"} class="bouton confid-ligne${o.oui ? " oui" : ""}"><i class="pastille" style="--c:${o.c || BLEU}">${ic2}</i><span>${esc(nom)}${detail ? `<small>${esc(detail)}</small>` : ""}</span>${o.inter ? '<i class="inter"></i>' : ""}</button>`;
   const tetes = /* @__PURE__ */ new Map();
+  let fileTetes = Promise.resolve();
+  const teteDe = (mii2) => {
+    if (!tetes.has(mii2)) tetes.set(mii2, fileTetes = fileTetes.catch(() => {
+    }).then(() => new Promise((ok) => requestAnimationFrame(() => setTimeout(ok)))).then(() => window.__pcvTeteMii?.(Uint8Array.from(atob(mii2), (c) => c.charCodeAt(0)))));
+    return tetes.get(mii2);
+  };
   window.__pcvSpotPassVue = {
     colonne: (r, a = "sp:") => RUBRIQUES.map(([k2, ic2], i) => window.__pcvOnglet(a + i, r === i, BLEU, ic2, esc(T(k2)))).join(""),
     contenu: (r) => {
@@ -645,8 +652,7 @@
       const id = b.dataset.sp, sp = SP(), m = id.startsWith("rencontre:") && sp.mii()[+id.slice(10)];
       if (m?.mii) {
         const img = b.querySelector("img");
-        if (!tetes.has(m.mii)) tetes.set(m.mii, Promise.resolve().then(() => window.__pcvTeteMii?.(Uint8Array.from(atob(m.mii), (c) => c.charCodeAt(0)))));
-        tetes.get(m.mii).then((url) => {
+        teteDe(m.mii).then((url) => {
           if (url && img.isConnected) {
             img.src = url;
             img.hidden = false;

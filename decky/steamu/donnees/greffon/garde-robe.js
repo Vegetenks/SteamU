@@ -2,7 +2,7 @@
   const T = window.THREE, avant = window.__pcvGardeRobe;
   avant?.retirer?.();
   if (!T) return "garde-robe : three.js absent";
-  const DOSSIER = "garde-robe/", CLE = "pcv-mii-tenues", VERSION = 1;
+  const DOSSIER = "garde-robe/", CLE = "pcv-mii-tenues", CLE_CADEAUX = "pcv-garde-robe-cadeaux", VERSION = 1;
   const CATEGORIES = ["chapeau", "visage", "haut", "accessoire", "bas"];
   const CACHES = { aucun: 0, haut: 1, tout: 2, tete: 3 };
   const ID = /^\w[\w.-]*$/;
@@ -50,11 +50,72 @@
   let catalogue = null, lus = null, sansIndex = 0;
   const modeles = /* @__PURE__ */ new Map();
   const prets = /* @__PURE__ */ new Map();
+  const fabriquesCadeaux = /* @__PURE__ */ new Map(), cadeaux = /* @__PURE__ */ new Map();
+  const lireCadeaux = () => {
+    try {
+      const l = JSON.parse(localStorage.getItem(CLE_CADEAUX) || "[]");
+      return Array.isArray(l) ? l.filter((x) => typeof x === "string") : [];
+    } catch (e) {
+      return [];
+    }
+  };
+  const activerCadeau = (id) => {
+    if (cadeaux.has(id)) return cadeaux.get(id);
+    const fab = fabriquesCadeaux.get(id);
+    if (!fab) return null;
+    const { sc, ...champs } = fab(), article = Object.freeze({
+      id,
+      fichier: "(fabriqu\xE9)",
+      position: [0, 0, 0],
+      rotation: [0, 0, 0],
+      echelle: 1,
+      teinte: null,
+      cache_cheveux: "aucun",
+      remplace: null,
+      auteur: "SteamU",
+      source: "",
+      recette: null,
+      ...champs
+    }), r = { article, gltf: { scene: sc } };
+    cadeaux.set(id, r);
+    prets.set(id, r);
+    modeles.set(id, Promise.resolve(r));
+    return r;
+  };
+  const inscrireCadeau = (id, fabrique2) => {
+    if (typeof id !== "string" || typeof fabrique2 !== "function") return;
+    fabriquesCadeaux.set(id, fabrique2);
+    if (lireCadeaux().includes(id)) {
+      activerCadeau(id);
+      catalogue = lus = null;
+    }
+  };
+  const debloquerCadeaux = (ids = []) => {
+    const avant2 = new Set(lireCadeaux()), neufs = [];
+    for (const id of ids) if (typeof id === "string" && fabriquesCadeaux.has(id)) {
+      activerCadeau(id);
+      if (!avant2.has(id)) {
+        avant2.add(id);
+        neufs.push(id);
+      }
+    }
+    if (neufs.length) {
+      try {
+        localStorage.setItem(CLE_CADEAUX, JSON.stringify([...avant2]));
+      } catch (e) {
+      }
+      catalogue = lus = null;
+      window.dispatchEvent(new CustomEvent("pcv-garde-robe-cadeaux", { detail: { ids: neufs } }));
+    }
+    return neufs;
+  };
   const liste = (o = {}) => {
     if (o.relire) {
       catalogue = lus = null;
       modeles.clear();
       prets.clear();
+      cadeaux.clear();
+      for (const id of lireCadeaux()) activerCadeau(id);
     } else if (catalogue && sansIndex && performance.now() > sansIndex) catalogue = null;
     return catalogue ||= (async () => {
       const ids = /* @__PURE__ */ new Set();
@@ -76,6 +137,10 @@
         console.warn("garde-robe : article " + id + " ignor\xE9 :", e.message || e);
         return null;
       })))).filter(Boolean);
+      for (const id of lireCadeaux()) {
+        const r = activerCadeau(id);
+        if (r && !l.some((a) => a.id === id)) l.push(r.article);
+      }
       return lus = l.sort((a, b) => CATEGORIES.indexOf(a.categorie) - CATEGORIES.indexOf(b.categorie) || a.nom.localeCompare(b.nom, "fr"));
     })().catch((e) => {
       catalogue = null;
@@ -257,7 +322,7 @@
   };
   const teinteDe = (a, cm) => a.teinte === "favorite" ? cm?.favoriteColor?.clone?.() ?? brute(13770260) : a.teinte ? brute(parseInt(a.teinte.slice(1), 16)) : null;
   const instance = (gltf, a, Mat, teinte, type, cm) => {
-    const E = window.__pcvESM, racine = (E.clone || ((s) => s.clone(true)))(gltf.scene), mats = /* @__PURE__ */ new Map();
+    const E = window.__pcvESM, racine = (E?.clone || ((s) => s.clone(true)))(gltf.scene), mats = /* @__PURE__ */ new Map();
     let marques = false;
     gltf.scene.traverse((x) => {
       for (const m of [].concat(x.material || [])) if (teintable(m)) marques = true;
@@ -290,19 +355,53 @@
     piece.traverse((x) => {
       if (x.isSkinnedMesh) peaux.push(x);
     });
-    const osDuCorps = new Map((peaux.length && squelette(modele, "chest")?.bones || []).map((b) => [b.name, b]));
+    const sqCorps = peaux.length ? squelette(modele, "chest") : null;
+    const osDuCorps = new Map((sqCorps?.bones || []).map((b) => [b.name, b])), lies = sqCorps ? [sqCorps] : [];
     for (const p of peaux) {
       const b = p.skeleton.bones.map((x) => osDuCorps.get(x.name));
       p.removeFromParent();
       if (!modele || b.some((x) => !x)) continue;
-      p.bind(new T.Skeleton(b, p.skeleton.boneInverses), p.bindMatrix);
+      if (p.userData.pcvSqueletteCorps && sqCorps) {
+        const cle = sqCorps.bones.map((x) => x.name).join(","), table = p.skeleton.bones.map((x) => os(sqCorps, x.name));
+        if (table.some((v, i) => v !== i)) {
+          const cache = p.geometry.userData._pcvRemap ||= {};
+          if (!cache[cle]) {
+            const g0 = p.geometry, ng = new T.BufferGeometry(), si = g0.attributes.skinIndex, arr = new Uint16Array(si.array.length);
+            for (const [k, at] of Object.entries(g0.attributes)) if (k !== "skinIndex") ng.setAttribute(k, at);
+            for (let i = 0; i < arr.length; i++) arr[i] = table[si.array[i]] ?? 0;
+            ng.setAttribute("skinIndex", new T.Uint16BufferAttribute(arr, 4));
+            if (g0.index) ng.setIndex(g0.index);
+            cache[cle] = ng;
+          }
+          p.geometry = cache[cle];
+        }
+        p.bind(sqCorps, new T.Matrix4());
+      } else {
+        const inverses = p.skeleton.boneInverses;
+        let sq2 = lies.find((s) => s.bones.length === b.length && s.bones.every((o, i) => o === b[i] && s.boneInverses[i].equals(inverses[i])));
+        if (!sq2) {
+          sq2 = new T.Skeleton(b, inverses);
+          lies.push(sq2);
+        }
+        p.bind(sq2, p.bindMatrix);
+      }
+      window.__pcvMii3D?.economiserSquelette?.(p.skeleton, p);
       modele.add(p);
     }
-    g.add(piece);
-    const retirerPeaux = () => peaux.forEach((p) => {
-      p.removeFromParent();
-      p.skeleton.dispose();
+    const retirerPeaux = () => {
+      const propres = /* @__PURE__ */ new Set();
+      for (const p of peaux) {
+        p.removeFromParent();
+        if (p.skeleton !== sqCorps) propres.add(p.skeleton);
+      }
+      for (const sq2 of propres) sq2.dispose();
+    };
+    let rigide = false;
+    piece.traverse((x) => {
+      if (x.isMesh) rigide = true;
     });
+    if (peaux.length && !rigide && a.attache !== "tete") return sqCorps ? retirerPeaux : (retirerPeaux(), null);
+    g.add(piece);
     if (a.attache === "tete") {
       cm.meshes.add(g);
       return () => {
@@ -415,6 +514,7 @@
     }
   };
   const deshabiller = (mii, id = null) => {
+    mii.defusionnerTete?.();
     const P = parties(mii);
     enlever(P, id);
   };
@@ -428,6 +528,7 @@
     return [...garde.values()];
   };
   const vetirAvec = (mii, charges) => {
+    mii.defusionnerTete?.();
     const P = parties(mii);
     enlever(P, null, false);
     const Mat = P.cm._materialClass || window.FFLShaderMaterial;
@@ -518,7 +619,7 @@
     const l = ids ?? tenue(id);
     if (!l.length && !porte(m).length) return;
     const faire = () => m.tete?.meshes ? habiller(m, l) : null;
-    return m.tenuePrete = (lus ? faire() || Promise.resolve() : liste().then(faire)).catch((e) => console.warn("garde-robe : Mii non habill\xE9", e));
+    return m.tenuePrete = (lus || l.every((x) => prets.has(x)) ? faire() || Promise.resolve() : liste().then(faire)).catch((e) => console.warn("garde-robe : Mii non habill\xE9", e));
   };
   const precharger = () => {
     for (const id of new Set(Object.values(lireTenues().mii).flat())) if (typeof id === "string") charger(id).catch(() => {
@@ -631,6 +732,9 @@
     charger,
     script,
     inscrire,
+    inscrireCadeau,
+    debloquerCadeaux,
+    cadeauxDebloques: lireCadeaux,
     horsCatalogue,
     habiller,
     deshabiller,

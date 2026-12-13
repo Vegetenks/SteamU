@@ -109,7 +109,7 @@
     danger: '<path d="M12 3 2.5 20h19z"/><path d="M12 9.3v5M12 17.2h.01"/>',
     image: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/>'
   };
-  for (const n of ["reglages", "info", "accueil", "bibliotheque", "manette", "soleil", "ecran", "musique", "casino", "epingle", "antenne", "crayon", "lune", "couches", "lecture", "mise-a-jour"]) ICO[n] = window.__pcvIcones?.trace(n) || "";
+  for (const n of ["reglages", "info", "accueil", "bibliotheque", "manette", "soleil", "ecran", "musique", "casino", "epingle", "antenne", "crayon", "lune", "couches", "lecture", "mise-a-jour", "nuage", "boutique", "amis", "ranger"]) ICO[n] = window.__pcvIcones?.trace(n) || "";
   const APPLIS = [["mii", "#2fbf71"], ["casino", "#e5484d"], ["badges", "#f5a000"], ["sons", "#8a63ff"]];
   const GUIDES = (imp = T("steamu.importer")) => [
     { id: "mii", c: "#2fbf71", ico: ICO.mii, pret: true, schemas: [
@@ -134,11 +134,11 @@
         texte: `  Citra / Azahar \u25B6 aes_keys.txt
            \u2193
    [ ${imp} ]`,
-        qr: [["steamu.guide.cle3ds.qr", "https://citra.azahar-emu.org/wiki/aes-keys/"]]
+        qr: [["steamu.guide.cle3ds.qr", window.__pcvPageFichiers + "#3ds-key"]]
       }
     ] },
-    // (page 2 : le fichier des visages à chercher, et des QR vers les PAGES des projets qui expliquent où le trouver ;
-    // jamais un lien vers un fichier de Nintendo)
+    // (page 2 : le fichier des visages à chercher, et des QR vers notre page qui explique où le trouver (steam-bridge.js,
+    // __pcvPageFichiers) ; jamais un lien vers un fichier de Nintendo)
     { id: "moteur", c: "#2fbf71", ico: ICO.mii, pret: true, schemas: [
       "",
       {
@@ -146,7 +146,7 @@
   AFLResHigh_2_3.dat  (Miitomo)
            \u2193
    [ ${imp} ]`,
-        qr: [["steamu.guide.moteur.qr1", "https://github.com/ariankordi/FFL-Testing"], ["steamu.guide.moteur.qr2", "https://github.com/datkat21/mii-creator"]]
+        qr: [["steamu.guide.moteur.qr1", window.__pcvPageFichiers + "#mii-faces"], ["steamu.guide.moteur.qr2", window.__pcvPageFichiers + "#mii-bodies-optional"]]
       },
       ""
     ] },
@@ -205,6 +205,7 @@
     { id: "import", ic: "dossier", c: "--c-import", libelle: "steamu.tab.import" },
     { id: "applis", ic: "biblio", c: "--c-applis", libelle: "steamu.applis" },
     { id: "home", ic: "accueil", c: "--c-home", libelle: "steamu.tab.home" },
+    { id: "place", ic: "amis", c: "--c-aide", libelle: "spaces.place.nom" },
     { id: "confid", ic: "cadenas", c: "--c-confid", libelle: "steamu.tab.confid" },
     { id: "pause", ic: "pause", c: "--c-pause", libelle: "steamu.tab.pause" },
     { id: "aide", ic: "aide", c: "--c-aide", libelle: "steamu.tab.aide" },
@@ -216,7 +217,7 @@
   ];
   const regleSU = (id) => window.__pcvReglages?.regle("steamu." + id);
   const onglets = () => {
-    const o = ONGLETS.filter((x) => regleSU(x.id)?.choix !== "retirer");
+    const o = [...ONGLETS, ...window.__pcvUnifideckUI?.onglets() || []].filter((x) => regleSU(x.id)?.choix !== "retirer");
     return S.debug ? [...o, { id: "debug", ic: "info", c: "--c-debug", libelle: "steamu.tab.debug" }] : o;
   };
   const DANGER = { reset: { ic: ICO.redemarrer, cle: "steamu.danger.reset" }, effacer: { ic: ICO.poubelle, cle: "steamu.danger.effacer" } };
@@ -243,6 +244,23 @@
   const CLE_FILM = "pcv-film-demarrage";
   const filmActif = () => lireBool(CLE_FILM, true);
   appel("film_demarrage", [filmActif()], 2e4);
+  const CLE_PLACE_GESTES = "pcv-place-gestes-inverses";
+  const gestesPlaceInverses = () => {
+    try {
+      return localStorage.getItem(CLE_PLACE_GESTES) === "1";
+    } catch (e) {
+      return false;
+    }
+  };
+  const basculerGestesPlace = () => {
+    const inv = !gestesPlaceInverses();
+    try {
+      inv ? localStorage.setItem(CLE_PLACE_GESTES, "1") : localStorage.removeItem(CLE_PLACE_GESTES);
+    } catch (e) {
+    }
+    return inv;
+  };
+  window.__pcvPlaceGestes = { cle: CLE_PLACE_GESTES, inverses: gestesPlaceInverses, basculer: basculerGestesPlace };
   document.getElementById("pcv-steamu")?.remove();
   document.getElementById("pcv-onglet-steamu")?.remove();
   document.body.classList.remove("pcv-steamu-ouvert");
@@ -370,6 +388,11 @@
     #pcv-steamu u svg { width: 60%; height: 60%; }
     #pcv-steamu .voile { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: var(--pcv-voile-fenetre); z-index: 2; }   
     #pcv-steamu .voile.on { display: flex; }
+    
+    #pcv-steamu:has(> .voile.on) { z-index: 8600; }
+    #pcv-steamu .fenetre { display: flex; flex-direction: column; max-height: calc(100vh - var(--u) * 196); }
+    #pcv-steamu .fenetre > :not(ul) { flex: none; }
+    #pcv-steamu .fenetre > ul { min-height: 0; overflow-y: auto; }
     #pcv-steamu .fenetre { min-width: 55%; max-width: 85%; padding: calc(var(--u) * 28) calc(var(--u) * 40); border-radius: calc(var(--u) * 32); background: var(--pcv-fenetre-fond); box-shadow: 0 calc(var(--u) * 10) calc(var(--u) * 30) rgba(0,0,0,.2); text-align: center; }
     #pcv-steamu .fenetre h2 { margin: 0 0 calc(var(--u) * 12); font-size: calc(var(--u) * 36); font-weight: 900; }
     #pcv-steamu .fenetre ul { list-style: none; margin: 0 0 calc(var(--u) * 20); padding: 0; font-size: calc(var(--u) * 24); font-weight: 800; line-height: 1.45; }
@@ -444,9 +467,9 @@
     #pcv-steamu .pause .mini { margin-left: auto; flex: none; display: flex; gap: calc(var(--u) * 7); }
     #pcv-steamu .pause .mini :is(img, b) { width: calc(var(--u) * 37); height: calc(var(--u) * 37); border-radius: calc(var(--u) * 8); box-shadow: 0 0 0 calc(var(--u) * 2) var(--pcv-lisere);
       object-fit: cover; display: grid; place-items: center; background: var(--pcv-creux); font-size: calc(var(--u) * 20); color: var(--t2); }
-    :is(#pcv-steamu, #pcv-parametres, #pcv-spotpass-page, #pcv-miimaker, #pcv-bienvenue) .inter { margin-left: auto; flex: none; width: calc(var(--u) * 64); height: calc(var(--u) * 34); border-radius: calc(var(--u) * 17); background: #dfe5ec; box-shadow: inset 0 2px 4px rgba(60,85,120,.2); position: relative; }
-    :is(#pcv-steamu, #pcv-parametres, #pcv-spotpass-page, #pcv-miimaker, #pcv-bienvenue) .inter::after { content: ""; position: absolute; left: calc(var(--u) * 3); top: calc(var(--u) * 3); width: calc(var(--u) * 28); height: calc(var(--u) * 28); border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.2); transition: left .15s; }
-    :is(#pcv-steamu .confid-ligne, #pcv-parametres .ligne, #pcv-spotpass-page .confid-ligne, #pcv-miimaker .confid-ligne, #pcv-bienvenue .confid-ligne).oui .inter { background: var(--pcv-cyan); } :is(#pcv-steamu .confid-ligne, #pcv-parametres .ligne, #pcv-spotpass-page .confid-ligne, #pcv-miimaker .confid-ligne, #pcv-bienvenue .confid-ligne).oui .inter::after { left: calc(var(--u) * 33); }
+    :is(#pcv-steamu, #pcv-parametres, #pcv-spotpass-page, #pcv-miimaker, #pcv-bienvenue, #pcv-carte-evt) .inter { margin-left: auto; flex: none; width: calc(var(--u) * 64); height: calc(var(--u) * 34); border-radius: calc(var(--u) * 17); background: #dfe5ec; box-shadow: inset 0 2px 4px rgba(60,85,120,.2); position: relative; }
+    :is(#pcv-steamu, #pcv-parametres, #pcv-spotpass-page, #pcv-miimaker, #pcv-bienvenue, #pcv-carte-evt) .inter::after { content: ""; position: absolute; left: calc(var(--u) * 3); top: calc(var(--u) * 3); width: calc(var(--u) * 28); height: calc(var(--u) * 28); border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.2); transition: left .15s; }
+    :is(#pcv-steamu .confid-ligne, #pcv-parametres .ligne, #pcv-spotpass-page .confid-ligne, #pcv-miimaker .confid-ligne, #pcv-bienvenue .confid-ligne, #pcv-carte-evt .confid-ligne).oui .inter { background: var(--pcv-cyan); } :is(#pcv-steamu .confid-ligne, #pcv-parametres .ligne, #pcv-spotpass-page .confid-ligne, #pcv-miimaker .confid-ligne, #pcv-bienvenue .confid-ligne, #pcv-carte-evt .confid-ligne).oui .inter::after { left: calc(var(--u) * 33); }
     
     #pcv-steamu .vise { box-shadow: var(--pcv-reflet), 0 0 0 calc(var(--u) * 4) var(--pcv-anneau-c), 0 0 0 calc(var(--u) * 8) var(--pcv-cyan-plein, #2fb8ff) !important; }
     :is(#pcv-steamu, #pcv-spotpass-page, #pcv-miimaker) .note { font-size: calc(var(--u) * 15); font-weight: 800; color: var(--t2); line-height: 1.4; margin: 0; }
@@ -629,7 +652,12 @@
     const l = lireBool(cle, []), c = spCaches();
     return Array.isArray(l) ? l.filter((m) => spBon(m) && !c.has(m.cle)) : [];
   };
-  const spRecus = () => spListe(SP.recus).filter((m) => !spVisiteur(m));
+  const spSig = (m) => [m.pseudo, m.phrase, m.region].join("\n");
+  const spUniques = (l) => {
+    const vus = /* @__PURE__ */ new Set();
+    return l.filter((m) => !vus.has(spSig(m)) && vus.add(spSig(m)));
+  };
+  const spRecus = () => spUniques(spListe(SP.recus).filter((m) => !spVisiteur(m)));
   const spVisiteurs = () => spListe(SP.visiteurs).filter(spVisiteur);
   const spPhrase = () => {
     const p = lireBool(SP.phrase, null);
@@ -738,8 +766,15 @@
       ecrireBool(SP.etat, { ...e, erreur: r?.erreur || "reseau", ...r?.erreur === "inconnue" ? { carte: null } : {} });
       return r;
     }
-    const frais = new Map(r.mii.filter(spBon).map((m) => [m.cle, m])), avant = [...spRecus(), ...spVisiteurs()].map((m) => frais.has(m.cle) ? { ...m, ...frais.get(m.cle) } : m), vus = /* @__PURE__ */ new Set([...avant.map((m) => m.cle), ...spCaches()]), arrives = r.mii.filter((m) => spBon(m) && !vus.has(m.cle)).map((m) => ({ ...m, jour: spJour() })), neufs = arrives.filter((m) => !spVisiteur(m));
-    ecrireBool(SP.recus, [...neufs, ...avant.filter((m) => !spVisiteur(m))].slice(0, SP.garder));
+    const frais = new Map(r.mii.filter(spBon).map((m) => [m.cle, m])), avant = [...spRecus(), ...spVisiteurs()].map((m) => frais.has(m.cle) ? { ...m, ...frais.get(m.cle) } : m), vus = /* @__PURE__ */ new Set([...avant.map((m) => m.cle), ...spCaches()]), arrives = r.mii.filter((m) => spBon(m) && !vus.has(m.cle)).map((m) => ({ ...m, jour: spJour() }));
+    const parSig = new Map(avant.map((m, i) => [spSig(m), i])), neufs = arrives.filter((m) => {
+      if (spVisiteur(m)) return false;
+      const i = parSig.get(spSig(m));
+      if (i === void 0 || spVisiteur(avant[i])) return true;
+      avant[i] = { ...m, jour: avant[i].jour };
+      return false;
+    });
+    ecrireBool(SP.recus, spUniques([...neufs, ...avant.filter((m) => !spVisiteur(m))]).slice(0, SP.garder));
     ecrireBool(SP.visiteurs, [...arrives, ...avant].filter(spVisiteur).slice(0, SP.garder));
     ecrireBool(SP.etat, { ...e, jour: spJour(), langue, erreur: null, neuf: e.neuf || neufs.length > 0 });
     if (!neufs.length) return;
@@ -955,9 +990,6 @@
   const AUTRES = () => [
     ...regleSU("interface")?.vers === "steamu.debug" ? [] : [STYLE_ACCUEIL],
     { cle: "pcv-accueil-jeux", def: "installes", ic: "bibliotheque", nom: "steamu.reg.jeux", choix: ["installes", "tous"] },
-    // (PR #29 de lieserlV) une seule tuile par jeu présent dans plusieurs boutiques (accueil et bibliothèque) ; montré
-    // seulement si Unifideck a répondu avec au moins un doublon (unifideck-page.js)
-    ...window.__pcvDoublons?.disponible() ? [{ cle: window.__pcvDoublons.cle, def: false, ic: "bibliotheque", nom: "steamu.reg.doublons", aide: "steamu.reg.doublons.aide" }] : [],
     // les symboles de touches (barre-haut.js, __pcvTouche) : ceux de la manette branchée, ou une famille imposée (la Legion Go
     // passe par Handheld Daemon, qui se fait passer pour une DualSense alors que ses boutons portent A B X Y)
     { cle: "pcv-touches", def: "auto", ic: "manette", nom: "steamu.reg.touches", choix: ["auto", "xbox", "ps", "nintendo"] },
@@ -994,8 +1026,23 @@
   const valeur = (r) => lireBool(r.cle, r.def);
   const ligneReglage = (r, a) => r.choix ? `<button class="bouton ligne-reg" data-a="${a}"><i class="pastille" style="--c:var(--c-autres)">${ico(ICO[r.ic])}</i><span>${T(r.nom)}</span><em>${T(r.nom + "." + valeur(r))}</em></button>` : `<button class="bouton confid-ligne${(r.oui ? r.oui() : valeur(r)) ? " oui" : ""}${r.eteint ? " eteint" : ""}" data-a="${a}"><i class="pastille" style="--c:${r.c || "var(--c-autres)"}">${ico(ICO[r.ic])}</i>
         <span>${T(r.nom)}${r.aide ? `<small>${T(r.aide)}</small>` : ""}</span><i class="inter"></i></button>`;
+  const dessinerUnifideck = () => window.__pcvUnifideckUI?.dessinerReglages(S.og, T, ligneReglage) || "";
   const dessinerAutres = () => `<div class="vue autres${S.og === "autres" ? " on" : ""}"><h3>${T("steamu.tab.autres")}</h3>
       <div class="danger-liste">${AUTRES().map((r, i) => ligneReglage(r, "autre:" + i)).join("")}</div></div>`;
+  const PLACE = () => [
+    // (13/12, l'auteur) « Événements de la place » : seulement la place (neige, calendrier, scènes, carte), ni les thèmes ni la boutique
+    { cle: window.__pcvEvenements.cle, def: true, ic: "etoile", nom: "steamu.reg.evenements", oui: () => !window.__pcvEvenements.coupe() },
+    {
+      ic: "ranger",
+      c: "var(--c-aide)",
+      nom: "steamu.place.gestes.inverser",
+      aide: gestesPlaceInverses() ? "steamu.place.gestes.inverse" : "steamu.place.gestes.defaut",
+      oui: gestesPlaceInverses,
+      basculer: basculerGestesPlace
+    }
+  ];
+  const dessinerPlace = () => `<div class="vue place${S.og === "place" ? " on" : ""}"><h3>${T("spaces.place.nom")}</h3>
+      <div class="danger-liste">${PLACE().map((r, i) => ligneReglage(r, "place:" + i)).join("")}</div></div>`;
   const pauseOui = (k) => !!O.__pcvPauseReglage?.(k);
   const PAUSE = () => [["actif", "pause", "var(--pcv-cyan-plein)"], ["veille", "lune", "var(--c-veille)"], ["derriere", "couches", "var(--c-pause)"]].map(([k, ic, c], i) => ({ ic, c, nom: "steamu.pause." + k, aide: `steamu.pause.${k}.aide`, eteint: i > 0 && !pauseOui("actif"), oui: () => pauseOui(k), basculer: () => ecrireBool(O.__pcvPauseCles[k][0], !pauseOui(k)) }));
   const jamaisPause = () => [].concat(O.__pcvPauseReglage?.("jamais") || []);
@@ -1103,6 +1150,8 @@
     son("choisir");
   };
   const AP = () => window.__pcvApparence;
+  const APPARENCES = ["clair", "gris", "noir", "auto"];
+  const themeSombreSeul = () => !!window.__pcvThemes?.sombreSeul?.();
   const hh = (m) => `${String(Math.floor((m % 1440 + 1440) % 1440 / 60)).padStart(2, "0")}:${String(Math.round((m % 60 + 60) % 60)).padStart(2, "0")}`;
   const tourner = (l, v, d) => l[(l.indexOf(v) + d + l.length) % l.length];
   const degres = (v, p, n) => `${Math.abs(v).toFixed(1)}\xB0 ${T(v >= 0 ? p : n)}`;
@@ -1116,8 +1165,27 @@
   const lignesApparence = () => {
     const ap = AP();
     if (!ap) return [];
-    const c = ap.choix(), a = ap.auto(), L = [];
-    L.push({ nom: T("steamu.apparence"), val: T("steamu.app." + c), pas: (d) => ap.choisir(tourner(["clair", "gris", "noir", "auto"], c, d)) });
+    const c = ap.choix(), a = ap.auto(), ss = themeSombreSeul(), aff = ss && c === "clair" ? "gris" : c, L = [];
+    const dispo = ss ? APPARENCES.slice(1) : APPARENCES;
+    L.push({
+      nom: T("steamu.apparence"),
+      val: T("steamu.app." + aff),
+      note: ss ? T("steamu.app.info.sombre_seul") : "",
+      pas: (d) => ap.choisir(tourner(dispo, aff, d)),
+      ok: () => window.__pcvDossiers?.liste?.({
+        ailleurs: true,
+        svg: ICO.apparence,
+        titre: T("steamu.apparence"),
+        choix: APPARENCES.map((x) => T("steamu.app." + x)),
+        v: APPARENCES.indexOf(aff),
+        grises: ss ? [0] : void 0,
+        note: ss ? T("steamu.app.info.sombre_seul") : "",
+        ok: (k) => {
+          ap.choisir(APPARENCES[k]);
+          dessiner();
+        }
+      })
+    });
     if (c !== "auto") return L;
     L.push({ nom: T("steamu.app.regle"), val: T("steamu.app.regle." + a.regle), pas: (d) => ap.regler({ regle: tourner(["soleil", "heures", "batterie", "theme"], a.regle, d) }) });
     L.push({ nom: T("steamu.app.sombre"), val: T("steamu.app." + a.sombre), pas: (d) => ap.regler({ sombre: tourner(["gris", "noir"], a.sombre, d) }) });
@@ -1161,7 +1229,7 @@
     return s.nuit ? T("steamu.app.info.nuit") : s.jour ? T("steamu.app.info.jour") : T("steamu.app.info.soleil", { lever: hh(s.lever), coucher: hh(s.coucher) });
   };
   const dessinerApparence = () => S.og !== "apparence" ? "" : `<div class="vue apparence on"><div class="tete"><i class="pastille" style="--c:var(--c-apparence)">${ico(ICO.apparence)}</i>${T("steamu.apparence")}</div>
-      <div class="reglages">${lignesApparence().map((l, i) => `<button class="bouton ligne" data-a="r:${i}"><span>${esc(l.nom)}</span><b><i>\u25C0</i>${esc(l.val)}<i>\u25B6</i></b></button>`).join("")}</div>
+      <div class="reglages">${lignesApparence().map((l, i) => `<button class="bouton ligne" data-a="r:${i}"><span>${esc(l.nom)}</span><b><i>\u25C0</i>${esc(l.val)}<i>\u25B6</i></b></button>${l.note ? `<p class="info">${esc(l.note)}</p>` : ""}`).join("")}</div>
       <p class="info">${esc(infoApparence())}</p></div>`;
   const HI = () => window.__pcvHomeIcones;
   const presents = (m) => Object.keys(m.greffons || {}).filter((r) => m.greffons[r].present);
@@ -1265,7 +1333,7 @@
   window.__pcvOnglet = (a, choisi, c, ic, nom, sous = "") => `<button class="bouton onglet${choisi ? " choisi" : ""}" data-a="${a}">
       <i class="pastille" style="--c:${c}">${ic.includes("<") ? ic : window.__pcvIcones?.svg(ic, { attrs: 'fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"' }) || ""}</i><span><b>${nom}</b>${sous ? `<small>${sous}</small>` : ""}</span></button>`;
   const dessinerColonne = () => `<div class="colonne">${onglets().map((o) => window.__pcvOnglet("og:" + o.id, S.og === o.id, `var(${o.c})`, ico(ICO[o.ic]), T(o.libelle))).join("")}</div>`;
-  const SEL_CONTENU = { nouveautes: ".nouveautes .bouton", contrib: ".credit, .contrib .version", import: ".imp-corps .bouton[data-a]", applis: ".app", confid: ".confid-ligne", home: ".homeicones .confid-ligne", aide: ".aide .danger-liste [data-a]", danger: ".danger .danger-liste [data-a]", apparence: ".apparence .ligne", autres: ".autres [data-a]", pause: ".pause [data-a]", debug: ".debug [data-a]" };
+  const SEL_CONTENU = { nouveautes: ".nouveautes .bouton", contrib: ".credit, .contrib .version", import: ".imp-corps .bouton[data-a]", applis: ".app", confid: ".confid-ligne", home: ".homeicones .confid-ligne", place: ".place [data-a]", aide: ".aide .danger-liste [data-a]", danger: ".danger .danger-liste [data-a]", maj: ".maj .danger-liste [data-a]", apparence: ".apparence .ligne", autres: ".autres [data-a]", pause: ".pause [data-a]", unifideck: ".unifideck [data-a]", debug: ".debug [data-a]" };
   const contenuBoutons = () => [...page.querySelectorAll(SEL_CONTENU[S.og] || "#pcv-steamu-aucun")];
   const sansAnneau = () => document.querySelectorAll(".PageListColumn .pcv-f").forEach((t) => t.classList.remove("pcv-f"));
   let derniereLegende = null;
@@ -1297,7 +1365,7 @@
       window.__pcvVoile?.("steamu", etats.some(Boolean));
       const avant = [...page.children].slice(1, 3).map((v) => v.classList.contains("on"));
       const sortantes = avant.flatMap((on, i) => on && !etats[i] ? [window.__pcvApparition(page.children[i + 1], true, ".fenetre")] : []);
-      page.innerHTML = `<div class="panneau">${dessinerColonne()}<div class="contenu"><div class="vue nouveautes${S.og === "nouveautes" ? " on" : ""}"><h3>${T("bienvenue.rubrique")}</h3>${dessinerNouveautes()}</div>${dessinerContrib()}${dessinerImport()}${dessinerApplis(etat)}${dessinerHome()}${dessinerConfid()}${dessinerPause()}${dessinerAide()}${dessinerMaj()}${dessinerDanger()}${dessinerApparence()}${dessinerAutres()}${dessinerDebug()}</div></div><div class="voile${S.fenetre ? " on" : ""}"><div class="fenetre pcv-fenetre">${resultat ? `<h2>${resultat.titre}</h2><ul>${resultat.lignes.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>` + (resultat.fini ? `<button class="bouton" data-a="fermer">${touche(1)}${T("touche.fermer")}</button>` : "") : ""}</div></div><div class="voile${S.signaler ? " on" : ""}"><div class="fenetre signaler pcv-fenetre">${S.signaler ? dessinerSignaler() : ""}</div></div>`;
+      page.innerHTML = `<div class="panneau">${dessinerColonne()}<div class="contenu"><div class="vue nouveautes${S.og === "nouveautes" ? " on" : ""}"><h3>${T("bienvenue.rubrique")}</h3>${dessinerNouveautes()}</div>${dessinerContrib()}${dessinerImport()}${dessinerApplis(etat)}${dessinerHome()}${dessinerPlace()}${dessinerConfid()}${dessinerPause()}${dessinerUnifideck()}${dessinerAide()}${dessinerMaj()}${dessinerDanger()}${dessinerApparence()}${dessinerAutres()}${dessinerDebug()}</div></div><div class="voile${S.fenetre ? " on" : ""}"><div class="fenetre pcv-fenetre">${resultat ? `<h2>${resultat.titre}</h2><ul>${resultat.lignes.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>` + (resultat.fini ? `<button class="bouton" data-a="fermer">${touche(1)}${T("touche.fermer")}</button>` : "") : ""}</div></div><div class="voile${S.signaler ? " on" : ""}"><div class="fenetre signaler pcv-fenetre">${S.signaler ? dessinerSignaler() : ""}</div></div>`;
       [...page.children].slice(1, 3).forEach((v, i) => {
         if (etats[i] && !avant[i]) window.__pcvApparition(v, false, ".fenetre");
       });
@@ -1364,6 +1432,7 @@
     if (cible === "nouveautes") Object.assign(S, { og: "nouveautes", zone: "contenu", curseur: 0 });
     else if (cible === "confidentialite") Object.assign(S, { og: "confid", zone: "contenu", curseur: 0, highlightConfid: "paroles-bascule" });
     else if (cible === "apparence") Object.assign(S, { og: "apparence", zone: "contenu", curseur: 0 });
+    else if (cible === "place") Object.assign(S, { og: "place", zone: "contenu", curseur: 0 });
     else if (cible === "aide") Object.assign(S, { og: "aide", zone: "contenu", curseur: 0 });
     else if (cible === "importation") Object.assign(S, { og: "import", zone: "contenu", curseur: 0, vueImport: "liste" });
     else if (cible.startsWith("g:")) {
@@ -1733,6 +1802,12 @@
       if (sessionImport) fermerImport();
       else S.fenetre = false;
       son("retour");
+    } else if (a.startsWith("unifideck:")) {
+      const r = window.__pcvUnifideckUI?.reglages()[+a.slice(10)];
+      if (r) basculerAutre(r);
+    } else if (a.startsWith("place:")) {
+      const r = PLACE()[+a.slice(6)];
+      if (r) basculerAutre(r);
     } else if (a.startsWith("autre:")) {
       const r = AUTRES()[+a.slice(6)];
       if (r?.choix) choisirDans(r);
@@ -1758,7 +1833,12 @@
   });
   (window.__pcvManette ||= {}).steamu = (b) => {
     if (S.choisit) return false;
+    const defilerBilan = () => {
+      const l2 = page.querySelector(".voile.on .fenetre > ul");
+      if (l2 && (b === 9 || b === 10)) l2.scrollBy({ top: (b === 9 ? -0.6 : 0.6) * l2.clientHeight, behavior: "smooth" });
+    };
     if (sessionImport && S.fenetre) {
+      defilerBilan();
       if (b === 2 || b === 1 && resultat?.fini) {
         fermerImport();
         son("retour");
@@ -1779,6 +1859,7 @@
       return !!t && t === n[0] && ouvrir();
     }
     if (S.fenetre) {
+      defilerBilan();
       if (b === 2 || b === 1 && resultat?.fini) {
         S.fenetre = false;
         son("retour");

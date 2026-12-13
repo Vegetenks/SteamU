@@ -107,6 +107,7 @@ window.__pcvCredits = {
       "detail": "greffon/icones.js : les trac\xE9s de controller_xboxone, controller_playstation4 (pav\xE9 tactile \xE9largi), controller_playstation5 (et la DualSense Edge, avec ses boutons Fn), controller_switch_pro de la Switch et de la Switch 2 (boutons de controller_generic), controller_steam et controller_generic (aussi la base de la 8BitDo Pro 2), version 1.5, recadr\xE9s sur la viewBox 24. Les Joy-Con et les consoles portables sont dessin\xE9s par SteamU dans le m\xEAme langage, d'apr\xE8s photos."
     },
     { "nom": "credits.nunito.nom", "ico": "etoile", "auteurs": "Vernon Adams", "licence": "OFL", "lien": "fonts.google.com/specimen/Nunito" },
-    { "nom": "credits.xbr.nom", "ico": "etoile", "auteurs": "Hyllian", "licence": "credits.licence_non_precisee" }
+    { "nom": "credits.xbr.nom", "ico": "etoile", "auteurs": "Hyllian", "licence": "credits.licence_non_precisee" },
+    { "nom": "Lieserl V", "ico": "manette", "auteurs": "Lieserl V", "lien": "github.com/lieserlV", "cheznous": "credits.lieserl.cheznous" }
   ]
 };

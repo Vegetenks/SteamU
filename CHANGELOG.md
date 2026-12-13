@@ -1,5 +1,52 @@
 # Changelog
 
+## v0.3.1 (2026-12-13)
+
+### The plaza celebrates Christmas
+
+- From December 13 to January 1, the plaza is covered in snow and the Advent calendar comes to life: a surprise every day, from the first garland to New Year's Eve and New Year's Day.
+- A big decorated tree stands on the plaza, Santa comes by on the 25th, and the Miis have fun: sledding, skiing, snowboarding, snowball fights, snow angels, a choir, an igloo and an ice rink.
+- On New Year's Eve, the midnight countdown plays live if the plaza is open, with fireworks. On January 1, the party goes on all day.
+- The plaza physics were rebuilt from the ground up for the snow: Miis walk in it, sink into it, slide, avoid each other and leave tracks.
+- The snow keeps the Miis' tracks: separate footprints in thin snow, furrows in deep snow. On the touchscreen, slide your finger to draw in the snow. Hold, then slide to move the view. A switch on the event card swaps the two gestures.
+- Miis wear winter clothes, each in their favorite color.
+- The snowy plaza is demanding. Despite the optimizations, it may run very slowly when the console is set to low power.
+- Eight street lamps now surround the plaza all year round.
+- Rare visitors show up a little less often.
+- A card introduces the event the first time you open the plaza.
+- During a surprise, you can't leave the plaza, so you don't miss anything.
+- Six Christmas themes: Snow, Holiday Red, Christmas Eve, Gingerbread, Northern Lights and Pine Forest.
+- A new "Plaza" tab in SteamU Settings:
+- "Plaza events" keeps the classic plaza for those who prefer it. Themes and the shop don't change.
+- "Swap touch gestures": sliding moves the view, and hold then slide interacts with the plaza.
+
+### Unifideck (pull request #42 by @lieserlV, thank you!)
+
+- The EA app is supported: install, languages, achievements, cloud saves and launch logo.
+- Xbox PC DLCs can be chosen on the game page. Large DLCs are offered before the install.
+- Epic install languages stay compatible with Unifideck 0.8.0 and 0.8.1.
+- Store sign-in shortcuts stay hidden.
+- Games whose store doesn't answer leave the home screen, but stay in the library and search.
+- A Unifideck tab gathers its settings when the plugin is active.
+- An option hides Xbox Cloud games from the home screen.
+- A game stays visible on the home screen while it downloads or waits in the queue.
+
+### Fixes
+
+- Luigi shows up at the casino with Super Mario 64 DS alone. Mario Party DS only adds moves (#46).
+- No more bubble signed by Luigi at the casino when Luigi isn't there.
+- The end-of-import window shows above the tabs and scrolls, on Steam Deck too.
+- The QR codes of the import guides lead to our Nintendo files page.
+- The diagnostic report includes the log of the last import and the state of the plaza, and hides personal data better.
+- Quitting a game no longer blocks going back to the home screen (#47).
+- Steam demos show up on the home screen, in the library and in search.
+- Steam software (Wallpaper Engine…) is in the library, with its own filter, and in search. Add it to the home screen from its page.
+- The screenshot notification has its thumbnail and text back (#44).
+- SpotPass: the same player no longer shows twice, and the Encounters page no longer freezes the screen the first time.
+- A home screen shortcut waits for Unifideck's answer before taking a free slot.
+- The power slider no longer shows "automatic" when a limit is set.
+- With a theme that is always dark, the Light appearance is grayed out: "This theme is always dark."
+
 ## v0.3.0 (2026-12-03)
 
 First stable release of v0.3. It includes everything from v0.3.0-rc.1 and v0.3.0-rc.2 (below), plus these changes.

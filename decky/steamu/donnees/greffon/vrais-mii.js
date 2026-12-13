@@ -2,6 +2,7 @@
   const T = window.THREE;
   if (window.__pcvMii3D && !window.__pcvMii3D.vrais && !window.__pcvMii3D.generique) delete window.__pcvMii3D;
   if (!T) return "vrais-mii : three.js absent";
+  const economiserSquelette = window.__pcvMii3D?.economiserSquelette || ((sq) => sq);
   const prec = window.__pcvVraisMii?.etat;
   if (!prec && window.__pcvVraisMii?.chargement) return "vrais Mii : chargement repris";
   const SCRIPTS = [
@@ -771,18 +772,48 @@
       P[K.cg] = 0.25 + 0.15 * am * Math.sin(t * 8);
       P[K.cd] = 0.3 + 0.15 * am * Math.sin(t * 8 + 2);
     },
+    // (11/12, l'auteur) vraie chute au sol : bascule en avant ou en arrière, à plat, puis relevé en se frottant (enAir : chute libre)
     tomber: (P, t, m) => {
-      const f = Math.sin(t * 16), g = Math.sin(t * 13 + 1);
-      P[K.egz] = 2 + 0.45 * f;
-      P[K.edz] = 2 + 0.45 * g;
-      P[K.cg] = 0.5 + 0.3 * g;
-      P[K.cd] = 0.5 + 0.3 * f;
-      P[K.hgx] = -0.5 + 0.4 * g;
-      P[K.hdx] = -0.2 - 0.4 * f;
-      P[K.gg] = 0.6 + 0.3 * f;
-      P[K.gd] = 0.6 - 0.3 * g;
-      P[K.hx] = 0.12;
-      P[K.ech] = 1.03;
+      if (m.enAir) {
+        const f = Math.sin(t * 16), g = Math.sin(t * 13 + 1);
+        P[K.egz] = 2 + 0.45 * f;
+        P[K.edz] = 2 + 0.45 * g;
+        P[K.cg] = 0.5 + 0.3 * g;
+        P[K.cd] = 0.5 + 0.3 * f;
+        P[K.hgx] = -0.5 + 0.4 * g;
+        P[K.hdx] = -0.2 - 0.4 * f;
+        P[K.gg] = 0.6 + 0.3 * f;
+        P[K.gd] = 0.6 - 0.3 * g;
+        P[K.hx] = 0.12;
+        P[K.ech] = 1.03;
+        return;
+      }
+      const s = m.sensChute || ((m.ph || 0) % 2 > 1 ? 1 : -1);
+      const basc = Math.min(1, t / 0.32) ** 2, releve = lisse((t - 1.05) / 0.55);
+      const aPlat = basc * (1 - releve), appui = Math.sin(releve * Math.PI), frot = lisse((t - 1.45) / 0.25);
+      const choc = t < 0.32 ? Math.sin(t / 0.32 * Math.PI) : 0, reb = t > 0.32 && t < 0.52 ? Math.sin((t - 0.32) / 0.2 * Math.PI) : 0;
+      P[K.rx] = s * 1.48 * aPlat;
+      P[K.ech] = 1 - 0.07 * reb;
+      const plie = 0.48 * appui;
+      if (plie > 0.01) accroupir(P, plie, m);
+      P[K.hgx] += (s > 0 ? 0.08 : -0.12) * aPlat + 0.15 * reb;
+      P[K.hdx] += (s > 0 ? -0.04 : -0.06) * aPlat - 0.12 * reb;
+      P[K.gg] += (0.16 + 0.06 * s) * aPlat;
+      P[K.gd] += (0.12 + 0.04 * s) * aPlat;
+      P[K.hgz] = 0.03 + 0.14 * aPlat;
+      P[K.hdz] = 0.03 + 0.14 * aPlat;
+      const r = Math.sin(t * 16);
+      P[K.egz] = 0.24 + 1.35 * aPlat + 0.9 * choc + 0.3 * appui + 0.12 * frot;
+      P[K.edz] = 0.24 + 1.25 * aPlat + 0.9 * choc + 0.3 * appui + 1.86 * frot;
+      P[K.egx] = -0.04 + (s > 0 ? -0.4 : 0.28) * aPlat - 0.6 * appui - 0.06 * frot;
+      P[K.edx] = -0.04 + (s > 0 ? -0.3 : 0.2) * aPlat - 0.6 * appui - 0.56 * frot;
+      P[K.cg] = 0.14 + 0.28 * aPlat + 0.3 * appui;
+      P[K.cd] = 0.14 + 0.32 * aPlat + 0.3 * appui + (1.16 + 0.25 * r) * frot;
+      P[K.tx] += 0.06 * s * aPlat + 0.25 * appui;
+      P[K.tz] = 0.05 * frot + 0.06 * Math.sin(t * 6) * aPlat;
+      P[K.hx] = (s > 0 ? -0.32 : 0.18) * aPlat + 0.12 * frot;
+      P[K.hy] = (s > 0 ? 0.42 : 0.1 * Math.sin(t * 5)) * aPlat;
+      P[K.hz] = 0.1 * Math.sin(t * 7) * aPlat + 0.16 * frot;
     },
     rattraper: (P, t, m) => {
       const a = Math.exp(-t * 3.2);
@@ -1192,16 +1223,34 @@
       P[K.hx] = -0.15 * q;
     },
     // plongeon de l'ange : bras grands ouverts (un peu en arrière), jambes serrées et tendues, tête relevée
+    // (11/12, l'auteur) battement continu des quatre membres, sans pose en croix ni changement de geste.
     ange: (P, t, m) => {
-      const q = lisse(t / 0.2);
-      P[K.egz] = P[K.edz] = 0.24 + 1.3 * q;
-      P[K.egx] = P[K.edx] = 0.35 * q;
-      P[K.cg] = P[K.cd] = 0.05;
-      P[K.hgx] = P[K.hdx] = 0.12 * q;
-      P[K.gg] = P[K.gd] = 0.04;
-      P[K.hgz] = P[K.hdz] = 0;
-      P[K.hx] = -0.3 * q;
-      P[K.tx] = -0.08 * q;
+      const q = 0.5 - 0.5 * Math.cos(t * Math.PI * 6 / 4.2);
+      P[K.egz] = P[K.edz] = 0.25 + 2.3 * q;
+      P[K.egx] = P[K.edx] = 0.05;
+      P[K.cg] = P[K.cd] = 0.12;
+      P[K.hgz] = P[K.hdz] = 0.04 + 0.38 * q;
+      P[K.gg] = P[K.gd] = 0.06;
+      P[K.hx] = -0.12;
+    },
+    // (11/12, l'auteur) descente à ski : jambes parallèles fléchies, bâtons en appui, sans cycle de marche.
+    skier: (P, t, m) => {
+      accroupir(P, 0.26 + 0.04 * Math.sin(t * 3.2), m);
+      P[K.tx] = 0.32;
+      P[K.egx] = P[K.edx] = -0.55;
+      P[K.egz] = P[K.edz] = 0.36;
+      P[K.cg] = P[K.cd] = 0.65;
+      P[K.hx] = -0.18;
+    },
+    // (11/12, l'auteur) chorale : deux mains devant la poitrine tenant le carnet, léger balancement en chantant.
+    chorale: (P, t, m) => {
+      const s = Math.sin(t * 2.2);
+      P[K.egx] = P[K.edx] = -0.82;
+      P[K.egz] = P[K.edz] = 0.08;
+      P[K.cg] = P[K.cd] = 1.08;
+      P[K.tz] = 0.05 * s;
+      P[K.hz] = 0.06 * s;
+      P[K.hx] = 0.06 + 0.04 * Math.sin(t * 4.4 + m.ph);
     },
     // tapi au bord d'un toit : accroupi bas, une main posée devant, tête qui scrute
     tapi: (P, t, m) => {
@@ -1413,6 +1462,7 @@
       P[K.cg] = 1.25;
     }
   };
+  const OS_PRISE = [I.arm_l1, I.arm_l2, I.wrist_l, I.arm_r1, I.arm_r2, I.wrist_r], OS_DROITS = /* @__PURE__ */ new Set([I.arm_r1, I.arm_r2, I.wrist_r]);
   const BRAS_LIBRES = /* @__PURE__ */ new Set([
     "grimper",
     "hisser",
@@ -1446,6 +1496,8 @@
     "atterrir",
     "plaque",
     "glisse",
+    "skier",
+    "chorale",
     "ramper",
     "projeter",
     "charger",
@@ -1480,6 +1532,7 @@
     content: "joie",
     danser: "joie",
     chanter: "parle",
+    chorale: "parle",
     guitare: "joie",
     tambour: "joie",
     clavier: "sourire",
@@ -1535,7 +1588,7 @@
     etirer: "joie"
   };
   const eu = new T.Euler(), qe = new T.Quaternion();
-  const A3 = [0, 0, 0], tri = (x, y, z) => {
+  const ZERO3 = [0, 0, 0], A3 = [0, 0, 0], tri = (x, y, z) => {
     A3[0] = x;
     A3[1] = y;
     A3[2] = z;
@@ -1559,13 +1612,17 @@
     (P) => tri(P[K.gd], 0, 0),
     (P) => tri(-P[K.plat] * (P[K.hdx] + P[K.gd]), 0, 0)
   ];
-  const nouvellePose = () => ({ q: OS.map(() => new T.Quaternion()), o: new T.Vector3(), r: [1, 0, 0] });
+  const nouvellePose = () => ({ q: OS.map(() => new T.Quaternion()), o: new T.Vector3(), r: [1, 0, 0], angles: new Float64Array(OS.length * 3), g: null });
   const depuisCanaux = (P, g, U, pose) => {
     for (let i = 0; i < OS.length; i++) {
       const a = ANGLES[i], zp = g.Zp[i], z = g.Z[i];
+      const r = a ? a(P) : ZERO3, k = i * 3, cache = pose.angles;
+      if (pose.g === g && cache[k] === r[0] && cache[k + 1] === r[1] && cache[k + 2] === r[2]) continue;
+      cache[k] = r[0];
+      cache[k + 1] = r[1];
+      cache[k + 2] = r[2];
       let ex = 0, ey = 0, ez = 0, ew = 1;
       if (a) {
-        const r = a(P);
         euler(r[0], r[1], r[2]);
         ex = Q4[0];
         ey = Q4[1];
@@ -1577,12 +1634,14 @@
       const bx = z._x, by = z._y, bz = z._z, bw = z._w;
       pose.q[i].set(mx * bw + mw * bx + my * bz - mz * by, my * bw + mw * by + mz * bx - mx * bz, mz * bw + mw * bz + mx * by - my * bx, mw * bw - mx * bx - my * by - mz * bz);
     }
+    pose.g = g;
     pose.o.set(P[K.bx], P[K.by], P[K.bz]).multiplyScalar(U);
     pose.r[0] = P[K.ech];
     pose.r[1] = P[K.rx];
     pose.r[2] = P[K.rz];
   };
   const depuisClip = (clip, t, g, pose) => {
+    pose.g = null;
     for (let i = 0; i < OS.length; i++) pose.q[i].copy(g.Zp[i]).multiply(g.Z[i]);
     pose.o.set(0, 0, 0);
     pose.r[0] = 1;
@@ -1594,6 +1653,7 @@
     }
   };
   const copier = (A, B) => {
+    A.g = null;
     for (let i = 0; i < OS.length; i++) A.q[i].copy(B.q[i]);
     A.o.copy(B.o);
     A.r[0] = B.r[0];
@@ -1601,6 +1661,7 @@
     A.r[2] = B.r[2];
   };
   const melanger = (A, B, w) => {
+    A.g = null;
     for (let i = 0; i < OS.length; i++) A.q[i].slerp(B.q[i], w);
     A.o.lerp(B.o, w);
     for (let k = 0; k < 3; k++) A.r[k] += (B.r[k] - A.r[k]) * w;
@@ -1641,7 +1702,10 @@
       const a = Math.atan2(dx, dz);
       m.capVise = a * (1 - m.triche);
     };
-    m.interrompre = (raison = "interrompu") => m.action?.rejeter(raison);
+    m.interrompre = (raison = "interrompu") => {
+      m.enAir = false;
+      m.action?.rejeter(raison);
+    };
     m.attendre = (s) => {
       let t = 0;
       return lancer("attendre", (dt) => {
@@ -1716,7 +1780,8 @@
     m.tomber = (ySol, o = {}) => {
       const gr = (o.gravite ?? 16) * m.taille;
       let vy = o.vy ?? 0, t = 0, pose = false;
-      m.jouer("tomber", { fondu: 0.12 });
+      m.enAir = objet.position.y > ySol + 0.08;
+      m.jouer("tomber", { fondu: 0.12, redemarrer: true });
       return lancer("tomber", (dt) => {
         t += dt;
         if (!pose) {
@@ -1726,12 +1791,14 @@
             objet.position.y = ySol;
             pose = true;
             t = 0;
-            m.jouer("rattraper", { fondu: 0.06 });
+            m.enAir = false;
+            m.jouer(o.rebond ? "rattraper" : "tomber", { fondu: 0.06, redemarrer: true });
           }
           return;
         }
-        if (t > (o.recuperation ?? 0.9)) {
-          m.jouer("repos");
+        if (t > (o.recuperation ?? (o.rebond ? 0.9 : 2.1))) {
+          m.enAir = false;
+          m.jouer("repos", { fondu: 0.25 });
           m.action.fin();
         }
       });
@@ -1759,16 +1826,20 @@
       capVise: 0,
       triche: 0,
       inclinaison: 0,
+      roulis: 0,
       regard: null,
       expr: null,
       action: null,
       saut: null,
       sol: null,
       taille: o.taille ?? 1,
-      bras: null
+      bras: null,
+      sensChute: 0,
+      enAir: false
     };
     m.jouer = (nom, opt = {}) => {
       if (!ANIMS[nom] && !CLIPS[nom]) return m;
+      if (nom !== "tomber") m.enAir = false;
       if (nom === m.anim && !opt.redemarrer) return m;
       m.anim = nom;
       m.t = 0;
@@ -1789,12 +1860,12 @@
       m.taille = taille;
       return m;
     };
-    m.maj = (dt) => {
-      dt = Math.min(dt, 0.1);
+    m.maj = (dt, vitesseTemps = 1) => {
+      dt = Math.min(dt, 0.1 * vitesseTemps);
       if (m.action) m.action.maj(dt);
       m.t += dt * m.vitesse;
       tourner(m, dt);
-      m.objet.rotation.set(m.inclinaison, m.cap, 0);
+      m.objet.rotation.set(m.inclinaison, m.cap, m.roulis || 0);
     };
     m.liberer = () => m.action?.rejeter("lib\xE9r\xE9");
     mouvements(m);
@@ -1838,6 +1909,14 @@
     });
     const E = window.__pcvESM, g = gabarits[cm.charInfo.gender] || gabarits[0];
     const modele = E.clone(g.gltf.scene), echelle = cm.getBodyScale();
+    const squelettesCorps = [];
+    modele.traverse((x) => {
+      if (!x.isSkinnedMesh) return;
+      const sq = x.skeleton, partage = squelettesCorps.find((s) => s.bones.length === sq.bones.length && s.bones.every((b, i) => b === sq.bones[i] && s.boneInverses[i].equals(sq.boneInverses[i])));
+      if (partage) x.skeleton = partage;
+      else squelettesCorps.push(sq);
+      economiserSquelette(x.skeleton, x);
+    });
     const corpsFFL = { model: modele, animations: g.gltf.animations, scaleDesc: E.detectModelDesc(modele) };
     const pantalon = couleurBrute(PANTALONS[o.pantalon] ?? (o.pantalon != null && /^#?[0-9a-f]{6}$/i.test(o.pantalon) ? o.pantalon : PANTALONS.gris));
     E.prepareBodyForCharModel(corpsFFL, MatEcl, cm.favoriteColor, echelle, pantalon);
@@ -1882,7 +1961,7 @@
       os,
       modele,
       tete: cm,
-      squelettes: peaux.map((x) => x.skeleton),
+      squelettes: [...new Set(peaux.map((x) => x.skeleton))],
       // tous les squelettes du corps (pour ne pas les renvoyer à la carte graphique)
       charInfo: cm.charInfo,
       d: { graine, nom: o.nom ?? null, sexe: cm.charInfo.gender },
@@ -1898,6 +1977,7 @@
       capVise: 0,
       triche: 0,
       inclinaison: 0,
+      roulis: 0,
       regard: null,
       rg: { x: 0, y: 0 },
       expr: null,
@@ -1912,6 +1992,8 @@
       bras: null,
       kBras: 0,
       tBras: 0,
+      sensChute: 0,
+      enAir: false,
       expressions: etats,
       D: null,
       unite: 1 / U
@@ -1959,6 +2041,7 @@
         if (!CLIPS[nom]) return m;
         nom = "danser";
       }
+      if (nom !== "tomber") m.enAir = false;
       if (nom === m.anim && !opt.redemarrer) return m;
       const f = opt.fondu ?? 0.25;
       if (f > 0 && poseVue.vue) {
@@ -1998,13 +2081,15 @@
       ANIMS[nom](P, t, m);
       depuisCanaux(P, g, U, pose);
     };
+    let revisionPose = 0, revisionEcrite = -1;
+    const placementEcrit = new Float64Array(15);
     const vise = new T.Vector3(), inv = new T.Matrix4(), qRegard = new T.Quaternion();
     const exprFFL = (e) => {
       while (!etats.includes(e)) e = REPLI[e] || "neutre";
       return X()[EXPR[e]];
     };
-    m.maj = (dt) => {
-      dt = Math.min(dt, 0.1);
+    m.maj = (dt, vitesseTemps = 1) => {
+      dt = Math.min(dt, 0.1 * vitesseTemps);
       if (m.action) m.action.maj(dt);
       m.t += dt * m.vitesse;
       evaluer(m.anim, m.t, poseB);
@@ -2029,7 +2114,8 @@
         P.set(NEUTRE);
         BRAS[m.brasJoue](P, m.tBras);
         depuisCanaux(P, g, U, poseBras);
-        for (const n of ["arm_r1", "arm_r2"]) poseB.q[I[n]].slerp(poseBras.q[I[n]], m.kBras);
+        poseB.q[I.arm_r1].slerp(poseBras.q[I.arm_r1], m.kBras);
+        poseB.q[I.arm_r2].slerp(poseBras.q[I.arm_r2], m.kBras);
       }
       const prise = m.deuxMains && PRISES[m.deuxMains] && !BRAS_LIBRES.has(m.anim) && !(m.saut && m.saut.saisir) ? 1 : 0;
       m.kPrise = (m.kPrise || 0) + (prise - (m.kPrise || 0)) * (1 - Math.exp(-dt * 10));
@@ -2037,7 +2123,10 @@
         P.set(NEUTRE);
         PRISES[m.deuxMains](P);
         depuisCanaux(P, g, U, poseBras);
-        for (const n of ["arm_l1", "arm_l2", "wrist_l", ...m.kBras > 0.5 ? [] : ["arm_r1", "arm_r2", "wrist_r"]]) poseB.q[I[n]].slerp(poseBras.q[I[n]], m.kPrise);
+        for (const i of OS_PRISE) {
+          if (m.kBras > 0.5 && OS_DROITS.has(i)) continue;
+          poseB.q[i].slerp(poseBras.q[i], m.kPrise);
+        }
       }
       if (m.role === "chanteur") {
         P.set(NEUTRE);
@@ -2045,6 +2134,7 @@
         depuisCanaux(P, g, U, poseBras);
         for (const n of ["arm_r1", "arm_r2", "wrist_r"]) poseB.q[I[n]].copy(poseBras.q[I[n]]);
       }
+      if (m.kBras > 0.01 || m.kPrise > 0.01 || m.role === "chanteur") poseB.g = null;
       let gx = 0, gy = 0;
       if (m.regard) {
         if (m.enFoule) inv.copy(m.torse).invert();
@@ -2065,6 +2155,7 @@
       m.rg.x += (gx - m.rg.x) * kr;
       m.rg.y += (gy - m.rg.y) * kr;
       tourner(m, dt);
+      revisionPose++;
       if (!m.enFoule) ecrire();
       let ex = m.expr || (m.bras === "salut" ? "sourire" : EXPRESSIONS[m.anim]) || "neutre";
       m.cligne -= dt;
@@ -2092,13 +2183,31 @@
       } else ombre.visible = false;
     };
     const ecrire = () => {
+      const p = objet.position, cache = placementEcrit;
+      if (revisionEcrite === revisionPose && objet.rotation.x === m.inclinaison && objet.rotation.y === m.cap && objet.rotation.z === (m.roulis || 0) && cache[0] === p.x && cache[1] === p.y && cache[2] === p.z && cache[3] === objet.scale.x && cache[4] === salto.rotation.x && cache[5] === (m.sol ?? 0) && cache[6] === m.cap && cache[7] === m.inclinaison && cache[8] === (m.roulis || 0) && cache[9] === m.rg.x && cache[10] === m.rg.y && cache[11] === objet.scale.y && cache[12] === objet.scale.z && cache[13] === salto.position.y && cache[14] === m.taille) return;
+      revisionEcrite = revisionPose;
+      cache[0] = p.x;
+      cache[1] = p.y;
+      cache[2] = p.z;
+      cache[3] = objet.scale.x;
+      cache[4] = salto.rotation.x;
+      cache[5] = m.sol ?? 0;
+      cache[6] = m.cap;
+      cache[7] = m.inclinaison;
+      cache[8] = m.roulis || 0;
+      cache[9] = m.rg.x;
+      cache[10] = m.rg.y;
+      cache[11] = objet.scale.y;
+      cache[12] = objet.scale.z;
+      cache[13] = salto.position.y;
+      cache[14] = m.taille;
       for (let i = 0; i < OS.length; i++) os[i].quaternion.copy(poseB.q[i]);
       if (Math.abs(m.rg.x) + Math.abs(m.rg.y) > 1e-4) os[I.head].quaternion.premultiply(qRegard.setFromEuler(eu.set(m.rg.x, m.rg.y, 0)));
       poserRacine(poseB.o);
       const e = poseB.r[0];
       racine.scale.set(1 / Math.sqrt(e), e, 1 / Math.sqrt(e));
       racine.rotation.set(poseB.r[1], 0, poseB.r[2]);
-      objet.rotation.set(m.inclinaison, m.cap, 0);
+      objet.rotation.set(m.inclinaison, m.cap, m.roulis || 0);
       dessous.position.y = -0.42 * D.haut;
       if (!salto.rotation.x && Math.abs(objet.position.y - (m.sol ?? 0)) < 1e-3) {
         objet.updateMatrixWorld(true);
@@ -2108,7 +2217,7 @@
       recalerTete();
     };
     mouvements(m);
-    m.suivre = (p, dt) => {
+    m.suivre = (p, dt, vitesseTemps = 1, animer = true) => {
       if (p.nJouer !== m.nSuivi) {
         const f = m.nSuivi === void 0 ? 0 : p.fonduVoulu;
         m.nSuivi = p.nJouer;
@@ -2119,6 +2228,7 @@
       m.cadence = p.cadence;
       m.cap = m.capVise = p.cap;
       m.inclinaison = p.inclinaison;
+      m.roulis = p.roulis || 0;
       objet.position.copy(p.objet.position);
       objet.visible = p.objet.visible;
       m.saut = p.saut;
@@ -2128,11 +2238,14 @@
       m.plonge = p.plonge;
       m.bras = p.bras;
       m.sens = p.sens;
+      m.sensChute = p.sensChute;
+      m.enAir = p.enAir;
       m.regard = p.regard;
       m.expr = p.expr;
       m.sol = p.sol;
       if (p.taille !== m.taille) m.regler(p.taille);
-      m.maj(dt);
+      if (animer) m.maj(dt, vitesseTemps);
+      else objet.rotation.set(m.inclinaison, m.cap, m.roulis);
       return m;
     };
     Object.assign(m, { ecrireOs: ecrire, pose: poseB, racine, racineRepos, versParent, tailleTete: TAILLE_TETE, torse: new T.Matrix4() });
@@ -2164,6 +2277,7 @@
       return b;
     };
     m.liberer = () => {
+      m.defusionnerTete?.();
       m.action?.rejeter("lib\xE9r\xE9");
       objet.removeFromParent();
       ombre.removeFromParent();
@@ -2179,6 +2293,7 @@
     };
     m.regler(o.taille ?? 1);
     m.maj(0);
+    OBJETS_MII.set(objet, m);
     return m;
   };
   const eclairer = (scene, o = {}) => {
@@ -2237,6 +2352,119 @@
     return s;
   };
   const valeur = (v) => v == null ? "~" : typeof v !== "object" ? String(v) : v.isTexture ? "t" + v.id : v.toArray ? v.toArray().join(",") : Array.isArray(v) ? v.map(valeur).join(";") : "{" + Object.keys(v).map((k) => k + ":" + valeur(v[k])).join(",") + "}";
+  const fusionnerTete = (m) => {
+    m.defusionnerTete?.();
+    const cm = m.tete, groupes = /* @__PURE__ */ new Map(), fusions = [];
+    if (!cm?.meshes || m.enFoule) return;
+    const candidats = [...cm.meshes.children];
+    m.modele?.traverse((x) => {
+      if (x.isSkinnedMesh) candidats.push(x);
+    });
+    for (const x of candidats) {
+      const mat = x.material;
+      x.updateMatrix();
+      if (x.matrix.determinant() < 0 || Object.values(x.geometry?.attributes || {}).some((a) => a.itemSize > 4)) continue;
+      if (!x.isMesh || !x.visible || x.userData.pcvArticle && !x.isSkinnedMesh || !mat?.isShaderMaterial || mat.isRawShaderMaterial || mat.transparent || mat.visible === false || !MAIN.test(mat.vertexShader)) continue;
+      const varies = [], cle = [mat.vertexShader, mat.fragmentShader, mat.side, mat.depthTest, mat.depthWrite, mat.blending, mat.alphaTest, mat.lights, mat.fog, JSON.stringify(mat.defines || {}), x.renderOrder];
+      let texture = false;
+      for (const k of Object.keys(mat.uniforms).sort()) {
+        const v = mat.uniforms[k].value, t = (DECL(k).exec(mat.fragmentShader) || DECL(k).exec(mat.vertexShader))?.[1];
+        if (v?.isTexture) texture = true;
+        if (PAR_MII.has(k) && TAILLES[t] && (typeof v === "number" || v?.toArray)) varies.push([k, t]);
+        else cle.push(k + "=" + valeur(v));
+      }
+      if (texture) continue;
+      if (x.isSkinnedMesh) cle.push("peau", x.parent.uuid, x.skeleton.uuid, x.bindMode, x.bindMatrix.elements.join(), x.matrix.elements.join());
+      else cle.push("tete");
+      cle.push(varies.map(([k, t]) => k + t).join(), Object.keys(x.geometry.attributes).sort().map((k) => k + x.geometry.attributes[k].itemSize).join());
+      const key = cle.join("|"), groupe = groupes.get(key) || { pieces: [], varies };
+      groupe.pieces.push(x);
+      groupes.set(key, groupe);
+    }
+    for (const { pieces, varies } of groupes.values()) {
+      if (pieces.length < 2) continue;
+      const geos = pieces.map((x) => {
+        x.updateMatrix();
+        const g2 = x.geometry.clone();
+        if (!x.isSkinnedMesh) g2.applyMatrix4(x.matrix);
+        if (!g2.index) return g2;
+        const n = g2.toNonIndexed();
+        g2.dispose();
+        return n;
+      });
+      const g = new T.BufferGeometry(), total = geos.reduce((n, a) => n + a.attributes.position.count, 0);
+      for (const k of Object.keys(geos[0].attributes)) {
+        const taille = geos[0].attributes[k].itemSize, at = new T.Float32BufferAttribute(new Float32Array(total * taille), taille);
+        let o = 0;
+        for (const geo of geos) {
+          const src = geo.attributes[k];
+          for (let i = 0; i < src.count; i++) for (let c = 0; c < taille; c++) at.array[o++] = src[["getX", "getY", "getZ", "getW"][c]](i);
+        }
+        g.setAttribute(k, at);
+      }
+      for (const [k, t] of varies) {
+        const taille = TAILLES[t], arr = new Float32Array(total * taille);
+        let o = 0;
+        pieces.forEach((x, i) => {
+          const v = x.material.uniforms[k].value, a = typeof v === "number" ? [v] : v.toArray();
+          for (let j = 0; j < geos[i].attributes.position.count; j++) {
+            arr.set(a, o);
+            o += taille;
+          }
+        });
+        g.setAttribute("a_" + k, new T.Float32BufferAttribute(arr, taille));
+      }
+      const mat = pieces[0].material.clone();
+      let vs = "", fs = "", debut = "";
+      for (const [k, t] of varies) {
+        vs += `attribute ${t} a_${k};
+varying ${t} v_${k};
+`;
+        fs += `varying ${t} v_${k};
+`;
+        debut += `v_${k} = a_${k};
+`;
+        mat.vertexShader = mat.vertexShader.replace(DECL(k), `
+#define ${k} a_${k}
+`);
+        mat.fragmentShader = mat.fragmentShader.replace(DECL(k), `
+#define ${k} v_${k}
+`);
+      }
+      mat.vertexShader = vs + mat.vertexShader.replace(MAIN, (x) => x + "\n" + debut);
+      mat.fragmentShader = fs + mat.fragmentShader;
+      const source = pieces[0], mesh = source.isSkinnedMesh ? new T.SkinnedMesh(g, mat) : new T.Mesh(g, mat);
+      if (source.isSkinnedMesh) {
+        mesh.position.copy(source.position);
+        mesh.quaternion.copy(source.quaternion);
+        mesh.scale.copy(source.scale);
+        mesh.bindMode = source.bindMode;
+        mesh.bind(source.skeleton, source.bindMatrix);
+        economiserSquelette(mesh.skeleton, mesh);
+      }
+      mesh.frustumCulled = false;
+      mesh.renderOrder = source.renderOrder;
+      mesh.layers.mask = source.layers.mask;
+      (source.isSkinnedMesh ? source.parent : cm.meshes).add(mesh);
+      const masques = pieces.map((x) => x.layers.mask);
+      pieces.forEach((x) => {
+        x.layers.mask = 0;
+      });
+      geos.forEach((g2) => g2.dispose());
+      fusions.push(() => {
+        mesh.removeFromParent();
+        g.dispose();
+        mat.dispose();
+        pieces.forEach((x, i) => {
+          x.layers.mask = masques[i];
+        });
+      });
+    }
+    m.defusionnerTete = () => {
+      for (const f of fusions) f();
+      fusions.length = 0;
+    };
+  };
   const foule = ({ rendu, scene, max = 256 }) => {
     const gl = rendu.getContext(), MAX_COUCHES = gl.getParameter(gl.MAX_ARRAY_TEXTURE_LAYERS);
     const texture = (l, h) => {
@@ -2248,7 +2476,7 @@
     rendu.initTexture(entrees);
     const cible = new T.WebGLRenderTarget(LIGNE, max, { type: T.FloatType, format: T.RGBAFormat, minFilter: T.NearestFilter, magFilter: T.NearestFilter, depthBuffer: false, generateMipmaps: false });
     const tex = cible.texture;
-    const LUM_N = 8, LUM = {
+    const LUM_N = 20, LUM = {
       lum_: { value: Array.from({ length: LUM_N }, () => new T.Vector3()) },
       lumC_: { value: Array.from({ length: LUM_N }, () => new T.Color(0)) },
       ombre_: { value: null },
@@ -2256,7 +2484,8 @@
       brume_: { value: new T.Vector3() },
       brumeC_: { value: new T.Color() },
       proche_: { value: new T.Vector2() },
-      projo_: { value: new T.Vector4() }
+      projo_: { value: new T.Vector4() },
+      nuit_: { value: 0 }
     };
     const lumieres = (l) => LUM.lum_.value.forEach((v, i) => {
       const p = l[i];
@@ -2272,6 +2501,10 @@
       LUM.brume_.value.set(...o?.brume ?? [0, 0, 0]);
       if (o) LUM.brumeC_.value.copy(o.couleur).convertLinearToSRGB();
       LUM.proche_.value.set(...o?.proche ?? [0, 0]);
+      if (o && "nuit" in o) LUM.nuit_.value = Math.max(0, Math.min(1, Number(o.nuit) || 0));
+    };
+    const nuit = (k) => {
+      LUM.nuit_.value = Math.max(0, Math.min(1, Number(k) || 0));
     };
     const familles = /* @__PURE__ */ new Map(), membres = /* @__PURE__ */ new Map(), libres = [], ids = /* @__PURE__ */ new Map();
     let nCases = 1;
@@ -2368,10 +2601,9 @@ varying float proche_v;
         if (projo_.w > 0.0) { float k_ = projo_.w * smoothstep(projo_.z, projo_.z * .4, distance(p_, projo_.xy)); ombreV_.rgb = mix(ombreV_.rgb, vec3(1.0), k_); ombreV_.a *= 1.0 - k_; } }
 `;
       const m = MAIN.exec(fr);
-      if (m) fr = fr.slice(0, m.index) + "varying vec3 teinte_;\nvarying vec4 ombreV_;\nvarying float proche_v;\nuniform vec3 brumeC_;\n" + fr.slice(m.index).replace(
+      if (m) fr = fr.slice(0, m.index) + "varying vec3 teinte_;\nvarying vec4 ombreV_;\nvarying float proche_v;\nuniform vec3 brumeC_;\nuniform float nuit_;\n" + fr.slice(m.index).replace(
         /gl_FragColor\s*=\s*([^;]+);/g,
-        // (fondu tramé, sans tri ni transparence : un pixel sur deux, puis aucun, selon un bruit fixe à l'écran)
-        "{ if (proche_v < 1.0 && proche_v <= fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))))) discard; gl_FragColor = $1; gl_FragColor.rgb = mix(gl_FragColor.rgb * ombreV_.rgb + teinte_ * gl_FragColor.a, brumeC_ * gl_FragColor.a, ombreV_.a); }"
+        "{ if (proche_v < 1.0 && proche_v <= fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))))) discard; gl_FragColor = $1; vec3 ecl_ = mix(clamp(ombreV_.rgb + teinte_, 0.0, 1.0), clamp(vec3(.24, .31, .46) + teinte_ * .85, 0.0, 1.0), nuit_); gl_FragColor.rgb = mix(gl_FragColor.rgb * ecl_, brumeC_ * gl_FragColor.a, ombreV_.a); }"
       );
       s.vertexShader = haut + v.replace(MAIN, (x) => x + "\n" + debut);
       s.fragmentShader = fr;
@@ -2442,34 +2674,34 @@ varying float proche_v;
       Object.assign(rt.texture, { wrapS: spec.wrapS, wrapT: spec.wrapT, magFilter: spec.mag, minFilter: spec.mips ? T.LinearMipmapLinearFilter : spec.min, generateMipmaps: false });
       return rt;
     };
-    const familleCorps = (x, a, cle) => {
+    const familleCorps = (x, a, cle, rigide = false) => {
       const g = new T.InstancedBufferGeometry();
       g.index = x.geometry.index;
       for (const [k, at] of Object.entries(x.geometry.attributes)) g.setAttribute(k, at);
-      const f = { corps: true, cle, ...a, dyn: null, n: 0, qui: [], attrs: {} };
+      const f = { corps: !rigide, rigide, cle, ...a, dyn: null, n: 0, qui: [], attrs: {} };
       const attr = (k, t) => {
         const at = new T.InstancedBufferAttribute(new Float32Array(max * t), t).setUsage(T.DynamicDrawUsage);
         g.setAttribute(k, at);
         f.attrs[k] = at;
       };
       attr("a_case", 1);
-      for (const [k, t] of a.varies) attr("a_" + k, TAILLES[t]);
+      for (const [k, t] of rigide ? [] : a.varies) attr("a_" + k, TAILLES[t]);
       g.instanceCount = 0;
-      f.mesh = maillage(g, x.material, f, { lien_: { value: x.bindMatrix.clone() } });
+      f.mesh = maillage(g, x.material, f, rigide ? {} : { lien_: { value: x.bindMatrix.clone() } });
       f.mesh.renderOrder = x.renderOrder;
       return f;
     };
     const ecrireCorps = (f, j, mb, x) => {
       f.attrs.a_case.setX(j, mb.case);
-      for (const [k] of f.varies) f.attrs["a_" + k].set(valeurs(x.material.uniforms[k]), j * f.attrs["a_" + k].itemSize);
+      for (const [k] of f.rigide ? [] : f.varies) f.attrs["a_" + k].set(valeurs(x.material.uniforms[k]), j * f.attrs["a_" + k].itemSize);
       for (const at of Object.values(f.attrs)) at.needsUpdate = true;
     };
     const disposition = (g) => Object.keys(g.attributes).sort().map((k) => {
       const a = g.attributes[k];
       return k + a.itemSize + (a.isFloat16BufferAttribute ? "h" : (a.isInterleavedBufferAttribute ? a.data.array : a.array).constructor.name) + a.normalized;
     }).join(",") + (g.index ? "i" : "");
-    const familleTete = (x, a, cle, specs, dyn) => {
-      const f = { corps: false, cle, ...a, dyn, specs, nv: 0, ni: 0, capV: 0, capI: 0, couches: 0, tabs: {}, plein: false, g: null };
+    const familleTete = (x, a, cle, specs, dyn, fusion = false) => {
+      const f = { corps: fusion, fusion, cle, ...a, dyn, specs, nv: 0, ni: 0, capV: 0, capI: 0, couches: 0, couchesLibres: [], tabs: {}, plein: false, g: null };
       f.mesh = maillage(new T.BufferGeometry(), x.material, f, {});
       f.mesh.renderOrder = x.renderOrder;
       f.src = Object.fromEntries(Object.entries(x.geometry.attributes).map(([k, at]) => [k, {
@@ -2538,7 +2770,11 @@ varying float proche_v;
       x.updateMatrix();
       const g = x.matrix.equals(IDENTITE) ? x.geometry : x.geometry.clone().applyMatrix4(x.matrix), nv = g.attributes.position.count, ni = g.index ? g.index.count : nv;
       const k = f.textures.length ? f.specs[f.textures[0]].n : 0;
-      if (k && !agrandirTab(f, k)) return false;
+      if (k && !f.couchesLibres.length && !agrandirTab(f, k)) {
+        if (g !== x.geometry) g.dispose();
+        return false;
+      }
+      const couche = k ? f.couchesLibres.pop() ?? f.couches : 0;
       agrandirGeo(f, nv, ni);
       const G = f.g;
       for (const [nom, s] of Object.entries(f.src)) {
@@ -2559,11 +2795,11 @@ varying float proche_v;
       }
       for (const t of f.textures) {
         const at = G.attributes["a_couche_" + t];
-        at.array.fill(f.couches, f.nv, f.nv + nv);
+        at.array.fill(couche, f.nv, f.nv + nv);
         marquer(at, f.nv, nv);
         sources[t].forEach((s, c) => {
           copie2D.uniforms.src.value = s;
-          copier2(copie2D, f.tabs[t], f.couches + c);
+          copier2(copie2D, f.tabs[t], couche + c);
         });
         if (f.specs[t].mips) mips(f.tabs[t]);
       }
@@ -2573,10 +2809,10 @@ varying float proche_v;
         idx[f.ni + i] = (src ? src[j] : j) + f.nv;
       }
       marquer(G.index, f.ni, ni);
-      mb.tete.push({ f, v0: f.nv, nv });
+      mb.tete.push({ f, v0: f.nv, nv, i0: f.ni, ni, couche, k });
       f.nv += nv;
       f.ni += ni;
-      f.couches += k;
+      f.couches = Math.max(f.couches, couche + k);
       G.setDrawRange(0, f.ni);
       if (g !== x.geometry) g.dispose();
       return true;
@@ -2589,25 +2825,116 @@ varying float proche_v;
     };
     const ajouter = (m) => {
       if (membres.has(m)) return true;
-      const cm = m.tete, sq = m.corps?.skeleton, peaux = [];
+      m.horsTroupe = "modele incompatible";
+      m.defusionnerTete?.();
+      const cm = m.tete, sq = m.corps?.skeleton, peaux = [], articles = [];
+      const visible = (x) => {
+        for (let p = x; p && p !== m.modele && p !== cm?.meshes; p = p.parent) if (!p.visible) return false;
+        return Array.isArray(x.material) ? x.material.some((mt) => mt?.visible !== false) : x.material?.visible !== false;
+      };
       m.modele.traverse((x) => {
+        if (!visible(x)) return;
         if (x.isSkinnedMesh) peaux.push(x);
+        else if (x.isMesh && x.userData?.pcvArticle) articles.push(x);
       });
-      const corps = peaux.map((x) => [x, analyser(x.material)]), pieces = cm?.meshes ? cm.meshes.children.filter((x) => x.isMesh).map((x) => [x, analyser(x.material)]) : null;
+      const surTete = (x) => {
+        for (let p = x.parent; p; p = p.parent) if (p === cm?.meshes) return true;
+        return false;
+      };
+      if (articles.some((x) => !surTete(x))) {
+        m.horsTroupe = "accessoire hors tete";
+        return false;
+      }
+      cm?.meshes?.traverse((x) => {
+        if (x.isMesh && x.userData?.pcvArticle && visible(x) && !articles.includes(x)) articles.push(x);
+      });
+      const corps = peaux.map((x) => [x, analyser(x.material)]), pieces = cm?.meshes ? cm.meshes.children.filter((x) => x.isMesh && visible(x) && !x.userData?.pcvArticle).map((x) => [x, analyser(x.material)]) : null;
+      const rigides = articles.map((x) => [x, analyser(x.material)]);
+      if (rigides.some(([x, a]) => !a || a.textures.length || Object.values(x.geometry.attributes).some((at) => at.itemSize > 4) || x.scale.x * x.scale.y * x.scale.z < 0)) return false;
       if (!sq || sq.bones.length > 16 || sq.bones.some((b) => !m.os.includes(b)) || !pieces || corps.some(([x, a]) => !a || a.textures.length || x.skeleton.bones.some((b, i) => b !== sq.bones[i]) || x.skeleton.boneInverses.some((b, i) => !b.equals(sq.boneInverses[i])) || !SKIN.every((c) => x.material.vertexShader.includes(`#include <${c}>`))) || pieces.some(([, a]) => !a)) return false;
       const exprs = m.expressions.map((e) => X()[EXPR[e]]), masque = cm.getMask(cm.expression)?.texture;
       const mb = { m, case: libres.pop() ?? nCases++, exprs, corps: [], tete: [], vide: false };
       if (mb.case >= max) {
         if (mb.case === nCases - 1) nCases--;
+        m.horsTroupe = "troupe pleine";
         return false;
       }
-      for (const [x, a] of corps) {
-        const cle = "C|" + x.geometry.uuid + "|" + a.cle + "|" + x.bindMatrix.elements.join(",") + "|" + x.renderOrder;
-        const f = famille(cle, (c) => familleCorps(x, a, c)), j = f.n++;
+      const lots = /* @__PURE__ */ new Map();
+      for (const [x, a] of rigides) {
+        const local = new T.Matrix4();
+        for (let p = x; p !== cm.meshes; p = p.parent) {
+          p.updateMatrix();
+          local.premultiply(p.matrix);
+        }
+        const cle = x.userData.pcvArticle + "|" + a.cle + "|" + disposition(x.geometry) + "|" + x.renderOrder;
+        const lot = lots.get(cle) || { a, pieces: [] };
+        lot.pieces.push({ x, local });
+        lots.set(cle, lot);
+      }
+      for (const [cle0, { a, pieces: lot }] of lots) {
+        const cle = "R|" + cle0 + "|" + lot.map(({ x, local }) => x.geometry.uuid + local.elements.join(",") + a.varies.map(([k]) => valeur(x.material.uniforms[k].value)).join()).join(";");
+        const f = famille(cle, (c) => {
+          const geos = lot.map(({ x, local }) => {
+            const g2 = x.geometry.clone().applyMatrix4(local);
+            if (!g2.index) return g2;
+            const n2 = g2.toNonIndexed();
+            g2.dispose();
+            return n2;
+          });
+          const g = new T.BufferGeometry(), total = geos.reduce((n2, geo) => n2 + geo.attributes.position.count, 0);
+          for (const k of Object.keys(geos[0].attributes)) {
+            const taille = geos[0].attributes[k].itemSize, at = new T.Float32BufferAttribute(new Float32Array(total * taille), taille);
+            let o = 0;
+            for (const geo of geos) {
+              const src = geo.attributes[k];
+              for (let i = 0; i < src.count; i++) for (let j2 = 0; j2 < taille; j2++) at.array[o++] = src[["getX", "getY", "getZ", "getW"][j2]](i);
+            }
+            g.setAttribute(k, at);
+          }
+          for (const [k, t] of a.varies) {
+            const taille = TAILLES[t], arr = new Float32Array(total * taille);
+            let o = 0;
+            lot.forEach(({ x }, i) => {
+              const v = valeurs(x.material.uniforms[k]);
+              for (let j2 = 0; j2 < geos[i].attributes.position.count; j2++) {
+                arr.set(v, o);
+                o += taille;
+              }
+            });
+            g.setAttribute("a_" + k, new T.Float32BufferAttribute(arr, taille));
+          }
+          geos.forEach((g2) => g2.dispose());
+          const f2 = familleCorps({ ...lot[0].x, geometry: g }, a, c, true);
+          f2.geoRigide = g;
+          return f2;
+        });
+        const j = f.n++;
         f.qui[j] = mb;
-        ecrireCorps(f, j, mb, x);
+        ecrireCorps(f, j, mb, lot[0].x);
         f.mesh.geometry.instanceCount = f.n;
-        mb.corps.push([f, x]);
+        mb.corps.push([f, lot[0].x]);
+        for (const { x } of lot) {
+          x.removeFromParent();
+          x.material.dispose();
+        }
+      }
+      for (const [x, a] of corps) {
+        const fusion = !!x.userData.pcvSqueletteCorps;
+        const cle = (fusion ? "H|" + disposition(x.geometry) : "C|" + x.geometry.uuid) + "|" + a.cle + "|" + x.bindMatrix.elements.join(",") + "|" + x.renderOrder;
+        if (fusion) {
+          const f = famille(cle, (c) => {
+            const f2 = familleTete(x, a, c, {}, null, true);
+            f2.mesh.material.uniforms.lien_ = { value: x.bindMatrix.clone() };
+            return f2;
+          });
+          ajouterTete(mb, x, f, {});
+        } else {
+          const f = famille(cle, (c) => familleCorps(x, a, c)), j = f.n++;
+          f.qui[j] = mb;
+          ecrireCorps(f, j, mb, x);
+          f.mesh.geometry.instanceCount = f.n;
+          mb.corps.push([f, x]);
+        }
         x.removeFromParent();
         x.material.dispose();
       }
@@ -2653,11 +2980,11 @@ varying float proche_v;
         racine: B.indexOf(m.os[0]),
         tete: B.indexOf(m.os[I.head]),
         torse: B.indexOf(m.os[I.chest]),
+        chaineTorse: [B.indexOf(m.os[0]), B.indexOf(B[B.indexOf(m.os[I.chest])].parent), B.indexOf(m.os[I.chest])],
         chev: [B.indexOf(m.os[I.ankle_l]), B.indexOf(m.os[I.ankle_r])],
         modele: Float64Array.from(m.modele.matrix.elements),
         K: Float64Array.from(new T.Matrix4().copy(m.modele.matrixWorld).invert().multiply(m.os[0].parent.matrixWorld).elements),
-        c0: new Float64Array(16),
-        cle0: NaN
+        c0: new Float64Array(16)
       };
       {
         const d = mb.sq, o = mb.case * STATIQUE * 4;
@@ -2670,6 +2997,7 @@ varying float proche_v;
         statique.needsUpdate = true;
       }
       m.enFoule = true;
+      m.horsTroupe = null;
       membres.set(m, mb);
       return true;
     };
@@ -2690,10 +3018,27 @@ varying float proche_v;
         f.qui.length = l;
         f.mesh.geometry.instanceCount = l;
       }
-      for (const { f, v0, nv } of mb.tete) {
-        const at = f.g.attributes.a_case;
-        at.array.fill(0, v0, v0 + nv);
-        marquer(at, v0, nv);
+      for (const plage of mb.tete) {
+        const { f, v0, nv, i0, ni, couche, k } = plage, G = f.g;
+        for (const at of Object.values(G.attributes)) {
+          at.array.copyWithin(v0 * at.itemSize, (v0 + nv) * at.itemSize, f.nv * at.itemSize);
+          marquer(at, v0 * at.itemSize, (f.nv - v0 - nv) * at.itemSize);
+        }
+        const idx = G.index.array;
+        idx.copyWithin(i0, i0 + ni, f.ni);
+        f.nv -= nv;
+        f.ni -= ni;
+        G.attributes.a_case.array.fill(0, f.nv, f.nv + nv);
+        marquer(G.attributes.a_case, f.nv, nv);
+        for (let i = i0; i < f.ni; i++) idx[i] -= nv;
+        marquer(G.index, i0, f.ni - i0);
+        G.setDrawRange(0, f.ni);
+        for (const autre of [mb, ...membres.values()]) for (const p of autre.tete) if (p.f === f && p.v0 > v0) {
+          p.v0 -= nv;
+          p.i0 -= ni;
+        }
+        if (k) f.couchesLibres.push(couche);
+        f.plein = false;
       }
       E_.fill(0, mb.case * ENTREE * 4, (mb.case + 1) * ENTREE * 4);
       entrees.needsUpdate = true;
@@ -2702,14 +3047,17 @@ varying float proche_v;
     const O = new Float64Array(16), S = new Float64Array(16), A = new Float64Array(16), MX = new Float64Array(16), MY = new Float64Array(16), L3 = new Float64Array(48);
     const preparer2 = (mb, o) => {
       const m = mb.m, d = mb.sq, p = m.pose, P = m.objet.position, s = m.objet.scale.x, sal = m.salto.rotation.x, D = m.D;
-      euler(m.inclinaison, m.cap, 0);
+      euler(m.inclinaison, m.cap, m.roulis || 0);
       composer(O, 0, P.x, P.y, P.z, Q4[0], Q4[1], Q4[2], Q4[3], s, s, s);
       euler(sal, 0, 0);
       composer(S, 0, 0, m.salto.position.y, 0, Q4[0], Q4[1], Q4[2], Q4[3], 1, 1, 1);
       mul(A, 0, O, 0, S, 0);
-      const e = p.r[0], cle = e * 1e6 + p.r[1] * 1e3 + p.r[2];
-      if (cle !== d.cle0) {
-        d.cle0 = cle;
+      const e = p.r[0];
+      if (e !== d.e0 || p.r[1] !== d.rx0 || p.r[2] !== d.rz0 || m.racine.position.y !== d.y0) {
+        d.e0 = e;
+        d.rx0 = p.r[1];
+        d.rz0 = p.r[2];
+        d.y0 = m.racine.position.y;
         euler(p.r[1], 0, p.r[2]);
         const r = Math.sqrt(e);
         composer(MX, 0, 0, -0.42 * D.haut + m.racine.position.y, 0, Q4[0], Q4[1], Q4[2], Q4[3], 1 / r, e, 1 / r);
@@ -2754,7 +3102,7 @@ varying float proche_v;
       E_[o + 95] = 0;
       if (m.regard) {
         let pere = MX, po = 0;
-        for (const k of [d.racine, d.parent[d.torse], d.torse]) {
+        for (const k of d.chaineTorse) {
           const r = d.rep, b = k * 6, t = o + k * 4;
           if (k === d.racine) composer(L3, 0, vR.x, vR.y, vR.z, E_[t], E_[t + 1], E_[t + 2], E_[t + 3], r[b + 3], r[b + 4], r[b + 5]);
           else composer(L3, 0, r[b], r[b + 1], r[b + 2], E_[t], E_[t + 1], E_[t + 2], E_[t + 3], r[b + 3], r[b + 4], r[b + 5]);
@@ -2816,7 +3164,7 @@ varying float proche_v;
       mii: membres.size,
       familles: familles.size,
       corps: [...familles.values()].filter((f) => f.corps).length,
-      sommets: [...familles.values()].reduce((s, f) => s + (f.corps ? f.n * f.mesh.geometry.attributes.position.count : f.nv), 0),
+      sommets: [...familles.values()].reduce((s, f) => s + ((f.corps || f.rigide) && !f.fusion ? f.n * f.mesh.geometry.attributes.position.count : f.nv), 0),
       tableaux: [...familles.values()].filter((f) => f.textures?.length && !f.corps).map((f) => f.textures.map((t) => `${f.specs[t].w}x${f.specs[t].h} ${f.couches}/${f.tabs[t]?.depth}${f.dyn ? " masque" : ""}`).join()),
       couchesMo: Math.round([...familles.values()].reduce((s, f) => s + Object.entries(f.tabs || {}).reduce((t, [k, rt]) => t + f.specs[k].w * f.specs[k].h * 4 * rt.depth, 0), 0) / 1048576)
     });
@@ -2825,11 +3173,12 @@ varying float proche_v;
         f.mesh.removeFromParent();
         f.mesh.material.dispose();
         const g = f.mesh.geometry;
-        if (f.corps) {
+        if ((f.corps || f.rigide) && !f.fusion) {
           for (const k of Object.keys(g.attributes)) if (!f.attrs[k]) g.deleteAttribute(k);
           g.index = null;
         }
         g.dispose();
+        f.geoRigide?.dispose();
         for (const rt of Object.values(f.tabs || {})) rt.dispose();
       }
       familles.clear();
@@ -2843,7 +3192,7 @@ varying float proche_v;
       copieTab.dispose();
       PLAN.dispose();
     };
-    return { ajouter, retirer, maj, info, liberer, verifier, lumieres, ombrer, projecteur, montrer, lum: LUM };
+    return { ajouter, retirer, maj, info, liberer, verifier, lumieres, ombrer, nuit, projecteur, montrer, lum: LUM };
   };
   const IDENTITE = new T.Matrix4(), vR = new T.Vector3();
   const Q4 = new Float64Array(4);
@@ -2949,7 +3298,21 @@ varying float proche_v;
   const habitantsInvites = () => invites.map((v, i) => ({ cle: "invite:" + i, donnees: octets(v.donnees), nom: v.nom, pantalon: "gris" }));
   const habitantsDefaut = () => defauts.map((v) => ({ cle: "defaut:" + v.id, donnees: octets(v.donnees), nom: v.nom, pantalon: "gris" }));
   const hasard = (k) => ({ cle: "hasard:" + k, graine: "hasard-" + k, nom: "", pantalon: "gris" });
+  const OBJETS_MII = /* @__PURE__ */ new WeakMap();
+  const individuels = (scene) => {
+    const liste = [];
+    scene?.traverse((o) => {
+      const m = OBJETS_MII.get(o);
+      if (!m || m.enFoule || m.horsVue) return;
+      for (let p = o; p; p = p.parent) if (!p.visible) return;
+      liste.push(m);
+    });
+    return liste;
+  };
   const API = {
+    individuels,
+    fusionnerTete,
+    economiserSquelette,
     clips: CLIPS,
     creer,
     pantin,

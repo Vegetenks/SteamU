@@ -216,6 +216,8 @@ html:is([data-pcv-apparence="gris"], [data-pcv-apparence="noir"]) .pcv-marque-re
 }
 :root, .pcv-pe {
   --pcv-vert: #2fbf71;
+  
+  --pcv-lampadaire-fer: #264a3c; --pcv-lampadaire-or: #d9ab45; --pcv-lampadaire-lumiere: #ffd98c;
   --pcv-rouge: #e5484d;
   --pcv-c-telech: #1597b8; --pcv-c-telech-clair: #4fdce8;   
   --pcv-c-spotpass: #1f8fff;   
@@ -2887,7 +2889,9 @@ body:not(.pcv-zone-jaquettes) #pcv-accueil .jaq.sel { box-shadow: 0 0 0 calc(var
 {{TabGroupPanel@QuickAccessMenu}} { padding: calc(var(--u) * 18) !important; margin: calc(var(--u) * -12) calc(var(--u) * -18) calc(var(--u) * -18) !important; width: calc(100% + var(--u) * 36) !important; box-sizing: border-box !important; }
 
 {{GamepadToastPopup@TinyToast}}:not({{TinyToast@GamepadToastPopup}}) > * { width: 100% !important; max-width: none !important; box-shadow: none !important; }
-{{GamepadToastPopup@TinyToast}}:not({{TinyToast@GamepadToastPopup}}) * { background-image: none !important; }
+{{GamepadToastPopup@TinyToast}}:not({{TinyToast@GamepadToastPopup}}) *:not({{ScreenshotThumbnail@ShortNotificationSteamLogo}}) { background-image: none !important; }
+
+{{GamepadToastPopup@TinyToast}} {{ScreenshotThumbnail@ShortNotificationSteamLogo}} { background-size: cover !important; background-position: center !important; }
 
 body[data-pcv-page="decky"] {{TabRow@TabRowTabs}} { top: calc(var(--u) * 96 - 40px) !important; }
 body[data-pcv-page="decky"] {{TabContentsScroll@TabRow}} { padding-top: calc(var(--u) * 152 - 40px) !important; }
@@ -3013,11 +3017,11 @@ html[data-pcv-fenetre=menu] { --u: calc(100vh / 800) !important; }
 {{GamepadToastPopup@TinyToast}} > * > {{Content@ShortTemplate}} {{Title@ShortTemplate}}:not(#pcv) { font-size: calc(var(--u) * 15) !important; font-weight: 900 !important; color: var(--pcv-texte) !important; }
 {{GamepadToastPopup@TinyToast}} > * > {{Content@ShortTemplate}} {{Body@ShortTemplate}}:not(#pcv) { font-size: calc(var(--u) * 13) !important; font-weight: 800 !important; color: var(--pcv-texte2) !important; }
 
-{{GamepadToastPopup@TinyToast}} > {{ShortTemplate@Content}}:has(> {{AvatarStatus@ShortTemplate}}) > {{Content@ShortTemplate}} > {{Header@ShortTemplate}} {
+{{GamepadToastPopup@TinyToast}} > {{ShortTemplate@Content}}:has(> {{AvatarStatus@ShortTemplate}}) > {{Content@ShortTemplate}} > {{Header@ShortTemplate}}, {{GamepadToastPopup@TinyToast}} > * > {{Content@ShortTemplate}} > {{Header@ShortTemplate}}:has(> {{Icon@ShortTemplate}}) {
   flex-direction: row !important; align-items: center !important; gap: var(--pcv-toast-ecart) !important; }
-{{GamepadToastPopup@TinyToast}} > {{ShortTemplate@Content}}:has(> {{AvatarStatus@ShortTemplate}}) > {{Content@ShortTemplate}} > {{Header@ShortTemplate}} svg {
+{{GamepadToastPopup@TinyToast}} > {{ShortTemplate@Content}}:has(> {{AvatarStatus@ShortTemplate}}) > {{Content@ShortTemplate}} > {{Header@ShortTemplate}} svg, {{GamepadToastPopup@TinyToast}} > * > {{Content@ShortTemplate}} > {{Header@ShortTemplate}}:has(> {{Icon@ShortTemplate}}) svg {
   width: var(--pcv-toast-icone) !important; height: var(--pcv-toast-icone) !important; }
-{{GamepadToastPopup@TinyToast}} > {{ShortTemplate@Content}}:has(> {{AvatarStatus@ShortTemplate}}) > {{Content@ShortTemplate}} > {{Header@ShortTemplate}} > {{Title@ShortTemplate}}:not(#pcv) {
+{{GamepadToastPopup@TinyToast}} > {{ShortTemplate@Content}}:has(> {{AvatarStatus@ShortTemplate}}) > {{Content@ShortTemplate}} > {{Header@ShortTemplate}} > {{Title@ShortTemplate}}:not(#pcv), {{GamepadToastPopup@TinyToast}} > * > {{Content@ShortTemplate}} > {{Header@ShortTemplate}}:has(> {{Icon@ShortTemplate}}) > {{Title@ShortTemplate}}:not(#pcv) {
   flex: 0 1 auto !important; }
 
 {{HeaderContainer@QuickAccessMenu}} { display: flex !important; justify-content: flex-end !important; width: 100% !important; margin: 0 0 calc(var(--u) * 10) !important; }

@@ -12,6 +12,7 @@ PACK = "@steamu/"
 VISITEURS = "@visiteurs/"           
 BIENVENUE = "@bienvenue/"           
 MII_DEFAUT = "@mii-defaut/"         
+EVENEMENTS = "@evenements/"         
 LOGO_OFFICIEL = "@logo-officiel/"   
 MOTEUR = "mii/moteur/"               
 DISPOSITIONS_MAX = 8 * 1024 * 1024  
@@ -294,6 +295,7 @@ class Plugin:
         if chemin.startswith(PACK): racine, chemin = ICI / "donnees/sons-steamu", chemin[len(PACK):]
         elif chemin.startswith(VISITEURS): racine, chemin = ICI / "donnees/visiteurs", chemin[len(VISITEURS):]
         elif chemin.startswith(BIENVENUE): racine, chemin = ICI / "donnees/bienvenue", chemin[len(BIENVENUE):]
+        elif chemin.startswith(EVENEMENTS): racine, chemin = ICI / "donnees/evenements", chemin[len(EVENEMENTS):]
         elif chemin.startswith(MII_DEFAUT): racine, chemin = ICI / "donnees/mii-defaut", chemin[len(MII_DEFAUT):]
         elif chemin.startswith(LOGO_OFFICIEL): racine, chemin = ICI / "donnees/logo-officiel", chemin[len(LOGO_OFFICIEL):]
         elif chemin.startswith(MOTEUR) and not (prive / chemin).is_file(): racine, chemin = ICI / "donnees/mii-moteur", chemin[len(MOTEUR):]
@@ -930,7 +932,8 @@ class Plugin:
         try:
             def imports():   
                 try:
-                    import importer; prive = self._dedans("."); return importer.etat(prive) if prive else {}
+                    import importer; prive = self._dedans(".")   
+                    return {**importer.etat(prive), "dernier_import": importer.dernier_import(prive)} if prive else {}
                 except Exception as e: return {"erreur": type(e).__name__}
             nom, resume = await asyncio.get_running_loop().run_in_executor(None, lambda: diagnostic.rapport(
                 decky.DECKY_USER_HOME, ICI, decky.DECKY_PLUGIN_LOG_DIR, moteur.secours, moteur.etat_scripts, moteur.DEBOGUEUR, moteur.local, imports=imports(), classes=moteur.classes_perdues))

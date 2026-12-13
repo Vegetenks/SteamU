@@ -77,6 +77,7 @@ def source(apparence, ext="webm", haut=DEFAUT):
     return "demarrage-%s-%d.%s" % (apparence if apparence in APPARENCES else "clair", haut if haut in HAUTEURS else DEFAUT, ext)
 
 def poser(donnees, films, apparence, son, haut=DEFAUT):
+    SANS_BIBLIOS = {**os.environ, "LD_LIBRARY_PATH": ""}
     (films / MUSIQUE).parent.mkdir(parents=True, exist_ok=True); (films / ANCIENNE_MUSIQUE).unlink(missing_ok=True)
     film, tmp = donnees / source(apparence, "webm", haut), films / (FILM + ".tmp")
     with POSE:
@@ -84,10 +85,10 @@ def poser(donnees, films, apparence, son, haut=DEFAUT):
         try:
             if not son.is_file(): (films / MUSIQUE).unlink(missing_ok=True); raise FileNotFoundError(son)
             subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-i", str(son), "-map", "0:a:0", "-c", "copy", "-f", "webm", str(films / (MUSIQUE + ".tmp"))],
-                           check=True, timeout=30, capture_output=True)
+                           check=True, timeout=30, capture_output=True, env=SANS_BIBLIOS)
             os.replace(films / (MUSIQUE + ".tmp"), films / MUSIQUE)
             subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-i", str(film), "-i", str(son), "-map", "0:v:0", "-map", "1:a:0",
-                            "-c", "copy", "-shortest", "-f", "webm", str(tmp)], check=True, timeout=30, capture_output=True)
+                            "-c", "copy", "-shortest", "-f", "webm", str(tmp)], check=True, timeout=30, capture_output=True, env=SANS_BIBLIOS)
         except Exception:
             shutil.copy(film, tmp)
         os.replace(tmp, films / FILM)

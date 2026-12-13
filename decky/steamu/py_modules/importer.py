@@ -31,6 +31,8 @@ ONDE_MAX = 64 * 1024 * 1024
 BANQUE_MAX = 256 * 1024 * 1024       
 ONDES_MAX = 4000                     
 NOM_MAX, NOMS_MAX = 80, 10           
+JOURNAL_MAX = 300                    
+DERNIER = "dernier-import.json"      
 TETE = 0x200                         
 SAUTES = {"Nintendo 3DS"}            
 CHEMIN_SUR = re.compile(r"(?:[A-Za-z0-9_][A-Za-z0-9_.-]{0,99}/){0,6}[A-Za-z0-9_][A-Za-z0-9_.-]{0,99}")
@@ -97,9 +99,11 @@ def _nom(nom):
     nom = "".join(c for c in nom if unicodedata.category(c)[0] != "C").strip() or "?"
     return nom if len(nom) <= NOM_MAX else nom[:NOM_MAX - 1] + "…"
 
-def _abime(r, nom):
+def _abime(r, nom, m=None):
     r["abimes_n"] += 1
     if len(r["abimes"]) < NOMS_MAX: r["abimes"].append(_nom(nom))
+    e = r["journal"]["erreurs"]
+    if len(e) < JOURNAL_MAX: e.append({"nom": _nom(nom), **({k: m[k] for k in ("erreur", "detail", "trace") if k in m} if m else {})})
 
 def _env():
     return {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "LANG": "C.UTF-8", "LD_LIBRARY_PATH": ""}   
@@ -299,6 +303,8 @@ def _ranger_nds(chemin, nom, x):
     titre = t[:12].rstrip(b"\0").decode("latin-1", "replace")
     code = t[12:16]
     sorte = "sm64ds" if code[:3] == b"ASM" and titre.startswith("S.MARIO64") else "mpds" if code[:3] == b"A8T" else None
+    j = x["r"]["journal"]["nds"]
+    if len(j) < NOMS_MAX: j.append({"sorte": sorte, "code": code.decode("latin-1", "replace"), "version": t[0x1E], "taille": os.path.getsize(chemin)})
     if sorte is None:
         r = x["r"]
         if len(r["autre_rom"]) < NOMS_MAX: r["autre_rom"].append(_nom("".join(c for c in titre if c.isprintable()) or code.decode("latin-1", "replace")))
@@ -395,7 +401,10 @@ def _traiter(tete, taille, nom, flux, chemin, x, profondeur):
             if ranger in ("zip", "tar"):
                 if profondeur >= PROFONDEUR_MAX: r["trop"] += 1; return
                 (_zip if ranger == "zip" else _tar)(vrai, nom, x, profondeur + 1); return
-            if ranger(vrai, nom, x) is not False: return
+            if ranger(vrai, nom, x) is not False:
+                f = r["journal"]["fichiers"]
+                if len(f) < JOURNAL_MAX: f.append({"nom": _nom(nom), "role": getattr(ranger, "__name__", "?").removeprefix("_ranger_"), "taille": taille})
+                return
         r["inconnus"] += 1
     finally:
         if extrait and os.path.exists(extrait): os.unlink(extrait)
@@ -492,8 +501,9 @@ def _extraire(x, commande, *args):
                            capture_output=True, timeout=DELAI_EXTRACTION, env=_env())     
         lignes = p.stdout[-(16 << 20):].decode("utf-8", "replace").strip().splitlines()
         m = json.loads(lignes[-1]) if lignes else {"erreur": "outil"}
-    except (OSError, ValueError, subprocess.TimeoutExpired):
-        m = {"erreur": "outil"}
+        if isinstance(m, dict) and m.get("erreur"): m["trace"] = _nom(p.stderr[-2000:].decode("utf-8", "replace").strip().rpartition("\n")[2])
+    except (OSError, ValueError, subprocess.TimeoutExpired) as e:
+        m = {"erreur": "outil", "detail": type(e).__name__}
     return (m if isinstance(m, dict) else {"erreur": "outil"}), sortie
 
 def _lot(x, entrees):
@@ -686,7 +696,7 @@ def _cle(x):
 
 def _ouvrir_banques(x):
     m, sortie = _extraire(x, "banque", _lot(x, x["lot"]["banques"]), ONDES_MAX, max(0, TAILLE_TOTALE_MAX - x["decompresse"]))
-    if m.get("erreur"): _abime(x["r"], "banque de sons"); return
+    if m.get("erreur"): _abime(x["r"], "banque de sons", m); return
     if (m.get("notes") or {}).get("trop"): x["r"]["trop"] += 1
     racine = os.path.realpath(sortie)
     for f in m.get("fichiers", []) if isinstance(m.get("fichiers"), list) else []:
@@ -707,7 +717,7 @@ def _ouvrir_3ds(x):
             if cle == "-": r["verrouilles"] += 1
             else: r["autrement"] += 1                      
             continue
-        if m.get("erreur"): _abime(r, nom); continue
+        if m.get("erreur"): _abime(r, nom, m); continue
         r["romfs"] += 1
         for f in m.get("fichiers", []) if isinstance(m.get("fichiers"), list) else []:
             de = f.get("de") if isinstance(f, dict) else None
@@ -736,7 +746,7 @@ def _finir(x):
     if lot["ba"]:
         m, s = _extraire(x, "badge-arcade", _lot(x, lot["ba"]))
         n = _placer(x, m, s, PERMIS["badge-arcade"]); r["badge_arcade"] += n
-        if m.get("erreur"): _abime(r, "Badge Arcade")
+        if m.get("erreur"): _abime(r, "Badge Arcade", m)
     for role, commande in (("collection", "collection"), ("machine-hall", "machine-hall")):
         if role in lot["roles"]:
             nom = lot["noms"].get(role)
@@ -761,7 +771,7 @@ def _finir(x):
     existant = str(luigi) if luigi.is_file() and nds == "-" and mp != "-" and not any(c.startswith("mp_") for c in _clips(luigi)) else "-"
     if nds != "-" or existant != "-":
         m, s = _extraire(x, "luigi", nds, mp, existant)
-        if m.get("erreur"): _abime(r, "Super Mario 64 DS" if nds != "-" else "Mario Party DS")
+        if m.get("erreur"): _abime(r, "Super Mario 64 DS" if nds != "-" else "Mario Party DS", m)
         neuf = next((f for f in m.get("fichiers", []) if isinstance(f, dict) and f.get("vers") == LUIGI), None)
         de_cote = None
         if neuf and luigi.is_file() and mp != "-" and not any(c.startswith("mp_") for c in _clips(luigi)) \
@@ -774,6 +784,8 @@ def _finir(x):
         notes = m.get("notes") if isinstance(m.get("notes"), dict) else {}
         r["luigi"] += int(not avant and luigi.is_file()); r["casino"] += n - int(not avant and luigi.is_file())
         r["luigi_mp"] = bool(notes.get("clips_mpds"))
+        r["journal"]["luigi"] = {"sm64ds": nds != "-", "mpds": mp != "-", "luigi_existant": existant != "-", "notes": notes,
+                                 **{k: m[k] for k in ("erreur", "detail", "trace") if k in m}}
     elif mp != "-":
         if luigi.is_file(): r["deja"] += 1                  
         else: r["mpds_seul"] = True                         
@@ -783,7 +795,7 @@ def _finir(x):
         if not IDENT.fullmatch(ident) or e.get("vers") != f"visiteurs/{ident}/modele.glb": r["refuses"] += 1; continue
         if (prive / e["vers"]).exists(): r["deja"] += 1; continue
         m, s = _extraire(x, "tenue-dae", garde, ident)
-        if m.get("erreur"): _abime(r, e.get("nom") or ident); continue
+        if m.get("erreur"): _abime(r, e.get("nom") or ident, m); continue
         if _placer(x, m, s, PERMIS["tenue-dae"]):
             r["connus"] += 1
             for c, contenu in (e.get("avec") or {}).items():
@@ -871,7 +883,8 @@ def importer(source, prive):
     r = {"mii": 0, "mii_autres": 0, "visages": 0, "cle3ds": 0, "logo_mii": 0, "musiques": 0, "sons": {}, "connus": 0, "badge_arcade": 0, "themes": 0,
          "badges": 0, "luigi": 0, "luigi_mp": False, "casino": 0, "romfs": 0, "deja": 0, "abimes": [], "abimes_n": 0,
          "mauvaise": [], "mauvaise_n": 0, "pas_wiiu": 0, "verrouilles": 0, "autrement": 0, "autre_rom": [], "mpds_seul": False,
-         "sans_semaine": False, "archives_fermees": 0, "wiiu_chiffre": 0, "inconnus": 0, "trop": 0, "refuses": 0, "audio_impossible": False, "vide": True}
+         "sans_semaine": False, "archives_fermees": 0, "wiiu_chiffre": 0, "inconnus": 0, "trop": 0, "refuses": 0, "audio_impossible": False, "vide": True,
+         "journal": {"fichiers": [], "erreurs": [], "nds": [], "luigi": None}}   
     if not os.path.exists(source): return {"erreur": "introuvable"}
     global _travail
     racine = TEMP or os.path.dirname(os.path.realpath(prive))
@@ -896,4 +909,11 @@ def importer(source, prive):
             _travail = None
             shutil.rmtree(travail, ignore_errors=True)
     r["etat"] = etat(prive, references)
+    journal = r.pop("journal")
+    try: _ecrire(str(prive.parent / DERNIER), {"date": time.strftime("%Y-%m-%d %H:%M"), **journal, "compte_rendu": {k: v for k, v in r.items() if k != "etat"}})
+    except OSError: pass   
     return r
+
+def dernier_import(prive):
+    try: return json.loads((pathlib.Path(prive).parent / DERNIER).read_text(encoding="utf-8"))
+    except (OSError, ValueError): return None

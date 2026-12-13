@@ -736,7 +736,16 @@
   };
   window.setTimeout?.(() => chargerLogo().catch(() => {
   }), 2e3);
-  const logoSteamU = () => `<span class="pcv-logo-steamu">${logoOfficiel()}<b>Steam<i>U</i></b></span>`;
+  let noelN = 0;
+  const NOEL = (n) => `<svg viewBox="0 0 100 100" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible"><defs>
+    <linearGradient id="pcvnr${n}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5a5f"/><stop offset="1" stop-color="#c8202c"/></linearGradient>
+    <linearGradient id="pcvnb${n}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e3f0fb"/></linearGradient>
+    <path id="pcvnc${n}" d="M3 10Q3 1 12 1L88 1Q97 1 97 10L97 12Q93 14 90 12Q86 19 81 13Q74 16 68 12Q60 15 52 12Q47 21 42 13Q34 16 27 12Q20 15 15 12Q10 18 7 13Q4 15 3 12Z"/></defs>
+    <use href="#pcvnc${n}" y="1.6" fill="#b9d8f2"/><use href="#pcvnc${n}" fill="url(#pcvnb${n})"/>
+    <g transform="rotate(14 69 22)"><path d="M58 22Q60 6 72 4Q84 3 90 14Q86 12 82 13Q80 17 80 22Z" fill="url(#pcvnr${n})"/>
+    <rect x="55.5" y="19.5" width="27" height="7" rx="3.5" fill="url(#pcvnb${n})" stroke="#cfe3f5" stroke-width=".6"/>
+    <circle cx="90.5" cy="15.5" r="4.2" fill="url(#pcvnb${n})" stroke="#cfe3f5" stroke-width=".6"/></g></svg>`;
+  const logoSteamU = (noel = false) => `<span class="pcv-logo-steamu">${noel ? logoOfficiel().replace("></span>", `>${NOEL(++noelN)}</span>`) : logoOfficiel()}<b>Steam<i>U</i></b></span>`;
   const TEINTES = { ranger: "#ffd36b, #e6a21a", epingle: "#c9a4ff, #8a5ce6" };
   const trait = (d) => `<svg viewBox="0 0 24 24" width="62%" height="62%" fill="none" stroke="var(--pcv-sur-accent)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
   const rondOption = (n, dessin, teinte) => {

@@ -1,6 +1,6 @@
 (() => {
   window.__pcvPlace?.liberer?.();
-  window.__pcvPlaceCommandes = (maximum, minimum = 1) => {
+  window.__pcvPlaceCommandes = (maximum, minimum = 1, rayon = 1, douceur = 0) => {
     const VITESSE = 0.85;
     const DIRECTIONS = { 20: [0, -1], 21: [0, 1], 22: [-1, 0], 23: [1, 0], 4: [0, -1], 6: [0, 1], 7: [-1, 0], 5: [1, 0] };
     let inscription = null, etats = null, messages = null, manette = null, repos = null, vx = 0, vy = 0, ex = 0, ey = 0, defile = 0, relache = null, essai = -1e9;
@@ -48,22 +48,31 @@
       }
     };
     const zones = [];
+    let distanceBornee = 0;
     const borner = () => {
-      const d = Math.hypot(vue2.x, vue2.y);
-      if (d > 1) {
-        let bx = vue2.x / d, by = vue2.y / d, bd = Math.hypot(vue2.x - bx, vue2.y - by);
-        for (const [zx, zy, r] of zones) {
-          const l2 = zx * zx + zy * zy, s = Math.max(0, Math.min(1, (vue2.x * zx + vue2.y * zy) / l2)), cx = zx * s, cy = zy * s, e = Math.hypot(vue2.x - cx, vue2.y - cy);
-          const px = e > r ? cx + (vue2.x - cx) * r / e : vue2.x, py = e > r ? cy + (vue2.y - cy) * r / e : vue2.y, pd = Math.hypot(vue2.x - px, vue2.y - py);
-          if (pd < bd) {
-            bx = px;
-            by = py;
-            bd = pd;
-          }
+      let d = Math.hypot(vue2.x, vue2.y), limite = rayon;
+      if (d) for (const [zx, zy, r] of zones) {
+        const l = Math.hypot(zx, zy), c = l ? (vue2.x * zx + vue2.y * zy) / (d * l) : 0;
+        if (c <= 0) {
+          limite = Math.max(limite, r);
+          continue;
         }
-        vue2.x = bx;
-        vue2.y = by;
+        const s2 = Math.max(0, 1 - c * c), cote = s2 ? r / Math.sqrt(s2) : Infinity;
+        const bord = cote * c <= l ? cote : l * c + Math.sqrt(Math.max(0, r * r - l * l * s2));
+        limite = Math.max(limite, bord);
       }
+      if (douceur && d > limite - douceur && d > distanceBornee) {
+        const depart = Math.max(limite - douceur, distanceBornee), reste = Math.max(0, limite - depart);
+        const cible = reste ? depart + reste * -Math.expm1(-(d - depart) / reste) : limite;
+        vue2.x *= cible / d;
+        vue2.y *= cible / d;
+        d = cible;
+      }
+      if (d > limite) {
+        vue2.x *= limite / d;
+        vue2.y *= limite / d;
+      }
+      distanceBornee = Math.hypot(vue2.x, vue2.y);
       vue2.zoom = Math.max(minimum, Math.min(maximum, vue2.zoom));
     };
     const arreter = () => {
@@ -201,6 +210,11 @@
       gauche: () => {
         lireManette();
         return !!(brutPris() || axe(0) || axe(1) || [20, 21, 22, 23].some((d) => directs.has(d)));
+      },
+      // (11/12, l'auteur) observer la reprise sans vider les directions tenues pendant le cadrage d une scène.
+      sollicitee: () => {
+        lireManette();
+        return !!(brutPris() || axe(0) || axe(1) || axe(2) || axe(3) || courbe(brut(2)) || courbe(brut(3)) || directs.size || [...tenus].some((b) => b >= 9 && b <= 12));
       },
       tourne: () => tenu(7, 8),
       elan: (x, y) => {
@@ -482,6 +496,7 @@
       legende();
       camera();
       vue.activer(true);
+      window.__pcvCarteEvenement?.arrivee(racine);
       if (!raf && !attente) {
         dernier = performance.now();
         raf = requestAnimationFrame(tour);

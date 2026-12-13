@@ -50,7 +50,7 @@
   });
   const pc = (v) => Math.round(v * 100) + " %";
   const tdpLu = () => {
-    const r = O.__pcvTdpReel, w = r > 0 ? r : client().steamos_tdp_limit_enabled ? client().steamos_tdp_limit : tdp.max;
+    const r = O.__pcvTdpReel, c = client(), w = r > 0 && !(r >= tdp.max && c.steamos_tdp_limit_enabled) ? r : c.steamos_tdp_limit_enabled ? c.steamos_tdp_limit : tdp.max;
     return Math.max(0, Math.min(1, (w - tdp.min) / (tdp.max - tdp.min)));
   };
   const relireTdp = () => B.callPlugin(window.__pcvGreffon.nom, "tdp_reel").then((w) => {

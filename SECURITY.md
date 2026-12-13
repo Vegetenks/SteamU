@@ -6,9 +6,9 @@ SteamU is maintained by a single person. Security fixes go into the next release
 
 | Version | Security fixes |
 |---|---|
-| Latest stable release (0.3.x) | Yes |
+| Latest stable release (0.3.1) | Yes |
 | Latest pre-release of each update channel (rc, beta, alpha) | Yes, in the next pre-release |
-| 0.2.x and older | No. Please update. |
+| 0.3.0 and older | No. Please update. |
 
 Releases are published only on [GitHub Releases](https://github.com/Vegetenks/SteamU/releases), each with a
 signature file. See [`TRUST.md`](TRUST.md) to verify an archive.

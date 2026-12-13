@@ -55,7 +55,7 @@
   };
   const DOSSIERS = { max: 60, elements: 60, nom: 17 };
   const GRILLE = { accueil: 360, dossier: 24, libreFin: 0.4 };
-  const CADRE = { haut: -4, bas: -6 };
+  const CADRE = { haut: -4, bas: -6 }, DOS_MARGE = 14;
   const ECUSSON = { taille: 0.5 }, SORTIE_MS = 260;
   const GRILLE_HAUT = 8, DEBORD_SEL = 56;
   const ZONE_H = 2 * GRILLE_HAUT + Math.max(...ZOOMS.map((z) => z.r * z.c + (z.r - 1) * z.g));
@@ -63,8 +63,8 @@
   const icoEntete = (n) => window.__pcvIcones.svg(n, { attrs: 'fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"' });
   const TUILE_CSS = `  --pcv-tuile-rayon: calc(var(--u) * var(--c) * .18);
   --pcv-tuile-ombre: inset 0 3px 1px var(--pcv-reflet-haut), inset 0 -6px 10px var(--pcv-tuile-reflet-bas), 0 0 0 2px color-mix(in srgb, var(--pcv-carte) 80%, transparent), 0 calc(var(--u) * 10) calc(var(--u) * 20) var(--pcv-tuile-ombre-c);
-  --pcv-tuile-selection: inset 0 3px 1px var(--pcv-reflet-haut), 0 0 0 calc(var(--u) * var(--sw, 5)) var(--pcv-anneau-c), 0 0 0 calc(var(--u) * var(--sc, 10)) var(--pcv-cyan-plein), 0 0 calc(var(--u) * var(--sg, 26)) 0 color-mix(in srgb, var(--pcv-cyan-plein) 40%, transparent);
-  --pcv-tuile-selection-interieure: inset 0 0 0 calc(var(--u) * var(--si, 0)) var(--pcv-cyan-plein);`;
+  --pcv-tuile-selection: inset 0 3px 1px var(--pcv-reflet-haut), 0 0 0 calc(var(--u) * var(--sw, 5)) var(--pcv-anneau-c), 0 0 0 calc(var(--u) * var(--sc, 10)) var(--pcv-anneau-accent, var(--pcv-cyan-plein)), 0 0 calc(var(--u) * var(--sg, 26)) 0 color-mix(in srgb, var(--pcv-anneau-accent, var(--pcv-cyan-plein)) 40%, transparent);
+  --pcv-tuile-selection-interieure: inset 0 0 0 calc(var(--u) * var(--si, 0)) var(--pcv-anneau-accent, var(--pcv-cyan-plein));`;
   const racine = document.createElement("div");
   racine.id = "pcv-console";
   racine.hidden = true;
@@ -72,7 +72,7 @@
     #pcv-console { position: fixed; inset: calc(var(--u) * 98) 0 0 0; z-index: 8500; font-family: var(--pcv-police); color: var(--pcv-texte); background: var(--pcv-fond-page); overflow: hidden; }
     #pcv-console[hidden] { display: none; }
     #pcv-console * { box-sizing: border-box; }
-    #pcv-console .titre { position: absolute; left: calc(var(--u) * 64); top: calc(var(--u) * 10); font-size: calc(var(--u) * 26); font-weight: 900; color: var(--pcv-cyan-plein);
+    #pcv-console .titre { position: absolute; left: calc(var(--u) * 64); top: calc(var(--u) * 10); font-size: calc(var(--u) * 26); font-weight: 900; color: var(--pcv-anneau-accent, var(--pcv-cyan-plein));
       text-shadow: 0 1px 0 rgb(var(--pcv-halo-rgb) / .7); transition: opacity .3s; white-space: nowrap; }
     #pcv-console .titre.dors { opacity: 0; }
     
@@ -148,14 +148,14 @@
     
     
     body:not(.pcv-zone-jaquettes) #pcv-console .sel.cel.vide { box-shadow: none; }
-    body.pcv-zone-jaquettes #pcv-console .sel.cel.vide { transform: none; box-shadow: 0 0 0 calc(var(--u) * var(--sw, 5)) var(--pcv-anneau-c), 0 0 0 calc(var(--u) * var(--sc, 10)) var(--pcv-cyan-plein), 0 0 calc(var(--u) * var(--sg, 26)) 0 color-mix(in srgb, var(--pcv-cyan-plein) 30%, transparent); }
+    body.pcv-zone-jaquettes #pcv-console .sel.cel.vide { transform: none; box-shadow: 0 0 0 calc(var(--u) * var(--sw, 5)) var(--pcv-anneau-c), 0 0 0 calc(var(--u) * var(--sc, 10)) var(--pcv-anneau-accent, var(--pcv-cyan-plein)), 0 0 calc(var(--u) * var(--sg, 26)) 0 color-mix(in srgb, var(--pcv-anneau-accent, var(--pcv-cyan-plein)) 30%, transparent); }
     #pcv-console .cel.couverte, #pcv-console .cel.ancre:not(.sel) { background: none !important; box-shadow: none !important; }
-    #pcv-console .cel.couverte.sel { outline: calc(var(--u) * 3) dashed var(--pcv-cyan-plein); outline-offset: calc(var(--u) * -3); }
+    #pcv-console .cel.couverte.sel { outline: calc(var(--u) * 3) dashed var(--pcv-anneau-accent, var(--pcv-cyan-plein)); outline-offset: calc(var(--u) * -3); }
     
     body.pcv-zone-jaquettes #pcv-console .sel.cel.vide:has(> .bdg) { box-shadow: none; }
     body.pcv-zone-jaquettes #pcv-console .sel.cel.vide:has(> .bdg)::before { content: none; }
     body.pcv-zone-jaquettes #pcv-console .sel.cel > .bdg::after { content: ""; position: absolute; inset: 0; border-radius: var(--pcv-tuile-rayon); pointer-events: none;
-      box-shadow: inset 0 0 0 calc(var(--u) * var(--si, 0)) var(--pcv-cyan-plein), 0 0 0 calc(var(--u) * var(--sw, 5)) var(--pcv-anneau-c), 0 0 0 calc(var(--u) * var(--sc, 10)) var(--pcv-cyan-plein), 0 0 calc(var(--u) * var(--sg, 26)) 0 color-mix(in srgb, var(--pcv-cyan-plein) 30%, transparent); }
+      box-shadow: inset 0 0 0 calc(var(--u) * var(--si, 0)) var(--pcv-anneau-accent, var(--pcv-cyan-plein)), 0 0 0 calc(var(--u) * var(--sw, 5)) var(--pcv-anneau-c), 0 0 0 calc(var(--u) * var(--sc, 10)) var(--pcv-anneau-accent, var(--pcv-cyan-plein)), 0 0 calc(var(--u) * var(--sg, 26)) 0 color-mix(in srgb, var(--pcv-anneau-accent, var(--pcv-cyan-plein)) 30%, transparent); }
     
     #pcv-console .cel .bdg { position: absolute; inset: calc(var(--u) * var(--g) / -2 - .5px); background: center / contain no-repeat; image-rendering: pixelated; }
     #pcv-console .cel .bdg.grand { right: auto; bottom: auto; z-index: 2;
@@ -203,11 +203,11 @@
       clip-path: var(--dos-ouvert); }
     html[data-pcv-dossier="image"] #pcv-console .chem em { bottom: 7%; color: var(--pcv-texte); text-shadow: 0 0 calc(var(--u) * 3) rgb(var(--pcv-halo-rgb) / .9), 0 0 calc(var(--u) * 6) rgb(var(--pcv-halo-rgb) / .7); }   
     
-    #pcv-console .zone::before { content: ""; position: absolute; left: calc(var(--u) * var(--dos-bord)); right: calc(var(--u) * var(--dos-bord)); top: calc(var(--u) * ${CADRE.haut}); bottom: calc(var(--u) * ${CADRE.bas}); border-radius: calc(var(--u) * 34);
+    #pcv-console .zone::before { content: ""; position: absolute; left: calc(var(--u) * max(0, var(--dos-bord) - ${DOS_MARGE})); right: calc(var(--u) * max(0, var(--dos-bord) - ${DOS_MARGE})); top: calc(var(--u) * ${CADRE.haut}); bottom: calc(var(--u) * ${CADRE.bas}); border-radius: calc(var(--u) * 34);
       background: color-mix(in srgb, var(--pcv-accent, #2fb8ff) 16%, color-mix(in srgb, var(--pcv-carte) 30%, transparent)); box-shadow: inset 0 0 0 calc(var(--u) * 2) color-mix(in srgb, var(--pcv-carte) 55%, transparent); opacity: 0; transform: scale(.96); transition: opacity .3s, transform .3s; pointer-events: none; }
     #pcv-console.dans-dossier .zone::before { opacity: 1; transform: none; }
     
-    #pcv-console.dans-dossier .grille { left: calc(var(--u) * var(--dos-g)); }
+    #pcv-console.dans-dossier .grille { left: calc(var(--u) * var(--dos-g)); margin-top: calc(var(--u) * ${DOS_MARGE}); }
     #pcv-console.dans-dossier .zone { clip-path: inset(calc(var(--u) * -200) calc(var(--u) * var(--dos-bord))); }
     
     #pcv-console .grille.partant { pointer-events: none; }
@@ -236,7 +236,7 @@
     #pcv-console .entete button i { width: calc(var(--u) * 20); height: calc(var(--u) * 20); flex: none; }
     #pcv-console .entete button i svg { width: 100%; height: 100%; }
     
-    #pcv-console .entete button.choisi { transform: scale(1.06); box-shadow: 0 0 0 calc(var(--u) * 3) var(--pcv-anneau-c), 0 0 0 calc(var(--u) * 6) var(--pcv-cyan-plein); }
+    #pcv-console .entete button.choisi { transform: scale(1.06); box-shadow: 0 0 0 calc(var(--u) * 3) var(--pcv-anneau-c), 0 0 0 calc(var(--u) * 6) var(--pcv-anneau-accent, var(--pcv-cyan-plein)); }
     body.pcv-zone-jaquettes #pcv-console.sur-tete .sel.cel { transform: none; box-shadow: inset 0 3px 1px var(--pcv-reflet-haut), 0 0 0 2px color-mix(in srgb, var(--pcv-carte) 80%, transparent), 0 calc(var(--u) * 10) calc(var(--u) * 20) rgba(0,0,0,.16); }
     body.pcv-zone-jaquettes #pcv-console.sur-tete .sel.cel.vide { box-shadow: none; }
     body.pcv-zone-jaquettes #pcv-console.sur-tete .sel.cel::before, body.pcv-zone-jaquettes #pcv-console.sur-tete .sel.cel > .bdg::after { content: none; }
@@ -316,6 +316,7 @@
   const SORTIE = -2;
   let cible = -1;
   const RACCOURCI = 1073741824;
+  const LOGICIEL = 2, JEU = /* @__PURE__ */ new Set([1, 8, LOGICIEL]), estJeu = (a) => JEU.has(a.app_type), logiciel = (a) => a?.app_type === LOGICIEL;
   const raccourci = (a) => a.app_type === RACCOURCI || !!a.BIsShortcut?.();
   const lanceurDe = (a) => O.appDetailsStore?.GetAppDetails?.(a.appid)?.strShortcutExe || "";
   let appsMemo = null, appsCle = null, appsT = -1e9;
@@ -324,7 +325,7 @@
     if (appsMemo && (t - appsT < 500 || cle.every((x, k) => x === appsCle[k]))) return appsMemo;
     appsCle = cle;
     appsT = t;
-    const m = new Map(l.filter((a) => a.app_type === 1 || raccourci(a) && !window.__pcvBridge?.unifideck?.outil?.(a.appid)).map((a) => [a.appid, a]));
+    const m = new Map(l.filter((a) => estJeu(a) || raccourci(a) && !window.__pcvBridge?.unifideck?.outil?.(a.appid)).map((a) => [a.appid, a]));
     if (retires2?.size) for (const id of [...retires2]) {
       if (m.has(id)) m.delete(id);
       else retires2.delete(id);
@@ -340,7 +341,7 @@
     return appsMemo = m;
   };
   const installe = (a) => raccourci(a) ? window.__pcvBridge?.unifideck?.etat(a) ?? true : !!a.local_per_client_data?.installed;
-  const versionUnifideck = () => (window.__pcvBridge?.unifideck?.version() ?? 0) + (window.__pcvDoublons?.actif() ? "+d" : "");
+  const versionUnifideck = () => (window.__pcvBridge?.unifideck?.version() ?? 0) + (window.__pcvDoublons?.actif() ? "+d" : "") + (window.__pcvUnifideckUI?.signatureAccueil() || "");
   const distant = (a) => !!window.__pcvBridge?.unifideck?.nuage(a) || !installe(a) && (a.per_client_data || []).some((p) => p.clientid !== "0" && p.installed);
   const reglageJeux = () => {
     try {
@@ -350,10 +351,14 @@
     }
   };
   const retires = () => lire("pcv-accueil-retires", {});
-  const accueilRetire = (id) => !!retires()[id];
+  const accueilRetire = (id) => {
+    const v = retires()[id];
+    return v === 1 || v !== 0 && logiciel(apps().get(id));
+  };
   const accueilRetirer = (id, oui = true) => {
     const r = retires();
     if (oui) r[id] = 1;
+    else if (logiciel(apps().get(id))) r[id] = 0;
     else delete r[id];
     ecrire("pcv-accueil-retires", r);
     construireCases();
@@ -365,12 +370,13 @@
   const montres = () => {
     const m = new Map(apps());
     for (const id of m.keys()) if (accueilRetire(id)) m.delete(id);
+    window.__pcvUnifideckUI?.filtrerAccueil(m);
     const D = window.__pcvDoublons;
     if (D?.actif()) {
       for (const [id, a] of m) if (D.masque(a)) m.delete(id);
     }
     if (reglageJeux() === "tous") return m;
-    for (const [id, a] of m) if (!installe(a) && !distant(a)) m.delete(id);
+    for (const [id, a] of m) if (!installe(a) && !distant(a) && !window.__pcvUnifideckUI?.enTelechargement(a)) m.delete(id);
     return m;
   };
   const NUAGE = '<svg viewBox="0 0 24 24"><path d="M7.2 19h10.3a4.3 4.3 0 0 0 .8-8.5 6 6 0 0 0-11.5 1.4A3.6 3.6 0 0 0 7.2 19z" fill="#fff" stroke="#5b6676" stroke-width="1.8" stroke-linejoin="round"/></svg>';
@@ -768,7 +774,8 @@
       deja.add(a.appid);
       orphelins.splice(orphelins.indexOf(o), 1);
     }
-    const nouveaux = recents2.filter((a) => !deja.has(a.appid)).map((a) => ({ app: a.appid }));
+    const attente = !!window.__pcvBridge?.unifideck?.attente();
+    const nouveaux = recents2.filter((a) => !deja.has(a.appid) && !(attente && raccourci(a))).map((a) => ({ app: a.appid }));
     if (!range) l = nouveaux;
     else {
       let debutJeux = 0;
@@ -929,7 +936,7 @@
     }
   };
   const sourcesTuile = (a, fichier, verifiee) => verifiee && !a.__pcvImages ? [verifiee, CDN(a.appid, fichier)] : [...verifiee ? [verifiee] : [], ...a.__pcvImages ? [] : [IMG(a.appid, fichier)], CDN(a.appid, fichier)];
-  window.__pcvFondRepli = (d) => `linear-gradient(160deg, oklch(from var(--pcv-cyan-plein) .76 c calc(h + ${d})), oklch(from var(--pcv-cyan-plein) .55 c calc(h + ${d})))`;
+  window.__pcvFondRepli = (d) => `linear-gradient(160deg, oklch(from var(--pcv-repli-base, var(--pcv-cyan-plein)) var(--pcv-repli-haut, .76) c calc(h + ${d})), oklch(from var(--pcv-repli-base, var(--pcv-cyan-plein)) var(--pcv-repli-bas, .55) c calc(h + ${d})))`;
   const urlCss = (x) => `url('${String(x).replace(/['\\\n\r]/g, (c) => "%" + c.charCodeAt(0).toString(16).padStart(2, "0"))}')`;
   const sansArt = (a) => !perso("GetCustomVerticalCapsuleURLs", a).length && !perso("GetCustomLandcapeImageURLs", a).length && !perso("GetCustomLogoImageURLs", a).length && !perso("GetCustomHeroImageURLs", a).length;
   const ARTAUTO = lire("pcv-art-auto-essaye", {}), artEnCours = /* @__PURE__ */ new Set(), artReprise = {}, iconesLocales = {}, iconesEnCours = /* @__PURE__ */ new Set(), iconesReprise = {};
@@ -3945,7 +3952,7 @@
   O.navigation?.removeEventListener("currententrychange", O.__pcvConsoleNav);
   O.navigation?.addEventListener("currententrychange", O.__pcvConsoleNav = () => setTimeout(tourConsole, 0));
   const PLATEFORMES = [
-    { id: "steam", nom: "Steam", couleur: "#1a6fb0", reconnait: (a) => a.app_type === 1 && !raccourci(a) },
+    { id: "steam", nom: "Steam", couleur: "#1a6fb0", reconnait: (a) => estJeu(a) && !raccourci(a) },
     { id: "switch", nom: "Nintendo Switch", couleur: "#c4000f", extension: /\.(?:nsp|xci)(?=$|[\s"'?&#])/i, motif: /\b(?:eden|ryujinx|yuzu)\b/i },
     { id: "wiiu", nom: "Wii U", couleur: "#0083b0", extension: /\.(?:wua|rpx|wud|wux)(?=$|[\s"'?&#])/i, motif: /\bcemu\b/i },
     { id: "3ds", nom: "Nintendo 3DS", couleur: "#b51d22", extension: /\.(?:3ds|cia)(?=$|[\s"'?&#])/i, motif: /\b(?:azahar|citra|lime3ds)\b/i },
@@ -3991,7 +3998,7 @@
     } catch (e) {
     }
     if (!raccourci(a)) return PLATEFORMES.find((p) => p.reconnait?.(a, "")) || null;
-    return PLATEFORMES.find((p) => p.extension?.test(texte2)) || PLATEFORMES.find((p) => p.reconnait ? p.reconnait(a, texte2) : p.motif.test(texte2)) || (d ? PC : null);
+    return window.__pcvUnifideckUI?.plateforme(a, texte2) || PLATEFORMES.find((p) => p.extension?.test(texte2)) || PLATEFORMES.find((p) => p.reconnait ? p.reconnait(a, texte2) : p.motif.test(texte2)) || (d ? PC : null);
   };
   const LANCEMENT = {
     min: 1e3,
@@ -4741,6 +4748,8 @@
   };
   window.__pcvJeux = {
     apps,
+    estJeu,
+    logiciel,
     installe,
     raccourci,
     ouvrir,

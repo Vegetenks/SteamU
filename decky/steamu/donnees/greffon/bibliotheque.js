@@ -107,7 +107,7 @@
     const T2 = (k, v) => window.__pcvT ? window.__pcvT(k, v) : k;
     const e = P.echapper;
     const ROUTE = /^\/routes\/library\/?$|^\/routes\/library\/(?:collection|tab)/;
-    const BOUTIQUES = { steam: "Steam", epic: "Epic", gog: "GOG", amazon: "Amazon", ubisoft: "Ubisoft", battlenet: "Battle.net", itchio: "itch.io", xbox: "Xbox", gamevault: "GameVault" };
+    const BOUTIQUES = { steam: "Steam", epic: "Epic", gog: "GOG", amazon: "Amazon", ubisoft: "Ubisoft", battlenet: "Battle.net", itchio: "itch.io", xbox: "Xbox", gamevault: "GameVault", ...window.__pcvUnifideckUI?.boutiques };
     const SOURCES = [...Object.keys(BOUTIQUES), "emu", "autre"];
     const EMULATEURS = [
       ["eden", "Eden", "Nintendo Switch"],
@@ -134,11 +134,8 @@
     ].map(([k, nom, c]) => [new RegExp("\\b" + k, "i"), nom, c]);
     const sourceDe = (exe, options) => {
       const t = exe + " " + options;
-      const b = /(?:^|[\s"])(epic|gog|amazon|ubisoft|battlenet|itchio|xbox|microsoft|gamevault):[^\s"]/i.exec(options) || /(?:^|[\s"])(epic|gog|amazon|ubisoft|battlenet|itchio|xbox|microsoft|gamevault):[^\s"]/i.exec(exe);
-      if (b) {
-        const k = b[1].toLowerCase();
-        return { src: k === "microsoft" ? "xbox" : k, lanceur: "Unifideck", auth: /(?:^|[\s"])microsoft:ms-auth/i.test(options) };
-      }
+      const uf = window.__pcvUnifideckUI?.source(exe, options);
+      if (uf) return uf;
       if (/heroic/i.test(t)) {
         const s = /\bgog\b/i.test(t) ? "gog" : /legendary|\bepic\b/i.test(t) ? "epic" : /\bnile\b|amazon/i.test(t) ? "amazon" : "autre";
         return { src: s, lanceur: "Heroic" };
@@ -203,7 +200,14 @@
         return { cle: "c:" + c.id, nom: c.displayName, ic: "epingle", col: true, l: par((g) => ids.has(g.id)), garder: c.bIsEditable && !c.bIsDynamic };
       }).filter((f) => f.l.length || f.garder);
       const sources = SOURCES.map((s) => ({ cle: s, nom: nomSource(s), ic: picto({ src: s }), l: par((g) => g.src === s) })).filter((f) => f.l.length);
-      filtres = [{ cle: "tous", nom: T2("biblio.tous"), ic: "bibliotheque", l: visibles }, { cle: "installes", nom: T2("biblio.installes"), ic: "disque", l: par((g) => g.inst) }, ...sources, ...cols];
+      const logiciels = par((g) => J.logiciel(g.a));
+      filtres = [
+        { cle: "tous", nom: T2("biblio.tous"), ic: "bibliotheque", l: visibles },
+        { cle: "installes", nom: T2("biblio.installes"), ic: "disque", l: par((g) => g.inst) },
+        ...sources,
+        ...logiciels.length ? [{ cle: "logiciels", nom: T2("biblio.logiciels"), ic: "outil", l: logiciels }] : [],
+        ...cols
+      ];
       const recents = par((g) => g.der).sort((x, y) => y.der - x.der);
       bases = [
         ...recents.length ? [{ cle: "recents", nom: T2("biblio.recents"), ic: "horloge", l: recents, vus: recents }] : [],
@@ -283,7 +287,7 @@
       return l;
     };
     const ongletsDe = () => {
-      const sans = !!coll?.col, l = [filtres[0], ...filtres.filter((f) => SOURCES.includes(f.cle)), ...filtres.filter((f) => f.col)].map((f) => ({ cle: f.cle, nom: f.nom, n: filtrer(f.l, sans).length }));
+      const sans = !!coll?.col, l = [filtres[0], ...filtres.filter((f) => SOURCES.includes(f.cle) || f.cle === "logiciels"), ...filtres.filter((f) => f.col)].map((f) => ({ cle: f.cle, nom: f.nom, n: filtrer(f.l, sans).length }));
       return [{ cle: "+", menu: "nouvelle", nom: T2("biblio.col_nouvelle"), icone: ico("plus") }, ...(m.texte.trim() ? l.filter((o, i) => !i || o.n) : l).map((o) => ({ ...o, n: o.n.toLocaleString(loc()) }))];
     };
     const choisirOnglet = (k) => {
@@ -510,6 +514,7 @@
       jouer: "var(--pcv-vert)",
       unifideck: BLEU_UF,
       copies: BLEU_UF,
+      dlc: BLEU_UF,
       infos: "#1a9ae6",
       succes: "var(--pcv-orange)",
       manette: "#5b6676",
@@ -525,6 +530,7 @@
       return [
         ["jouer", loinDe(g) ? "nuage" : g.inst ? "lecture" : "telechargements"],
         ...estUnifideck(g.id) ? [["unifideck", "boutique"]] : [],
+        ...estUnifideck(g.id) && UF.dlc(g)?.applicable && UF.dlc(g).dlc.length ? [["dlc", "telechargements"]] : [],
         ...copiesDe(g).length ? [["copies", "bibliotheque"]] : [],
         ...rom ? [] : [["infos", "info"]],
         // (un raccourci : Steam n'en sait rien)
@@ -540,6 +546,7 @@
       infos: "biblio.r_infos",
       unifideck: "uf.rubrique",
       copies: "uf.copies",
+      dlc: "uf.dlc_rubrique",
       succes: "biblio.r_succes",
       manette: "biblio.r_manette",
       proprietes: "biblio.r_proprietes",
@@ -635,418 +642,12 @@
         return false;
       }
     };
-    const UF = /* @__PURE__ */ (() => {
-      const infos = /* @__PURE__ */ new Map(), choix = /* @__PURE__ */ new Map(), notes = /* @__PURE__ */ new Map(), cloudSt = /* @__PURE__ */ new Map();
-      const st2 = { file: null, tFile: 0, empl: null, majs: null, tMajs: 0 }, xs = { d: null, t: 0, cours: false };
-      const NOMS_BOUTIQUES = { epic: "Epic Games", gog: "GOG", amazon: "Amazon Games", ubisoft: "Ubisoft Connect", battlenet: "Battle.net", microsoft: "Xbox", gamevault: "GameVault" };
-      const formes = (id) => {
-        const n = Number(id);
-        return n > 2147483647 ? [n, n - 4294967296] : n < 0 ? [n, n + 4294967296] : [n];
-      };
-      const appel = (methode, ...args) => PB().callPlugin("Unifideck", methode, ...args);
-      const donnee = (r) => r && typeof r === "object" && !Array.isArray(r) && "success" in r && "data" in r ? r.data : r;
-      const reussi = (r) => !!r && r.success !== false && !r.error && !(r.data && r.data.success === false);
-      const erreurDe = (r) => String(r?.error || r?.data?.error || r?.message || "?");
-      const termine = (d) => ["complete", "failed", "cancelled"].includes(d?.status);
-      const rafraichir = () => {
-        try {
-          if (m.vue === "fiche" && m.fiche) m.rendreFiche();
-        } catch (x) {
-        }
-      };
-      const note = (g, t) => {
-        if (t) notes.set(g.id, t);
-        else notes.delete(g.id);
-      };
-      const dur = (s) => {
-        s = Math.round(s);
-        const h = Math.floor(s / 3600), mi = Math.floor(s % 3600 / 60), se = String(s % 60).padStart(2, "0");
-        return h ? `${h}:${String(mi).padStart(2, "0")}:${se}` : `${mi}:${se}`;
-      };
-      const pct = (d) => Math.max(0, Math.min(100, Math.round(+d.progress_percent || +d.progress || 0)));
-      const texteProg = (d) => [d.phase_message || "", pct(d) + " %", +d.speed_mbps > 0 ? (+d.speed_mbps).toFixed(1) + " Mo/s" : "", +d.eta_seconds > 0 ? dur(+d.eta_seconds) : ""].filter(Boolean).join(" \xB7 ");
-      const chargerInfo = (g, force = false) => {
-        let i = infos.get(g.id);
-        if (!i) infos.set(g.id, i = { d: null, cours: false, t: 0, fait: false });
-        const ver = window.__pcvBridge?.unifideck?.version?.() ?? 0;
-        if (i.cours || !force && (i.fait ? i.ver === ver && Date.now() - i.t < 3e4 : Date.now() - i.t < 5e3)) return i;
-        i.cours = true;
-        i.t = Date.now();
-        i.ver = ver;
-        (async () => {
-          let d = null;
-          for (const f of formes(g.id)) {
-            try {
-              d = donnee(await appel("get_game_info", f));
-            } catch (x) {
-              d = null;
-            }
-            if (d && typeof d === "object" && (d.store_game_id || d.id)) break;
-            d = null;
-          }
-          const avant = JSON.stringify(i.d);
-          const tg = d ? (d.tags || d.store_tags || []).map((t) => String(t).toLowerCase()) : [], instD = !!(d && (d.installed ?? d.is_installed)), pc = tg.includes("xbox_pc");
-          i.d = d ? { store: String(d.store || ""), gid: String(d.store_game_id ?? d.id), inst: instD, pc, pcm: pc && d.metadata && typeof d.metadata.xbox_pc === "object" ? d.metadata.xbox_pc : null, cloud: tg.includes("xcloud") && !(pc && instD), appId: typeof d.app_id === "number" ? d.app_id : formes(g.id)[0], titre: String(d.title || "") } : null;
-          i.cours = false;
-          i.fait = !!d;
-          if (JSON.stringify(i.d) !== avant && m.fiche === g) rafraichir();
-        })();
-        return i;
-      };
-      const lireFile = async () => {
-        try {
-          const f = donnee(await appel("get_download_queue"));
-          st2.file = f && typeof f === "object" ? f : null;
-        } catch (x) {
-          st2.file = null;
-        }
-        st2.tFile = Date.now();
-        return st2.file;
-      };
-      const enCours = (g) => {
-        const i = infos.get(g.id)?.d, f = st2.file;
-        if (!i || !f) return null;
-        return [f.current, ...f.queued || [], ...f.running || []].find((x) => x && x.game_id === i.gid && x.store === i.store && !termine(x)) || null;
-      };
-      const etat = (g) => {
-        const i = chargerInfo(g).d;
-        if (!i) return null;
-        if (enCours(g)) return "dl";
-        if (i.cloud) return "nuage";
-        return i.inst ? "inst" : "absent";
-      };
-      let minuteur = 0;
-      const majProgres = (d) => {
-        const r = m.$(".uf-prog");
-        if (!r) return;
-        const s = r.querySelector("small"), b = r.querySelector(".uf-w");
-        if (s) s.textContent = texteProg(d);
-        if (b) b.style.width = pct(d) + "%";
-      };
-      const suivre = () => {
-        if (minuteur) return;
-        minuteur = setInterval(async () => {
-          const g = m.fiche;
-          if (m.vue !== "fiche" || !g || !estUnifideck(g.id) || window.__pcvJeuDevant) {
-            clearInterval(minuteur);
-            minuteur = 0;
-            return;
-          }
-          const avant = enCours(g);
-          await lireFile();
-          const apres = enCours(g);
-          if (avant && !apres) {
-            chargerInfo(g, true);
-            window.__pcvBridge?.unifideck?.charger?.(true);
-            setTimeout(rafraichir, 800);
-          } else if (!!avant !== !!apres) rafraichir();
-          else if (apres) majProgres(apres);
-        }, 1500);
-      };
-      const chargerEmpl = () => {
-        if (st2.empl) return st2.empl;
-        st2.empl = { liste: [], def: "internal", pret: false };
-        appel("get_storage_locations").then((r) => {
-          const d = donnee(r) || {};
-          st2.empl = { liste: Array.isArray(d.locations) ? d.locations.filter((x) => x && x.available !== false) : [], def: d.default || "internal", pret: true };
-          rafraichir();
-        }, () => {
-          st2.empl = null;
-        });
-        return st2.empl;
-      };
-      const chargerMajs = () => {
-        if (Date.now() - st2.tMajs < 6e4) return st2.majs;
-        st2.tMajs = Date.now();
-        appel("get_available_updates").then((r) => {
-          const d = donnee(r);
-          st2.majs = d && typeof d === "object" ? d : {};
-          rafraichir();
-        }, () => {
-        });
-        return st2.majs;
-      };
-      const majDispo = (g) => {
-        const i = infos.get(g.id)?.d, M = chargerMajs();
-        return !!(i && M && Array.isArray(M[i.store]) && M[i.store].includes(i.gid));
-      };
-      const langues = (g) => {
-        const i = infos.get(g.id)?.d, c = choix.get(g.id) || {};
-        if (!i || !["gog", "epic"].includes(i.store)) return null;
-        if (!c.langues) {
-          choix.set(g.id, { ...c, langues: { liste: [], pret: false } });
-          appel(i.store === "gog" ? "get_gog_game_languages" : "get_epic_game_languages", i.gid).then((r) => {
-            const d = donnee(r) || {}, cc = choix.get(g.id) || {};
-            const liste = Array.isArray(d.languages) ? d.languages : [];
-            const pref = String(loc()).slice(0, 2).toLowerCase();
-            choix.set(g.id, { ...cc, langues: { liste, labels: d.labels || {}, pret: true }, langue: cc.langue || liste.find((l) => String(l).toLowerCase().startsWith(pref)) || liste[0] });
-            if (liste.length > 1) rafraichir();
-          }, () => {
-          });
-        }
-        return choix.get(g.id)?.langues || null;
-      };
-      const exes = /* @__PURE__ */ new Map();
-      const chargerExe = (g, force = false) => {
-        const i = infos.get(g.id)?.d;
-        if (!i) return null;
-        const c = exes.get(g.id);
-        if (c && (c.cours || !force && Date.now() - c.t < 15e3)) return c;
-        exes.set(g.id, { ...c, cours: true, t: Date.now() });
-        const fini = (d, err) => {
-          exes.set(g.id, { ...exes.get(g.id), cours: false, t: Date.now(), d, err });
-          rafraichir();
-        };
-        appel("list_game_executables", i.store, i.gid).then((r) => {
-          const d = donnee(r);
-          if (d && Array.isArray(d.candidates)) fini(d, "");
-          else fini(null, erreurDe(r));
-        }, (x) => fini(null, String(x?.message || x)));
-        return exes.get(g.id);
-      };
-      const choisirExe = async (g, rel) => {
-        const i = infos.get(g.id)?.d;
-        if (!i) return;
-        let r;
-        try {
-          r = await appel(rel == null ? "reset_game_executable" : "set_game_executable", i.store, i.gid, ...rel == null ? [] : [rel]);
-        } catch (x) {
-          r = { success: false, error: String(x?.message || x) };
-        }
-        note(g, reussi(r) ? T2(rel == null ? "uf.exe_reinit_ok" : "uf.exe_change") : T2("uf.echec", { e: erreurDe(r) }));
-        chargerExe(g, true);
-        rafraichir();
-      };
-      const parcourirExe = async (g) => {
-        const d = chargerExe(g)?.d, L = O?.DeckyPluginLoader || window.DeckyPluginLoader;
-        if (!d?.install_dir || !L?.openFilePicker) return note(g, T2("uf.echec", { e: "Decky" })), rafraichir();
-        let res = null;
-        try {
-          res = await L.openFilePicker(0, d.install_dir, true, true, void 0, ["exe"], false, true);
-        } catch (x) {
-        }
-        const abs = res?.realpath || res?.path;
-        if (!abs) return;
-        const base = d.install_dir.endsWith("/") ? d.install_dir : d.install_dir + "/";
-        await choisirExe(g, abs.startsWith(base) ? abs.slice(base.length) : abs);
-      };
-      const sectionExe = (g) => {
-        const E = chargerExe(g), d = E?.d;
-        if (!d) return E?.err ? rg("info", T2("uf.exe"), T2("uf.exe_indispo"), "") : "";
-        const cur = d.candidates.find((c) => c.is_current);
-        let h = rg("disque", T2("uf.exe"), cur ? cur.name : "", val(T2(E.ouvert ? "uf.fermer" : "uf.changer")), () => {
-          exes.set(g.id, { ...exes.get(g.id), ouvert: !E.ouvert });
-          rafraichir();
-        });
-        if (!E.ouvert) return h;
-        for (const c of d.candidates) h += rg("lecture", c.name + (c.is_default ? " " + T2("uf.defaut") : ""), c.rel, inter(c.is_current), () => choisirExe(g, c.rel));
-        h += rg("boutique", T2("uf.parcourir"), "", "", () => parcourirExe(g));
-        if (d.override_active) h += rg("reglages", T2("uf.exe_reinit"), "", "", () => choisirExe(g, null));
-        return h;
-      };
-      const statutXbox = () => {
-        if (!xs.cours && Date.now() - xs.t > 15e3) {
-          xs.cours = true;
-          xs.t = Date.now();
-          appel("get_xbox_pc_status").then((r) => {
-            const d = donnee(r);
-            xs.d = d && typeof d === "object" ? d : null;
-            xs.cours = false;
-            rafraichir();
-          }, () => {
-            xs.d = null;
-            xs.cours = false;
-          });
-        }
-        return xs.d;
-      };
-      const xboxEtat = (i) => {
-        const p = i.pcm, S = statutXbox();
-        if (p && p.state === "not_supported") return p.reason === "uwp" ? "uf.xbox_uwp" : "uf.xbox_non_supporte";
-        if (p && p.state === "choice") return "uf.xbox_choix";
-        if (!S) return null;
-        if (S.available === false) return "uf.xbox_indispo";
-        if (!S.enabled) return "uf.xbox_off";
-        if (S.runtime && S.runtime.state === "missing") return "uf.xbox_runtime";
-        if (S.account && ["signed_out", "mismatch"].includes(S.account.state)) return "uf.xbox_connexion";
-        return null;
-      };
-      const ligneXbox = (i) => {
-        const k = xboxEtat(i);
-        return k ? rg("info", T2("uf.xbox_pc"), T2(k), "") : "";
-      };
-      const CODES_XBOX = {
-        xbox_pc_disabled: "uf.xbox_off",
-        xbox_pc_runtime_missing: "uf.xbox_runtime",
-        xbox_pc_signin_needed: "uf.xbox_connexion",
-        xbox_pc_not_signed_in: "uf.xbox_connexion",
-        xbox_pc_account_changed: "uf.xbox_connexion",
-        xbox_pc_unsupported_plan: "uf.xbox_non_supporte",
-        xbox_pc_unsupported_package: "uf.xbox_non_supporte",
-        xbox_pc_no_package: "uf.xbox_non_supporte",
-        not_supported: "uf.xbox_non_supporte",
-        xbox_pc_needs_choice: "uf.xbox_choix"
-      };
-      const libelle = (code) => CODES_XBOX[code] ? T2(CODES_XBOX[code]) : code;
-      const installer = async (g) => {
-        const i = infos.get(g.id)?.d;
-        if (!i) return;
-        const c = choix.get(g.id) || {}, E = chargerEmpl(), options = { title: i.titre || g.nom };
-        const stock = c.stockage || E?.def;
-        if (stock) options.storage = stock;
-        if (c.langue && (c.langues?.liste?.length || 0) > 1) options.language = c.langue;
-        note(g, "");
-        let r;
-        try {
-          r = await appel("install_game", i.store, i.gid, options);
-        } catch (x) {
-          r = { success: false, error: String(x?.message || x) };
-        }
-        if (!reussi(r)) note(g, T2("uf.echec", { e: libelle(erreurDe(r)) }));
-        await lireFile();
-        rafraichir();
-      };
-      const annuler = async (g) => {
-        const d = enCours(g);
-        if (!d) return;
-        let r;
-        try {
-          r = await appel("cancel_download", d.store, d.game_id);
-        } catch (x) {
-          r = { success: false, error: String(x?.message || x) };
-        }
-        note(g, reussi(r) ? "" : T2("uf.echec", { e: erreurDe(r) }));
-        await lireFile();
-        rafraichir();
-      };
-      const apresChangement = (g) => {
-        chargerInfo(g, true);
-        window.__pcvBridge?.unifideck?.charger?.(true);
-        setTimeout(rafraichir, 800);
-      };
-      const desinstaller = async (g) => {
-        const i = infos.get(g.id)?.d;
-        if (!i) return;
-        let r;
-        try {
-          r = await appel("uninstall_game", i.appId, false);
-        } catch (x) {
-          r = { success: false, error: String(x?.message || x) };
-        }
-        note(g, reussi(r) ? "" : T2("uf.echec", { e: erreurDe(r) }));
-        apresChangement(g);
-      };
-      const reparer = async (g) => {
-        const i = infos.get(g.id)?.d;
-        if (!i) return;
-        let r;
-        try {
-          r = await appel("repair_xbox_pc_game", i.gid);
-        } catch (x) {
-          r = { success: false, error: String(x?.message || x) };
-        }
-        note(g, reussi(r) ? T2("uf.xbox_reparer_ok") : T2("uf.echec", { e: libelle(erreurDe(r)) }));
-        await lireFile();
-        rafraichir();
-      };
-      const majJeu = async (g) => {
-        const i = infos.get(g.id)?.d;
-        if (!i) return;
-        let r;
-        try {
-          r = await appel("update_game", i.appId);
-        } catch (x) {
-          r = { success: false, error: String(x?.message || x) };
-        }
-        if (reussi(r) && st2.majs?.[i.store]) st2.majs[i.store] = st2.majs[i.store].filter((x) => x !== i.gid);
-        note(g, reussi(r) ? "" : T2("uf.echec", { e: erreurDe(r) }));
-        await lireFile();
-        rafraichir();
-      };
-      const cloud = (g) => {
-        const i = infos.get(g.id)?.d;
-        if (!i || !["gog", "epic"].includes(i.store)) return null;
-        const c = cloudSt.get(g.id);
-        if (c && Date.now() - c.t < 15e3) return c.d;
-        if (c?.cours) return c.d;
-        cloudSt.set(g.id, { d: c?.d || null, t: c?.t || 0, cours: true });
-        appel("get_cloud_save_status", i.store, i.gid).then((r) => {
-          const d = donnee(r);
-          cloudSt.set(g.id, { d: d && typeof d === "object" ? d : null, t: Date.now(), cours: false });
-          rafraichir();
-        }, () => cloudSt.set(g.id, { d: null, t: Date.now(), cours: false }));
-        return c?.d || null;
-      };
-      const syncCloud = async (g, sens) => {
-        const i = infos.get(g.id)?.d;
-        if (!i) return;
-        let r;
-        try {
-          r = await appel(sens === "pull" ? "cloud_save_pull" : "cloud_save_push", i.store, i.gid);
-        } catch (x) {
-          r = { success: false, error: String(x?.message || x) };
-        }
-        note(g, reussi(r) ? T2("uf.cloud_lance") : T2("uf.echec", { e: erreurDe(r) }));
-        cloudSt.delete(g.id);
-        rafraichir();
-      };
-      const bloc = (g) => {
-        chargerInfo(g);
-        suivre();
-        if (!st2.tFile) lireFile().then(rafraichir);
-        const s = etat(g), n = notes.get(g.id);
-        let h = n ? rg("info", n, "", "") : "";
-        const iX = infos.get(g.id)?.d;
-        if (iX?.pc && (s === "absent" || s === "nuage")) h += ligneXbox(iX);
-        if (s === "dl") {
-          const d = enCours(g);
-          return h + `<div class="uf-prog">` + rg("telechargements", T2("uf.telecharge"), texteProg(d), "") + `<div style="height:8px;margin:4px 6px 10px;border-radius:4px;background:rgba(127,127,127,.35);overflow:hidden"><i class="uf-w" style="display:block;height:100%;width:${pct(d)}%;background:var(--pcv-vert,#2fbf71)"></i></div></div>` + rg("supprimer", T2("uf.annuler"), "", val(T2("uf.annuler_court")), () => confirmer(T2("uf.annuler"), () => annuler(g), "suppr"));
-        }
-        if (s === "absent" || s === "nuage" && iX?.pc) {
-          if (s === "nuage") h += rg("telechargements", T2("uf.xbox_installer"), T2("uf.xbox_installer_s"), val(T2("biblio.installer")), () => installer(g));
-          const E = chargerEmpl(), c = choix.get(g.id) || {}, L = langues(g);
-          const cur = E?.liste.find((x) => x.id === (c.stockage || E.def)) || E?.liste[0];
-          if (E?.pret && cur) h += rg("disque", T2("uf.emplacement"), `${cur.label || cur.id}${cur.free_space_gb != null ? " \xB7 " + T2("uf.libre", { n: Math.round(cur.free_space_gb) }) : ""}`, E.liste.length > 1 ? val(T2("uf.changer")) : "", E.liste.length > 1 ? () => {
-            const k = E.liste.indexOf(cur);
-            choix.set(g.id, { ...choix.get(g.id) || {}, stockage: E.liste[(k + 1) % E.liste.length].id });
-            rafraichir();
-          } : null);
-          if (L?.liste.length > 1) h += rg("monde", T2("uf.langue"), L.labels?.[c.langue] || c.langue || "", val(T2("uf.changer")), () => {
-            const k = L.liste.indexOf(c.langue);
-            choix.set(g.id, { ...choix.get(g.id) || {}, langue: L.liste[(k + 1) % L.liste.length] });
-            rafraichir();
-          });
-          return h;
-        }
-        if (s === "inst" && majDispo(g)) h += rg("telechargements", T2("uf.maj"), T2("uf.maj_s"), val(T2("uf.maj")), () => confirmer(T2("uf.maj"), () => majJeu(g)));
-        return h;
-      };
-      const rubrique2 = (g) => {
-        chargerInfo(g);
-        const i = infos.get(g.id)?.d, n = notes.get(g.id);
-        if (!i) return rg("info", "Unifideck", T2("uf.indisponible"), "");
-        let h = (n ? rg("info", n, "", "") : "") + rg("boutique", T2("uf.boutique"), NOMS_BOUTIQUES[i.store] || i.store, "");
-        if (i.cloud) h += rg("nuage", T2(i.pc ? "uf.xbox_stream_aussi" : "uf.streaming"), "", "");
-        if (i.pc && !i.inst) h += ligneXbox(i);
-        if (i.inst && !i.cloud) {
-          h += rg("telechargements", T2("uf.maj"), majDispo(g) ? T2("uf.maj_s") : T2("uf.maj_non"), majDispo(g) ? val(T2("uf.maj")) : "", majDispo(g) ? () => confirmer(T2("uf.maj"), () => majJeu(g)) : null);
-        }
-        if (i.inst && !i.cloud && !i.pc) h += sectionExe(g);
-        if (i.inst && i.pc) h += rg("reglages", T2("uf.xbox_reparer"), T2("uf.xbox_reparer_s"), val(T2("uf.lancer")), () => confirmer(T2("uf.xbox_reparer"), () => reparer(g)));
-        const c = cloud(g);
-        if (c && c.supported) {
-          const sous = c.in_progress ? T2("uf.cloud_cours") : c.has_cloud_saves === false ? T2("uf.cloud_aucune") : c.has_cloud_saves ? T2("uf.cloud_presente") : "";
-          h += rg("nuage", T2("uf.cloud_recup"), sous, val(T2("uf.lancer")), () => confirmer(T2("uf.cloud_recup"), () => syncCloud(g, "pull")));
-          if (c.has_local_saves !== false) h += rg("nuage", T2("uf.cloud_envoi"), "", val(T2("uf.lancer")), () => confirmer(T2("uf.cloud_envoi"), () => syncCloud(g, "push")));
-        }
-        return h;
-      };
-      return { etat, installer, annuler, desinstaller, bloc, rubrique2 };
-    })();
+    const UF = window.__pcvUnifideckUI.bibliotheque({ PB, T: T2, loc, modele: () => m, rg, taille, val, inter, confirmer, rubriquesDe, estUnifideck });
     {
       const base = CONTENUS.jouer, desBase = CONTENUS.desinstaller;
       CONTENUS.jouer = (g) => base(g) + (estUnifideck(g.id) ? UF.bloc(g) : "");
       CONTENUS.desinstaller = (g) => estUnifideck(g.id) ? rg("supprimer", T2("biblio.desinstaller_t"), g.taille ? taille(g.taille) : "", val(T2("biblio.r_desinstaller")), () => confirmer(T2("biblio.r_desinstaller"), () => UF.desinstaller(g), "suppr")) : desBase(g);
+      CONTENUS.dlc = (g) => UF.rubriqueDlc(g);
       CONTENUS.unifideck = (g) => UF.rubrique2(g);
       CONTENUS.copies = (g) => copiesDe(g).map((c) => {
         const g2 = PB().unifideck.formes(c.appid).map((k) => parId.get(k)).find(Boolean);

@@ -50,8 +50,9 @@
     ambiance: 1
   };
   const fichierPack = (nom) => PACK.dossier + nom + ".ogg";
+  const hiverBoutique = () => [11, 0].includes((window.__pcvEvenements?.maintenant?.() || /* @__PURE__ */ new Date()).getMonth());
   const EMPRUNTS = { spotpass: "place", guide: "notifs-bienvenue" };
-  window.__pcvPackMusique = (page, ambiance) => page === "accueil" ? fichierPack("ambiance-" + (ambiance >= 1 && ambiance <= PACK.ambiances ? ambiance : PACK.ambiance)) : EMPRUNTS[page] ? fichierPack(EMPRUNTS[page]) : PACK.musiques.includes(page) ? fichierPack(page) : null;
+  window.__pcvPackMusique = (page, ambiance) => page === "accueil" ? fichierPack("ambiance-" + (ambiance >= 1 && ambiance <= PACK.ambiances ? ambiance : PACK.ambiance)) : page === "boutique" && hiverBoutique() ? fichierPack("noel-boutique") : EMPRUNTS[page] ? fichierPack(EMPRUNTS[page]) : PACK.musiques.includes(page) ? fichierPack(page) : null;
   window.__pcvSon = (nom, attendre = false) => {
     const f = PACK.bruitages[nom], v = volume();
     return f && v > 0 ? jouer(fichierPack(f), v, void 0, attendre) : false;
@@ -254,7 +255,7 @@
   window.__pcvVariante = (liste, d = window.__pcvDateEssai || /* @__PURE__ */ new Date()) => {
     if (!liste?.length) return null;
     const noel = liste.filter((c) => /noel/.test(c)), autres = liste.filter((c) => !/noel/.test(c)), an = d.getFullYear();
-    if (d.getMonth() === 11 && noel.length) return noel[an % noel.length];
+    if ([11, 0].includes(d.getMonth()) && noel.length) return noel[an % noel.length];
     if (!autres.length) return null;
     let g = an;
     const o = autres.slice();

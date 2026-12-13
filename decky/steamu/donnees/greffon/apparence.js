@@ -73,7 +73,7 @@
     return a;
   };
   const choix = () => lire("pcv-apparence", "clair");
-  let themeSombre = !!window.__pcvThemes?.sombre?.(), eco = null;
+  let themeSombre = !!window.__pcvThemes?.sombre?.(), themeSombreSeul = !!window.__pcvThemes?.sombreSeul?.(), eco = null;
   const contexte = (d = /* @__PURE__ */ new Date()) => {
     let batterie = null;
     try {
@@ -138,7 +138,10 @@
       }
     } else changer();
   };
-  const evaluer = (fondu = true) => mettre(window.__pcvModes?.coupe?.("noir") ? "noir" : calculer(choix(), auto(), contexte()), fondu);
+  const evaluer = (fondu = true) => {
+    const a = window.__pcvModes?.coupe?.("noir") ? "noir" : calculer(choix(), auto(), contexte());
+    mettre(themeSombreSeul && a === "clair" ? "gris" : a, fondu);
+  };
   let minute = 0;
   const tic = async () => {
     clearTimeout(minute);
@@ -154,7 +157,8 @@
   };
   const surTheme = (e) => {
     themeSombre = !!e.detail?.sombre;
-    if (choix() === "auto") evaluer();
+    themeSombreSeul = !!e.detail?.sombreSeul;
+    evaluer();
   };
   window.addEventListener("pcv-theme", surTheme);
   window.addEventListener("pcv-modes", tic);

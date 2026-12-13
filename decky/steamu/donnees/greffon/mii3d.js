@@ -1,6 +1,48 @@
 (() => {
   const T = window.THREE;
   if (!T) return "mii3d : three.js absent";
+  const maillesEconomisees = /* @__PURE__ */ new WeakSet();
+  const economiserSquelette = (sq, maille) => {
+    if (!sq.pcvEnvoyerPose) {
+      const update = sq.update;
+      let precedent = null, texturePrecedente = null;
+      sq.update = function() {
+        const texture = this.boneTexture;
+        this.boneTexture = null;
+        try {
+          update.call(this);
+        } finally {
+          this.boneTexture = texture;
+        }
+      };
+      sq.pcvEnvoyerPose = () => {
+        const texture = sq.boneTexture || (sq.computeBoneTexture(), sq.boneTexture);
+        const pose = sq.boneMatrices;
+        let change = texture !== texturePrecedente || !precedent || precedent.length !== pose.length;
+        if (!change) {
+          for (let i = 0; i < pose.length; i++) if (pose[i] !== precedent[i]) {
+            change = true;
+            break;
+          }
+        }
+        if (change) {
+          precedent = precedent?.length === pose.length ? precedent : new Float32Array(pose.length);
+          precedent.set(pose);
+          texturePrecedente = texture;
+          texture.needsUpdate = true;
+        }
+      };
+    }
+    if (maille && !maillesEconomisees.has(maille)) {
+      maillesEconomisees.add(maille);
+      const avant = maille.onBeforeRender;
+      maille.onBeforeRender = function(...args) {
+        avant.apply(this, args);
+        this.skeleton.pcvEnvoyerPose();
+      };
+    }
+    return sq;
+  };
   const hacher = (g) => {
     if (typeof g === "number") return (Math.imul(g | 0, 2654435761) ^ Math.floor(g * 977)) >>> 0 || 1;
     let h = 2166136261;
@@ -680,18 +722,60 @@
       P[K.hx] = -0.25 + 0.25 * q;
       P[K.tx] = 0.25 * q;
     },
+    // (11/12, l'auteur) vraie chute au sol : bascule en avant ou en arrière, à plat, puis relevé en se frottant (enAir : chute libre)
     tomber: (P, t, m) => {
-      const f = Math.sin(t * 16), g = Math.sin(t * 13 + 1);
-      P[K.egz] = 2 + 0.45 * f;
-      P[K.edz] = 2 + 0.45 * g;
-      P[K.cg] = 0.5 + 0.3 * g;
-      P[K.cd] = 0.5 + 0.3 * f;
-      P[K.hgx] = -0.5 + 0.4 * g;
-      P[K.hdx] = -0.2 - 0.4 * f;
-      P[K.gg] = 0.6 + 0.3 * f;
-      P[K.gd] = 0.6 - 0.3 * g;
+      if (m.enAir) {
+        const f = Math.sin(t * 16), g = Math.sin(t * 13 + 1);
+        P[K.egz] = 2 + 0.45 * f;
+        P[K.edz] = 2 + 0.45 * g;
+        P[K.cg] = 0.5 + 0.3 * g;
+        P[K.cd] = 0.5 + 0.3 * f;
+        P[K.hgx] = -0.5 + 0.4 * g;
+        P[K.hdx] = -0.2 - 0.4 * f;
+        P[K.gg] = 0.6 + 0.3 * f;
+        P[K.gd] = 0.6 - 0.3 * g;
+        P[K.hx] = 0.12;
+        P[K.ech] = 1.03;
+        return;
+      }
+      const s = m.sensChute || ((m.ph || 0) % 2 > 1 ? 1 : -1);
+      const basc = Math.min(1, t / 0.32) ** 2, releve = lisse((t - 1.05) / 0.55);
+      const aPlat = basc * (1 - releve), appui = Math.sin(releve * Math.PI), frot = lisse((t - 1.45) / 0.25);
+      const choc = t < 0.32 ? Math.sin(t / 0.32 * Math.PI) : 0, reb = t > 0.32 && t < 0.52 ? Math.sin((t - 0.32) / 0.2 * Math.PI) : 0;
+      P[K.rx] = s * 1.48 * aPlat;
+      P[K.ech] = 1 - 0.07 * reb;
+      const plie = 0.48 * appui;
+      if (plie > 0.01) accroupir(P, plie, m);
+      P[K.hgx] += (s > 0 ? 0.08 : -0.12) * aPlat + 0.15 * reb;
+      P[K.hdx] += (s > 0 ? -0.04 : -0.06) * aPlat - 0.12 * reb;
+      P[K.gg] += (0.16 + 0.06 * s) * aPlat;
+      P[K.gd] += (0.12 + 0.04 * s) * aPlat;
+      P[K.hgz] = 0.03 + 0.14 * aPlat;
+      P[K.hdz] = 0.03 + 0.14 * aPlat;
+      const r = Math.sin(t * 16);
+      P[K.egz] = 0.24 + 1.35 * aPlat + 0.9 * choc + 0.3 * appui + 0.12 * frot;
+      P[K.edz] = 0.24 + 1.25 * aPlat + 0.9 * choc + 0.3 * appui + 1.86 * frot;
+      P[K.egx] = -0.04 + (s > 0 ? -0.4 : 0.28) * aPlat - 0.6 * appui - 0.06 * frot;
+      P[K.edx] = -0.04 + (s > 0 ? -0.3 : 0.2) * aPlat - 0.6 * appui - 0.56 * frot;
+      P[K.cg] = 0.14 + 0.28 * aPlat + 0.3 * appui;
+      P[K.cd] = 0.14 + 0.32 * aPlat + 0.3 * appui + (1.16 + 0.25 * r) * frot;
+      P[K.tx] += 0.06 * s * aPlat + 0.25 * appui;
+      P[K.tz] = 0.05 * frot + 0.06 * Math.sin(t * 6) * aPlat;
+      P[K.hx] = (s > 0 ? -0.32 : 0.18) * aPlat + 0.12 * frot;
+      P[K.hy] = (s > 0 ? 0.42 : 0.1 * Math.sin(t * 5)) * aPlat;
+      P[K.hz] = 0.1 * Math.sin(t * 7) * aPlat + 0.16 * frot;
+    },
+    frotter: (P, t, m) => {
+      const r = Math.sin(t * 16);
+      P[K.edz] = 2.1;
+      P[K.edx] = -0.6;
+      P[K.cd] = 1.3 + 0.25 * r;
+      P[K.hz] = 0.16;
       P[K.hx] = 0.12;
-      P[K.ech] = 1.03;
+      P[K.tz] = 0.05;
+      P[K.egz] = 0.36;
+      P[K.egx] = -0.1;
+      P[K.by] = -6e-3;
     },
     rattraper: (P, t, m) => {
       const a = Math.exp(-t * 3.2);
@@ -749,7 +833,7 @@
       P[K.hz] = 0.15 * q;
     }
   };
-  const EXPRESSIONS = { saluer: "sourire", applaudir: "joie", content: "joie", danser: "joie", tomber: "surprise", pousser: "effort", rattraper: "inquiet", hisser: "effort", parler: "parle", hausser: "inquiet" };
+  const EXPRESSIONS = { saluer: "sourire", applaudir: "joie", content: "joie", danser: "joie", tomber: "surprise", frotter: "inquiet", pousser: "effort", rattraper: "inquiet", hisser: "effort", parler: "parle", hausser: "inquiet" };
   const decrire = (o) => {
     const r = hasard(o.graine ?? Math.floor(Math.random() * 1e9)), p = (l) => l[Math.floor(r() * l.length)];
     const coupes = Object.keys(COUPES), coupe = o.coupe && COUPES[o.coupe] ? o.coupe : p(coupes), cheveux = o.cheveux ?? p(PALETTE.cheveux);
@@ -800,7 +884,7 @@
     corps.frustumCulled = false;
     corps.add(os[0]);
     corps.updateMatrixWorld(true);
-    corps.bind(new T.Skeleton(os));
+    corps.bind(economiserSquelette(new T.Skeleton(os), corps));
     const tex = planche(d.visage, o.qualite === "haute" ? 256 : 128);
     const matVisage = new T.MeshToonMaterial({ map: tex, gradientMap: degrade(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
     const visage = new T.Mesh(calotteVisage(fin < 1 ? 0.62 : 1), matVisage);
@@ -838,6 +922,7 @@
       capVise: 0,
       triche: 0,
       inclinaison: 0,
+      roulis: 0,
       regard: null,
       rg: { x: 0, y: 0 },
       expr: null,
@@ -859,6 +944,7 @@
     };
     m.jouer = (nom, opt = {}) => {
       if (!ANIMS[nom]) return m;
+      if (nom !== "tomber") m.enAir = false;
       if (nom === m.anim && !opt.redemarrer) return m;
       const f = opt.fondu ?? 0.25;
       if (f > 0) {
@@ -953,7 +1039,7 @@
       let dc = m.capVise - m.cap;
       dc = Math.atan2(Math.sin(dc), Math.cos(dc));
       m.cap += dc * (1 - Math.exp(-dt * 9));
-      objet.rotation.set(m.inclinaison, m.cap, 0);
+      objet.rotation.set(m.inclinaison, m.cap, m.roulis || 0);
       let e = m.expr || (m.bras === "salut" ? "sourire" : EXPRESSIONS[m.anim]) || "neutre";
       m.cligne -= dt;
       if (m.cligne < -m.prochain) {
@@ -986,7 +1072,10 @@
       });
       return p;
     };
-    m.interrompre = (raison = "interrompu") => m.action?.rejeter(raison);
+    m.interrompre = (raison = "interrompu") => {
+      m.enAir = false;
+      m.action?.rejeter(raison);
+    };
     m.attendre = (s) => {
       let t = 0;
       return lancer("attendre", (dt) => {
@@ -1061,7 +1150,8 @@
     m.tomber = (ySol, o2 = {}) => {
       const g = (o2.gravite ?? 16) * m.taille;
       let vy = o2.vy ?? 0, t = 0, pose = false;
-      m.jouer("tomber", { fondu: 0.12 });
+      m.enAir = objet.position.y > ySol + 0.08;
+      m.jouer("tomber", { fondu: 0.12, redemarrer: true });
       return lancer("tomber", (dt) => {
         t += dt;
         if (!pose) {
@@ -1071,12 +1161,14 @@
             objet.position.y = ySol;
             pose = true;
             t = 0;
-            m.jouer("rattraper", { fondu: 0.06 });
+            m.enAir = false;
+            m.jouer(o2.rebond ? "rattraper" : "tomber", { fondu: 0.06, redemarrer: true });
           }
           return;
         }
-        if (t > (o2.recuperation ?? 0.9)) {
-          m.jouer("repos");
+        if (t > (o2.recuperation ?? (o2.rebond ? 0.9 : 2.1))) {
+          m.enAir = false;
+          m.jouer("repos", { fondu: 0.25 });
           m.action.fin();
         }
       });
@@ -1131,9 +1223,13 @@
     m.t = p.t;
     m.cap = p.cap;
     m.capVise = p.capVise;
+    m.inclinaison = p.inclinaison || 0;
+    m.roulis = p.roulis || 0;
     m.ph = p.ph;
     m.cadence = p.cadence;
     m.expr = p.expr;
+    m.sensChute = p.sensChute;
+    m.enAir = p.enAir;
     m.objet.position.copy(p.objet.position);
     m.maj(dt || 0);
     return m;
@@ -1145,6 +1241,7 @@
   };
   const AUCUN = [];
   window.__pcvMii3D = {
+    economiserSquelette,
     creer: creerCompat,
     eclairer,
     pantin: (o) => creerCompat({ taille: o?.taille, qualite: "basse" }),

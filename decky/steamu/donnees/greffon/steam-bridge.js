@@ -23,7 +23,7 @@ try {
   window.__pcvAbonnementFin = O.SteamClient?.GameSessions?.RegisterForAppLifetimeNotifications?.((n) => {
     const id = Number(n?.unAppID);
     if (n?.bRunning) O.__pcvOutilsFinis.delete(id);
-    else if (window.__pcvBridge?.unifideck?.outil?.(id)) O.__pcvOutilsFinis.add(id);
+    else O.__pcvOutilsFinis.add(id);
   });
 } catch (e) {
 }
@@ -154,6 +154,7 @@ if (!window.__pcvTenueEcoute) {
   window.addEventListener?.("vgp_onbuttonup", lacher, true);
   window.addEventListener?.("vgp_onbuttondown", lacher, true);
 }
+window.__pcvPageFichiers = "https://github.com/Vegetenks/SteamU/blob/main/docs/nintendo-files.md";
 window.__pcvVoile = /* @__PURE__ */ (() => {
   const ouvertes = /* @__PURE__ */ new Set();
   return (cle, oui) => {
@@ -780,6 +781,15 @@ window.__pcvBridge = (() => {
         version: () => u.version,
         id: (store, jeu) => u.ids?.get(store + ":" + jeu),
         nuage: (a) => u.nuage.has(Number(a.appid)),
+        attente: () => {
+          charger();
+          return !u.ok && u.echecs < 3;
+        },
+        // (pas encore répondu, pas encore tenu pour absent)
+        inconnu: (a) => {
+          charger();
+          return window.__pcvUnifideckUI?.inconnu(a, u, lanceur) || false;
+        },
         etat: (a) => {
           charger();
           const v = u.jeux.get(Number(a.appid));
@@ -1293,7 +1303,7 @@ window.__pcvBridge = (() => {
             break;
           }
         }
-        if (!info || !["gog", "epic", "microsoft"].includes(String(info.store))) return [];
+        if (!info || !window.__pcvUnifideckUI?.succes(info.store)) return [];
         const r = await B.callPlugin("Unifideck", "get_game_achievements", String(info.store), String(info.store_game_id ?? info.id));
         const l = r && r.success === false ? null : donnee(r)?.achievements;
         return !Array.isArray(l) ? [] : l.map((x) => ({

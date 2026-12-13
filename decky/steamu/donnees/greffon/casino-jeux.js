@@ -2660,7 +2660,7 @@
     o.ancre.add(monde);
     monde.updateMatrixWorld(true);
     Object.assign(PIECE, { r: 0.016, ep: 34e-4, cloche: 0.09 });
-    racine = el("div", "pcvj", `<style>${STYLE}</style><div class="pcvj-aide pcv-legende leg"></div><div class="pcvj-annonce bulle verre2" data-qui="Luigi"></div><div class="pcvj-gains"></div>`);
+    racine = el("div", "pcvj", `<style>${STYLE}</style><div class="pcvj-aide pcv-legende leg"></div><div class="pcvj-annonce bulle verre2" data-qui="${o.luigi?.objet ? "Luigi" : ""}"></div><div class="pcvj-gains"></div>`);
     conteneur.appendChild(racine);
     racine.addEventListener("pointerdown", toucher);
     racine.addEventListener("click", (e) => {

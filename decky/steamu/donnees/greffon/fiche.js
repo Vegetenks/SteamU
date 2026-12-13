@@ -154,7 +154,7 @@
       ].filter(Boolean).map(([i, t]) => `<span class="puce">${i}${echappe(t)}</span>`).join("");
       stats.appendChild(p);
     }
-    const peutAccueil = app.app_type === 1 || !!app.BIsShortcut?.();
+    const peutAccueil = !!window.__pcvJeux?.estJeu?.(app) || !!app.BIsShortcut?.();
     if (stats && peutAccueil) {
       const puces2 = stats.querySelector(".pcv-puces");
       let bt = puces2?.querySelector(".pcv-accueil");

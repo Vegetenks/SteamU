@@ -217,6 +217,8 @@
     "steamu.musique-casino": ["garder"],
     "steamu.paroles": ["garder"],
     "steamu.pieces": ["garder"],
+    "steamu.place": ["garder"],
+    "steamu.place-gestes": ["garder"],
     "steamu.reset": ["garder"],
     "steamu.signaler": ["garder"],
     "steamu.touches": ["garder"],

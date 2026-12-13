@@ -1590,7 +1590,7 @@
     };
   }
   window.__pcvPagesDessus = ["pcv-bienvenue", "pcv-place", "pcv-profil", "pcv-amis", "pcv-notifs", "pcv-spotpass-page", "pcv-manettes", "pcv-connexion", "pcv-eshop", "pcv-eshop-unifie", "pcv-eshop-themes", "pcv-medias"];
-  window.__pcvOrdre = ["connexion", "bienvenue", "bulle", "boutique", "eshop", "eshopThemes", "medias", "perso", "fiche", "choixJeu", "profil", "amis", "notifs", "spotpassPage", "manettes", "telech", "biblio", "stockage", "parametres", "reglages", "pages", "barre", "deco", "place", "console", "accueil", "garde"];
+  window.__pcvOrdre = ["connexion", "bienvenue", "carteEvenement", "bulle", "boutique", "eshop", "eshopThemes", "medias", "perso", "fiche", "choixJeu", "profil", "amis", "notifs", "spotpassPage", "manettes", "telech", "biblio", "stockage", "parametres", "reglages", "pages", "barre", "deco", "place", "console", "accueil", "garde"];
   {
     const table = window.__pcvManette?.__brute || Object.assign({}, window.__pcvManette || {});
     const menuOuvert = window.__pcvMenuOuvert = () => {

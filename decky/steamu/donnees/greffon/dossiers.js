@@ -77,7 +77,8 @@
       padding: var(--pcv-ligne-marge); border-radius: var(--pcv-ligne-rayon); font-size: var(--pcv-ligne-texte); font-weight: 900; background: var(--pcv-verre); box-shadow: var(--pcv-reflet); }
     #pcv-dossiers .liste:not(.tuiles) .elts button.k { outline: 0; background: var(--pcv-cyan); color: var(--pcv-sur-accent); box-shadow: var(--pcv-bombe), var(--pcv-anneau-choisi); }
     #pcv-dossiers .liste .elts i { font-style: normal; visibility: hidden; }
-    #pcv-dossiers .liste .elts button[disabled] { opacity: .5; }
+    #pcv-dossiers .liste .elts button:is([disabled], .indispo) { opacity: .45; filter: grayscale(1); cursor: default; }
+    #pcv-dossiers .liste .note { margin: 14u 8u 2u; }
     #pcv-dossiers .liste .elts .oui { color: var(--pcv-cyan-plein); } #pcv-dossiers .liste .elts .oui i { visibility: visible; }
     
     #pcv-dossiers .liste .t small { display: block; font-size: 15u; color: var(--t2); }
@@ -116,7 +117,7 @@
     <div class="bts"><button class="clav"></button><button class="non"></button><button class="oui plein"></button></div></div>
   <div class="carte pcv-fenetre sup"><div class="t">${rond("suppr")}<span></span></div><p></p>
     <div class="bts"><button class="non"></button><button class="alt" hidden></button><button class="oui"></button></div></div>
-  <div class="carte pcv-fenetre liste"><div class="t"></div><div class="elts"></div></div><div class="pcv-legende leg-bas"></div>`;
+  <div class="carte pcv-fenetre liste"><div class="t"></div><div class="elts"></div><p class="note"></p></div><div class="pcv-legende leg-bas"></div>`;
   document.body.appendChild(racine);
   fins.push(() => {
     racine.remove();
@@ -319,9 +320,18 @@
     if (!o.choix?.length) return false;
     $(".liste .t").innerHTML = `${o.ic || o.svg ? rond(o.ic || "reglages", o) : ""}<span>${echap(o.titre)}${o.icones ? "<small></small>" : ""}</span>`;
     $(".carte.liste").classList.toggle("tuiles", !!o.icones);
-    $(".liste .elts").innerHTML = o.choix.map((c, k) => `<button data-k="${k}"${k === o.v || o.coches?.includes(k) ? ' class="oui"' : ""}${o.grises?.includes(k) ? " disabled" : ""}${o.icones ? ` aria-label="${echap(c)}">${o.icones[k] || `<b>${echap([...c][0] || "?")}</b>`}` : `>${echap(c)}`}<i>\u2713</i></button>`).join("");
+    $(".liste .elts").innerHTML = o.choix.map((c, k2) => {
+      const grise = !!o.grises?.includes(k2), cl = [k2 === o.v || o.coches?.includes(k2) ? "oui" : "", grise ? "indispo" : ""].filter(Boolean).join(" ");
+      return `<button data-k="${k2}"${cl ? ` class="${cl}"` : ""}${grise ? ' aria-disabled="true"' : ""}${o.icones ? ` aria-label="${echap(c)}">${o.icones[k2] || `<b>${echap([...c][0] || "?")}</b>`}` : `>${echap(c)}`}<i>\u2713</i></button>`;
+    }).join("");
+    $(".liste .note").textContent = o.note || "";
+    let k = Math.max(0, o.v ?? 0);
+    if (o.grises?.includes(k)) {
+      const libre = o.choix.findIndex((_, i) => !o.grises.includes(i));
+      if (libre >= 0) k = libre;
+    }
     legendeBas([[2, T("touche.retour")], [1, T("touche.choisir")]]);
-    montrer({ genre: "liste", k: Math.max(0, o.v ?? 0), n: o.choix.length, ok: o.ok, grises: o.grises, dessous: o.dessous, ailleurs: o.ailleurs, noms: o.icones && o.choix });
+    montrer({ genre: "liste", k, n: o.choix.length, ok: o.ok, grises: o.grises, dessous: o.dessous, ailleurs: o.ailleurs, noms: o.icones && o.choix });
     racine.classList.add("boite-ouverte");
     $(".carte.liste").classList.add("on");
     window.__pcvApparition($(".carte.liste"));
@@ -615,7 +625,8 @@
     if (ouvert.genre === "liste") {
       const pas = { 9: -1, 10: 1, ...ouvert.noms && { 9: -parRangee(), 10: parRangee(), 11: -1, 12: 1 } }[b];
       if (pas) {
-        const k = ouvert.k + pas;
+        let k = ouvert.k + pas;
+        while (k >= 0 && k < ouvert.n && ouvert.grises?.includes(k)) k += pas;
         if (k < 0 || k >= ouvert.n) son("bord");
         else {
           ouvert.k = k;

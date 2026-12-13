@@ -1,4 +1,4 @@
-import collections, datetime, hashlib, json, os, pathlib, platform, re, socket, subprocess, time, urllib.request, zipfile
+import collections, datetime, hashlib, json, os, pathlib, platform, re, socket, subprocess, time, urllib.request, urllib.parse, zipfile
 
 import websocket
 
@@ -14,7 +14,7 @@ SERIE = re.compile(r"((?:serial|serie|série)[\w ]{0,12}[\"']?\s*[:=]\s*[\"']?)[
 MAISON = re.compile(r"(/(?:var/)?home/)[^/\s\"']+")
 SSID = re.compile(r"(?i)(\bssid\"?\s*[:=]\s*)(?:\"[^\"]*\"|'[^']*'|[^,;\n]+)")
 CLES = re.compile(r"(?i)([\"']?(?<![\w-])-?(?:access_?token|refresh_?token|id_?token|token|bearer_?token|authorization|password|passwd|"
-                  r"secret|client_?secret|api_?key|auth_?code|exchange_?code|oauth_?code|code_?verifier|cookie|session_?id|"
+                  r"secret|client_?secret|api_?key|auth_?code|exchange_?code|oauth_?code|code_?verifier|(?:set-)?cookie|session_?id|"
                   r"steamLoginSecure|auth_?password|auth_?login|epicusername|epicuserid|epic_?user_?id|account_?id|account_?name|"
                   r"user_?name|user_?id|login|e-?mail|persona_?name|display_?name|nickname|psk|serial_?number|uhs|xuid|gamertag)(?![\w-])[\"']?\s*(?:=|:(?=[\s\"']))\s*)"
                   r"(\"[^\"]*\"|'[^']*'|[^\s,;&}\]\"']+)")
@@ -22,10 +22,10 @@ BEARER = re.compile(r"(?i)\b(bearer|basic)\s+[\w.~+/=-]{8,}")
 URL_PARAMS = re.compile(r"(https?://[^\s?#\"'<>]+)\?[^\s\"']*")
 URL_LOCALE = re.compile(r"(https?://(?:127\.0\.0\.1|localhost)(?::\d+)?/)[\w-]{12,}")   
 JWT = re.compile(r"\beyJ[\w-]{8,}\.[\w-]+(?:\.[\w-]+)?")
-JETON = re.compile(r"(?<![\w-])(?=[\w-]*[a-z])(?=[\w-]*[A-Z])(?=[\w-]*\d)[\w-]{20,}(?![\w-])|\b[0-9a-fA-F]{32,}\b")
+JETON = re.compile(r"(?<![\w-])(?=[\w-]*[a-z])(?=[\w-]*[A-Z])(?=[\w-]*\d)[\w-]{20,}(?![\w-])|\b[0-9a-fA-F]{20,}\b")
 def _jeton(m):
     x = re.sub(r"[-_]", "", m.group(0)); classe = lambda c: c.isdigit() or (c.isupper() and 2)
-    return "<jeton>" if re.fullmatch(r"[0-9a-fA-F]{32,}", x) or sum(classe(a) != classe(b) for a, b in zip(x, x[1:])) >= len(x) * .2 else m.group(0)
+    return "<jeton>" if re.fullmatch(r"[0-9a-fA-F]{20,}", x) or sum(classe(a) != classe(b) for a, b in zip(x, x[1:])) >= len(x) * .2 else m.group(0)
 LONG_NUMERO = re.compile(r"(?<![\w.-])\d{15,}(?![\w.])")   
 LOCALES = ("127.0.0.1", "0.0.0.0")
 COMMUNS = {"deck", "steam", "steamos", "root", "user", "admin", "gamer", "bazzite", "chimeraos", "holo",
@@ -36,7 +36,65 @@ SEL = os.urandom(16)
 def _repere(genre, valeur):
     return f"<{genre}-{hashlib.sha256(SEL + valeur.lower().encode()).hexdigest()[:6]}>"
 
-def caviarder(texte, secrets):
+JSON_PROFONDEUR = 8
+JSON_TAILLE = 262144
+ENTETES = re.compile(r"(?im)\b(cookie|set-cookie|authorization)\s*:[^\r\n]*")
+
+def caviarder_structure(o, secrets, profondeur=0):
+    if profondeur >= JSON_PROFONDEUR:
+        return "<contenu borne>"
+    if isinstance(o, dict):
+        return {caviarder(str(k), secrets, profondeur + 1):
+                "<retire>" if CLES.match(str(k) + ': "valeur"') else caviarder_structure(v, secrets, profondeur + 1)
+                for k, v in o.items()}
+    if isinstance(o, (list, tuple)):
+        return [caviarder_structure(v, secrets, profondeur + 1) for v in o]
+    if isinstance(o, int) and not isinstance(o, bool):
+        propre = caviarder(str(o), secrets, profondeur)
+        return o if propre == str(o) else propre
+    return caviarder(o, secrets, profondeur) if isinstance(o, str) else o
+
+def caviarder(texte, secrets, profondeur=0):
+    if profondeur >= JSON_PROFONDEUR:
+        return "<contenu borne>"
+    if texte.lstrip().startswith("[") and len(texte) <= JSON_TAILLE:
+        try: tableau = json.loads(texte)
+        except (ValueError, RecursionError): pass
+        else:
+            return json.dumps(caviarder_structure(tableau, secrets, profondeur + 1), ensure_ascii=False) + ("\n" if texte.endswith("\n") else "")
+    debut = re.search(r'^\s*"|\{|\[\s*[\[{"]', texte)
+    if debut:
+        i = debut.start()
+        candidat = texte[i:].strip()
+        if len(candidat) > JSON_TAILLE:
+            return caviarder(texte[:i], secrets, profondeur) + "<json borne>"
+        try:
+            objet = json.loads(candidat)
+        except (ValueError, RecursionError):
+            lignes = texte.splitlines(keepends=True)
+            if len(lignes) > 1:
+                return "".join(caviarder(l, secrets, profondeur) for l in lignes)
+            if candidat.count("{") + candidat.count("[") > JSON_PROFONDEUR:
+                return caviarder(texte[:i], secrets, profondeur) + "<json borne>"
+        else:
+            if ENTETES.search(texte[:i]):
+                return caviarder(texte[:i], secrets, profondeur) + ("\n" if texte.endswith("\n") else "")
+            return (caviarder(texte[:i], secrets, profondeur) +
+                    json.dumps(caviarder_structure(objet, secrets, profondeur + 1), ensure_ascii=False) +
+                    ("\n" if texte.endswith("\n") else ""))
+    original = texte
+    for _ in range(4):
+        decode = urllib.parse.unquote(texte)
+        if decode == texte: break
+        texte = decode
+    else:
+        if urllib.parse.unquote(texte) != texte: return "<encodage borne>"
+    if texte != original:
+        return caviarder(texte, secrets, profondeur + 1)
+    lignes = texte.splitlines(keepends=True)
+    if len(lignes) > 1:
+        return "".join(caviarder(l, secrets, profondeur) for l in lignes)
+    texte = ENTETES.sub(lambda m: m.group(1) + ": <retire>", texte)
     texte = MAISON.sub(r"\1<utilisateur>", texte)
     for s in sorted({s.strip() for s in secrets if isinstance(s, str) and len(s.strip()) >= 3 and s.strip().lower() not in COMMUNS}, key=len, reverse=True):
         motif = rf"(?<!\d){re.escape(s)}(?!\d)" if s.isdigit() else re.escape(s)   
@@ -103,6 +161,9 @@ STEAM_JS = r"""(async () => { const r = {}; try { const s = await SteamClient.Sy
     ram_mo: s.nSystemRAMSizeMB, appareil: s.eGamingDeviceType, deck_oled: s.bIsDeckOled };
   r.secrets = [s.sHostname, s.sProductSerialNumber]; } catch (e) { r.erreur = String(e); }
   try { const u = App.m_CurrentUser; r.secrets = (r.secrets || []).concat([u.strAccountName, u.strSteamID, u.strFamilyGroupName, u.strClientInstanceID]); } catch (e) {}
+  try { const F = g_FriendsUIApp.FriendStore;
+    r.secrets = (r.secrets || []).concat([F.self, ...(F.all_friends || []), ...(F.m_mapPlayerCache?.values?.() || [])]
+      .map((p) => p?.persona?.m_strPlayerName).filter(Boolean)); } catch (e) {}
   try { r.langue = LocalizationManager.m_rgLocalesToUse[0]; } catch (e) {}
   // (19/10, issue #1) la taille de la bibliothèque : l'accueil met tous les jeux installés sur la grille (raccourcis
   // non-Steam compris, émulateurs) ; le même test que console.js (raccourci, installe)
@@ -137,7 +198,14 @@ FENETRE_JS = r"""(async (mesurer) => { const r = { erreurs: (window.__pcvErreurs
     const s = getComputedStyle(g); return { rangees: s.gridTemplateRows, var_r: s.getPropertyValue("--r") }; })() } : null,
   // (lot 12) les voies de la manette qui arrivent à la place (place.js, compte de __pcvPlaceCommandes) : état brut, axes,
   // défilement 47, navigation ; seulement des compteurs et des valeurs d'axes
-  place: (() => { try { return window.__pcvPlace?.etat?.().commandes ?? null; } catch (e) { return { erreur: String(e) }; } })() };
+  place: (() => { try {
+    const E = window.__pcvEvenements, C = window.__pcvPlaceNoel?.essai?.etat?.().calendrier,
+      P = window.__pcvPlace3D?.etat?.(), Q = P?.qualite;
+    let inverses = null; try { inverses = localStorage.getItem("pcv-place-gestes-inverses") === "1"; } catch (e) {}
+    return { ...(window.__pcvPlace?.etat?.().commandes || {}), saison: E?.saison?.() ?? null, evenements_coupes: E?.coupe?.() ?? null,
+      gestes_inverses: inverses, calendrier: C ? { aujourdhui: C.aujourdhui, enCours: C.enCours, aVenir: C.aVenir } : null,
+      qualite: Q ? { ips: Q.ips, palier: Q.palier, cpu: Q.cpu, gpu: Q.gpu } : null, individuels: P?.individuels?.nombre ?? null };
+    } catch (e) { return { erreur: String(e) }; } })() };
   // (18/10, issue #1) comment Steam dessine : la carte graphique, ou le processeur (rendu logiciel : llvmpipe, SwiftShader…)
   if (mesurer) try { const g = document.createElement("canvas").getContext("webgl"), x = g && g.getExtension("WEBGL_debug_renderer_info");
     r.rendu = g ? String(x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER)) : "pas de WebGL"; r.rendu_logiciel = window.__pcvRenduLogiciel ?? null;
@@ -278,7 +346,7 @@ def performance(debogueur, local, journal=None):
             res["phases"][nom] = {**_mesure(), "page": _evaluer(local, sj, JS_ETAT)}
             if nom == "sans_mii" and res.get("mii_tournaient"): _evaluer(local, sj, MII_RELANCE_JS)   
             if journal:
-                try: journal.write_text(caviarder(json.dumps(res, ensure_ascii=False, indent=1), []))
+                try: journal.write_text(json.dumps(caviarder_structure(res, []), ensure_ascii=False, indent=1))
                 except Exception: pass
     except Exception as e: res["erreur"] = type(e).__name__
     finally:
@@ -652,8 +720,9 @@ def rapport(maison, dossier_greffon, journaux, secours, etat_scripts, debogueur,
     cible = sortie / nom
     tmp = cible.with_name("." + nom + ".tmp")
     with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
-        ecrire = lambda n, t, borne=True: z.writestr(caviarder(n, secrets), caviarder(t[-LIMITE_FICHIER:] if borne else t, secrets))
-        ecrire("rapport.json", json.dumps(donnees, ensure_ascii=False, indent=1), False)   
+        ecrire = lambda n, t: z.writestr(caviarder(n, secrets), caviarder(t[-LIMITE_FICHIER:], secrets) if isinstance(t, str)
+                                       else json.dumps(caviarder_structure(t, secrets), ensure_ascii=False, indent=1))
+        ecrire("rapport.json", donnees)   
         for j in logs: ecrire("journaux/" + j.name, _lire(j))
         for n, t in journaux_steam(maison).items(): ecrire("journaux-steam/" + n, t)
         for n, t in connexion.items(): ecrire("connexion-steam/" + n, t)

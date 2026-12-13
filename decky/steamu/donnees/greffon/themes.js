@@ -87,8 +87,14 @@
     maison: "M12 3.2 2.5 11.3h2.7V20h5.3v-5.5h3V20h5.3v-8.7h2.7z",
     fantome: "M12 3a7 7 0 0 1 7 7v10.5l-2.3-1.8-2.4 1.8-2.3-1.8-2.3 1.8-2.4-1.8L5 20.5V10a7 7 0 0 1 7-7zM9.5 8.6a1.3 1.6 0 1 0 0 3.2 1.3 1.6 0 0 0 0-3.2zm5 0a1.3 1.6 0 1 0 0 3.2 1.3 1.6 0 0 0 0-3.2z",
     eclair: "M13.5 2 4.5 13.5h6L9.5 22l9-11.5h-6z",
-    marche: "M5.89 5.72A9.5 9.5 0 1 0 18.11 5.72L16.69 7.41A7.3 7.3 0 1 1 7.31 7.41zM10.8 2h2.4v10h-2.4z"
+    marche: "M5.89 5.72A9.5 9.5 0 1 0 18.11 5.72L16.69 7.41A7.3 7.3 0 1 1 7.31 7.41zM10.8 2h2.4v10h-2.4z",
     // bouton de mise en marche
+    sapin: "M12 2.5 16.5 8.5h-2.3l4.4 5h-3.1l5 5h-6.7v3h-3.6v-3H3.5l5-5H5.4l4.4-5H7.5z",
+    cadeau: "M12 7.5C9.4 7.5 6.8 6.8 6.8 5c0-1.4 1.2-2.2 2.5-2.2 1.4 0 2.3 1.4 2.7 2.9.4-1.5 1.3-2.9 2.7-2.9 1.3 0 2.5.8 2.5 2.2 0 1.8-2.6 2.5-5.2 2.5zM9.4 4.2a1 .75 0 1 0 0 1.5 1 .75 0 0 0 0-1.5zm5.2 0a1 .75 0 1 0 0 1.5 1 .75 0 0 0 0-1.5zM4 8.2h6.8v3H3v-2a1 1 0 0 1 1-1zm9.2 0H20a1 1 0 0 1 1 1v2h-7.8zM4.2 12.6h6.6v8.2H5.6a1.4 1.4 0 0 1-1.4-1.4zm9 0h6.6v6.8a1.4 1.4 0 0 1-1.4 1.4h-5.2z",
+    sucre: "M12 2.5a5.6 5.6 0 0 0-5.6 5.6v1.6a1.9 1.9 0 0 0 3.8 0V8.1a1.8 1.8 0 0 1 3.6 0v11.6a1.9 1.9 0 0 0 3.8 0V8.1A5.6 5.6 0 0 0 12 2.5zM14.2 10.6l3-1.6v1.6l-3 1.6zm0 3.4 3-1.6v1.6l-3 1.6zm0 3.4 3-1.6v1.6l-3 1.6z",
+    biscuit: "M12 2.8a3.4 3.4 0 0 1 2.2 6h4.2a1.6 1.6 0 0 1 0 3.2h-2.8v3.6l2.4 3.6a1.6 1.6 0 1 1-2.7 1.8L12 17.5 8.7 21a1.6 1.6 0 1 1-2.7-1.8l2.4-3.6V12H5.6a1.6 1.6 0 0 1 0-3.2h4.2a3.4 3.4 0 0 1 2.2-6zM10.7 5.2a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5zm2.6 0a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5zM12 11.4a.8.8 0 1 0 0 1.6.8.8 0 0 0 0-1.6zm0 2.6a.8.8 0 1 0 0 1.6.8.8 0 0 0 0-1.6z",
+    bougie: "M12 2.4c1.6 2 2.3 3.3 2.3 4.5a2.3 2.3 0 0 1-4.6 0c0-1.2.7-2.5 2.3-4.5zM8.5 10.2c1.2-.5 2.3.4 3.5.4s2.3-.9 3.5-.4a.8.8 0 0 1 .5.7v8.1H8v-8.1a.8.8 0 0 1 .5-.7zM6 20h12a1 1 0 0 1 0 2H6a1 1 0 0 1 0-2z",
+    houx: "M12 14.3a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2zm-2.1 2.9a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2zm4.2 0a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2zM10.8 13.8C9 15 6.8 15 5 14c.4-1.5-.3-2.6-2-3.4 1.6-1.2 2.2-2.5 1.8-4.2 1.8.6 3.1.2 4.3-1.2 1 1.6 2 3.2 2.2 5.4.1 1.2-.1 2.4-.5 3.2zm2.4 0c1.8 1.2 4 1.2 5.8.2-.4-1.5.3-2.6 2-3.4-1.6-1.2-2.2-2.5-1.8-4.2-1.8.6-3.1.2-4.3-1.2-1 1.6-2 3.2-2.2 5.4-.1 1.2.1 2.4.5 3.2z"
   };
   SYMBOLES.engrenage = (() => {
     let d = "";
@@ -105,6 +111,24 @@
       d += `M${x.toFixed(2)} ${(y - 4.2).toFixed(2)}a4.2 4.2 0 1 0 .01 0z`;
     }
     return d + "M12 9.2a2.8 2.8 0 1 0 .01 0z";
+  })();
+  SYMBOLES.flocon = (() => {
+    let d = "";
+    for (let i = 0; i < 6; i++) {
+      const a = i / 6 * 2 * Math.PI - Math.PI / 2;
+      for (const [r, da] of [[3, -Math.PI / 6], [5.4, -0.16], [8.1, -0.28], [8.7, -0.19], [7.1, -0.11], [10.2, 0], [7.1, 0.11], [8.7, 0.19], [8.1, 0.28], [5.4, 0.16]])
+        d += (d ? "L" : "M") + (12 + r * Math.cos(a + da)).toFixed(2) + " " + (12 + r * Math.sin(a + da)).toFixed(2);
+    }
+    return d + "zM12 10.3a1.7 1.7 0 1 0 0 3.4 1.7 1.7 0 0 0 0-3.4z";
+  })();
+  SYMBOLES.etoile_noel = (() => {
+    let d = "";
+    for (let i = 0; i < 16; i++) {
+      const a = i / 16 * 2 * Math.PI - Math.PI / 2;
+      const r = i % 2 ? 2.9 : i % 4 ? 7 : 10.4;
+      d += (d ? "L" : "M") + (12 + r * Math.cos(a)).toFixed(2) + " " + (12 + r * Math.sin(a)).toFixed(2);
+    }
+    return d + "z";
   })();
   const PLEIN = /* @__PURE__ */ new Set(["fleur"]);
   const ESPACES = {
@@ -183,7 +207,20 @@
     { id: "wiiu-ciel", ambiance: 2, cat: "wiiu", nom: Tr("themes.ciel.nom"), sous: Tr("themes.ciel.sous"), accent: "#1fa2e6", fond: P("#f7fbff #e2effb #c8def3", "#9cc1e2"), symboles: ["tete", "bulle", "coeur", "etoile", "reponse"] },
     { id: "wiiu-miiverse", ambiance: 2, cat: "wiiu", nom: Tr("themes.miiverse.nom"), sous: Tr("themes.miiverse.sous"), accent: "#3fb53a", fond: P("#f9fdf6 #e7f5e0 #cce8bf", "#9fcf90"), symboles: ["bulle", "coeur", "tete", "etoile", "reponse"] },
     { id: "wiiu-peche", ambiance: 1, cat: "wiiu", nom: Tr("themes.peche.nom"), sous: Tr("themes.peche.sous"), accent: "#ff8a5c", fond: P("#fffaf6 #fdeadf #f5cdb8", "#e4a48a"), verre: ["#ffffff", "#fdf2ec"] },
-    { id: "wiiu-deluxe", ambiance: 3, cat: "wiiu", nom: Tr("themes.deluxe.nom"), sous: Tr("themes.deluxe.sous"), accent: "#2fb8ff", sombre: true, fond: P("#4b5363 #2e3440 #1a1e26", "#7d889b") },
+    { id: "wiiu-deluxe", sombreSeul: true, ambiance: 3, cat: "wiiu", nom: Tr("themes.deluxe.nom"), sous: Tr("themes.deluxe.sous"), accent: "#2fb8ff", sombre: true, fond: P("#4b5363 #2e3440 #1a1e26", "#7d889b") },
+    {
+      id: "wiiu-neige",
+      ambiance: 1,
+      cat: "wiiu",
+      nom: Tr("themes.neige.nom"),
+      sous: Tr("themes.neige.sous"),
+      accent: "#2794c4",
+      mouvement: "chute",
+      bord: "givre",
+      fond: P("#e6f5fa #cbe8f2 #a7d5e6", "#4c91b8", "givre #ffffff"),
+      symboles: ["flocon", "flocon", "flocon", "etoile", "etincelle"],
+      verre: ["#ffffff", "#e9f6fa"]
+    },
     { id: "3ds-blanc", ambiance: 4, cat: "3ds", nom: Tr("themes.blanc.nom"), sous: Tr("themes.blanc.sous"), accent: "#1a9fe0", fond: P("#ffffff #eceff1", "#d6dce2", "grille #e5e9ec") },
     { id: "3ds-aqua", ambiance: 4, cat: "3ds", nom: Tr("themes.aqua.nom"), sous: Tr("themes.aqua.sous"), accent: "#13a3c6", fond: P("#eefafd #d5f0f6", "#8fd2e2", "vichy #c8e9f1"), symboles: ["etoile", "coeur", "note"] },
     { id: "3ds-rouge", ambiance: 4, cat: "3ds", nom: Tr("themes.rouge.nom"), sous: Tr("themes.rouge.sous"), accent: "#e5393f", fond: P("#ffeeed #ffd3d0", "#ff9c96", "rayures #ffe3e1"), symboles: ["etoile", "manette", "note"] },
@@ -192,9 +229,25 @@
     { id: "3ds-spectres", ambiance: 3, cat: "3ds", nom: Tr("themes.spectres.nom"), sous: Tr("themes.spectres.sous"), accent: "#7d55e8", accent2: "#33cbbb", illustration: "spectres", fond: P("#6a55c4 #4a3a9e", "#b9a8f5") },
     { id: "3ds-jardin", ambiance: 5, cat: "3ds", nom: Tr("themes.jardin.nom"), sous: Tr("themes.jardin.sous"), accent: "#2f9e4f", accent2: "#ff8fb2", illustration: "jardin", fond: P("#b6e39f #7cc56e", "#ffffff") },
     { id: "luigi", ambiance: 5, cat: "3ds", nom: Tr("themes.luigi.nom"), sous: Tr("themes.luigi.sous"), accent: "#1f7a2e", fond: P("#86d18c #62bb6b", "#ffffff", "pois #95d79a"), symboles: ["luigi"] },
+    {
+      id: "3ds-noel",
+      repli: "#1d6b43",
+      paramAllege: true,
+      ambiance: 5,
+      cat: "3ds",
+      nom: Tr("themes.noel.nom"),
+      sous: Tr("themes.noel.sous"),
+      accent: "#d62d38",
+      anneau: "#f6d468",
+      mouvement: "guirlande",
+      fond: P("#c9343b #b42830", "#fff4ea", "tricot #de5056"),
+      symboles: ["sapin", "cadeau", "etoile", "sucre"],
+      verre: ["#ffffff", "#fdf3f2"]
+    },
     { id: "bois", ambiance: 3, cat: "couleurs", partout: true, style: "plat", nom: Tr("themes.bois.nom"), sous: Tr("themes.bois.sous"), accent: "#e48a1a", fond: P("#ddb079 #c79358", "#efd2a6", "planches #b9844c"), symboles: ["feuille", "maison"], verre: ["#fffaf0", "#f3e4c8"] },
     {
       id: "nuit",
+      sombreSeul: true,
       ambiance: 3,
       cat: "couleurs",
       partout: true,
@@ -211,7 +264,90 @@
     { id: "ocean", ambiance: 2, cat: "couleurs", partout: true, style: "verre", nom: Tr("themes.ocean.nom"), sous: Tr("themes.ocean.sous"), accent: "#1f9bd1", fond: P("#f2fbff #d5eef9 #b3dff2", "#79bfdf", "bulles #ffffff"), symboles: ["goutte", "rond", "etoile"], verre: ["#ffffff", "#eef7fc"] },
     { id: "citron", ambiance: 5, cat: "couleurs", partout: true, style: "plat", nom: Tr("themes.citron.nom"), sous: Tr("themes.citron.sous"), accent: "#e09d00", fond: P("#fffbe4 #fff0b5", "#ffd955", "pois #fff6cd"), symboles: ["etoile", "rond"], verre: ["#fffffb", "#fbf6e0"] },
     { id: "lavande", ambiance: 1, cat: "couleurs", partout: true, style: "verre", nom: Tr("themes.lavande.nom"), sous: Tr("themes.lavande.sous"), accent: "#9a6cf0", fond: P("#fcf9ff #eee7fc #dbcdf6", "#b39ee4"), symboles: ["fleur", "etoile", "coeur"], verre: ["#ffffff", "#f5f1fd"] },
-    { id: "menthe", ambiance: 4, cat: "couleurs", partout: true, style: "plat", nom: Tr("themes.menthe.nom"), sous: Tr("themes.menthe.sous"), accent: "#1fb38a", fond: P("#ecfbf4 #d2f2e4", "#91dabb", "vichy #c9efdd"), symboles: ["feuille", "etoile", "coeur"], verre: ["#ffffff", "#eefaf4"] }
+    { id: "menthe", ambiance: 4, cat: "couleurs", partout: true, style: "plat", nom: Tr("themes.menthe.nom"), sous: Tr("themes.menthe.sous"), accent: "#1fb38a", fond: P("#ecfbf4 #d2f2e4", "#91dabb", "vichy #c9efdd"), symboles: ["feuille", "etoile", "coeur"], verre: ["#ffffff", "#eefaf4"] },
+    // (12/12, l'auteur) ce ciel de nuit garde des surfaces sombres, même avec le choix Clair.
+    {
+      id: "nuit-noel",
+      sombreSeul: true,
+      repli: "sombre",
+      ambiance: 3,
+      cat: "couleurs",
+      partout: true,
+      style: "verre",
+      nom: Tr("themes.nuit_noel.nom"),
+      sous: Tr("themes.nuit_noel.sous"),
+      accent: "#945f06",
+      anneau: "#e8b948",
+      sombre: true,
+      mouvement: "scintille",
+      fond: P("#223462 #17254a #0f1a36", "#8fb8ea", "etoiles #fff3cc"),
+      clair: P("#bcc9e1 #a8b7d4 #95a7c8", "#6d84b0", "etoiles #fff4cc"),
+      symboles: ["etoile_noel", "flocon", "etincelle", "etoile"],
+      verre: ["#f6f8fd", "#e7edf8"]
+    },
+    // (12/12, l'auteur) Pain d'épices : version claire glaçage et sucre glace en Clair ; teintes inchangées en Sombre et Noir via sombrir.
+    {
+      id: "pain-epice",
+      repli: "sombre",
+      accentSombre: "#9f4e28",
+      paramAllege: true,
+      ambiance: 3,
+      cat: "couleurs",
+      partout: true,
+      style: "plat",
+      nom: Tr("themes.pain_epice.nom"),
+      sous: Tr("themes.pain_epice.sous"),
+      accent: "#c45e25",
+      mouvement: "tourbillon",
+      fond: P("#fdf8f0 #f6ebda", "#dc9c74", "feutrine #e3cdb5"),
+      clair: P("#fffcf7 #f6ecdd", "#dfc4a4"),
+      symboles: ["biscuit", "bougie", "houx", "sapin"],
+      verre: ["#ffffff", "#fbf4e8"]
+    },
+    {
+      id: "aurore-boreale",
+      sombreSeul: true,
+      repli: "#0e7469",
+      accentSombre: "#1f9e91",
+      ambiance: 3,
+      cat: "couleurs",
+      partout: true,
+      style: "verre",
+      nom: Tr("themes.aurore.nom"),
+      sous: Tr("themes.aurore.sous"),
+      accent: "#0e7469",
+      accent2: "#8f67f0",
+      anneau: "#5ce8b8",
+      sombre: true,
+      mouvement: "aurore",
+      bord: "aurore",
+      fond: P("#132b45 #0b1a30 #060e1d", "#74dbc4", "etoiles #dff6ff"),
+      clair: P("#cde4eb #b8d7e3 #a1c9da", "#4d95a6", "etoiles #ffffff"),
+      symboles: ["etoile_noel", "etincelle", "etoile", "flocon"],
+      verre: ["#f2f9fb", "#e2f0f5"]
+    },
+    // (12/12, l'auteur) Forêt de sapins : sapins sous la neige de jour en Clair ; veillée nocturne inchangée en Sombre et Noir via sombrir.
+    {
+      id: "foret-sapins",
+      repli: "#1d6b43",
+      accentSombre: "#2ea065",
+      anneauSombre: "#f0c85a",
+      paramAllege: true,
+      ambiance: 3,
+      cat: "couleurs",
+      partout: true,
+      style: "plat",
+      nom: Tr("themes.foret_sapins.nom"),
+      sous: Tr("themes.foret_sapins.sous"),
+      accent: "#1d6b43",
+      accent2: "#d8a83c",
+      mouvement: "veillee",
+      bord: "sapins",
+      fond: P("#ebf7f1 #cfedde", "#d0a539", "aiguilles #94c7aa"),
+      clair: P("#eef7f2 #d9ebe1", "#4e805e", "aiguilles #97be9f"),
+      symboles: ["sapin", "etoile_noel", "houx", "bougie"],
+      verre: ["#ffffff", "#edf6f0"]
+    }
   ];
   const familleDe = (t) => t.famille || (t.cat === "wiiu" ? "wiiu" : t.cat === "3ds" ? "3ds" : t.style === "plat" ? "3ds" : "wiiu");
   THEMES.forEach((t) => {
@@ -362,19 +498,71 @@
         s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rr.toFixed(1)}"/>`;
       }
       return `<g fill="${c}" fill-opacity=".18" stroke="${c}" stroke-opacity=".6" stroke-width="1.2">${s}</g>`;
+    },
+    givre: (c, r, l = 240, h = 240) => {
+      let p = "", s = "";
+      for (let i = 0; i < l * h / 3200; i++) {
+        const x = r() * l, y = r() * h, rad = 3.5 + r() * 7.5;
+        for (let k = 0; k < 3; k++) {
+          const a = k * Math.PI / 3 + r() * 0.15, dx = rad * Math.cos(a), dy = rad * Math.sin(a);
+          p += `M${(x - dx).toFixed(1)} ${(y - dy).toFixed(1)}L${(x + dx).toFixed(1)} ${(y + dy).toFixed(1)}`;
+        }
+      }
+      for (let i = 0; i < l * h / 2200; i++) s += `<circle cx="${(r() * l).toFixed(1)}" cy="${(r() * h).toFixed(1)}" r="${(0.7 + r() * 1.2).toFixed(1)}" fill-opacity="${(0.22 + r() * 0.32).toFixed(2)}"/>`;
+      return `<path stroke="${c}" stroke-opacity=".36" stroke-width="1" stroke-linecap="round" fill="none" d="${p}"/><g fill="${c}">${s}</g>`;
+    },
+    tricot: (c, _, l = 240, h = 240) => {
+      let a = "", b = "";
+      for (let y = 0; y < h; y += 20) for (let x = 0; x < l; x += 16) {
+        a += `M${x + 2} ${y + 3}Q${x + 5} ${y + 11} ${x + 7.4} ${y + 16}`;
+        b += `M${x + 14} ${y + 3}Q${x + 11} ${y + 11} ${x + 8.6} ${y + 16}`;
+      }
+      return `<g fill="none" stroke="${c}" stroke-width="1.8" stroke-linecap="round"><path stroke-opacity=".34" d="${a}"/><path stroke-opacity=".22" d="${b}"/></g>`;
+    },
+    feutrine: (c, r, l = 240, h = 240) => {
+      let p = "", s = "";
+      for (let i = 0; i < l * h / 950; i++) {
+        const x = r() * l, y = r() * h, a = r() * Math.PI, len = 3 + r() * 6.5;
+        p += `M${x.toFixed(1)} ${y.toFixed(1)}l${(Math.cos(a) * len).toFixed(1)} ${(Math.sin(a) * len).toFixed(1)}`;
+      }
+      for (let i = 0; i < l * h / 1600; i++) s += `<circle cx="${(r() * l).toFixed(1)}" cy="${(r() * h).toFixed(1)}" r="${(0.6 + r() * 0.9).toFixed(1)}" fill-opacity="${(0.15 + r() * 0.18).toFixed(2)}"/>`;
+      return `<path stroke="${c}" stroke-opacity=".34" stroke-width="1" stroke-linecap="round" fill="none" d="${p}"/><g fill="${c}">${s}</g>`;
+    },
+    aiguilles: (c, r, l = 240, h = 240) => {
+      let s = "";
+      for (let y = 0; y < h; y += 60) for (let x = 0; x < l; x += 60) {
+        const cx = x + 30 + (y / 60 % 2 ? 7 : -7) + (r() - 0.5) * 10, cy = y + 30 + (r() - 0.5) * 10;
+        const a = -0.65 + (r() - 0.5) * 0.6, ca = Math.cos(a), sa = Math.sin(a), dx = ca * 11, dy = sa * 11;
+        s += `M${(cx - dx).toFixed(1)} ${(cy - dy).toFixed(1)}L${(cx + dx).toFixed(1)} ${(cy + dy).toFixed(1)}`;
+        for (let k = -1; k <= 1; k++) {
+          const px = cx + ca * k * 5.2, py = cy + sa * k * 5.2;
+          for (const sg of [-1, 1]) {
+            const b = a + sg * 0.58;
+            s += `M${px.toFixed(1)} ${py.toFixed(1)}l${(Math.cos(b) * 7.2).toFixed(1)} ${(Math.sin(b) * 7.2).toFixed(1)}`;
+          }
+        }
+      }
+      return `<path stroke="${c}" stroke-opacity=".22" stroke-width="1.15" stroke-linecap="round" fill="none" d="${s}"/>`;
     }
   };
-  const tuile = (style2, pal, symboles, g, sombre) => {
+  const PARAM_ALLEGE = { cote: 440, op: 0.26, zoneHaut: [108, 168], places: [[52, 64], [268, 178], [132, 318]] };
+  const tuile = (style2, pal, symboles, g, sombre, allege) => {
     const r = alea(g), sy = symboles.length ? symboles : ["etoile"];
     const sym = (n2, x, y, s2, rot) => `<path fill-rule="${PLEIN.has(n2) ? "nonzero" : "evenodd"}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot.toFixed(0)} ${12 * s2} ${12 * s2}) scale(${s2.toFixed(2)})" d="${SYMBOLES[n2] || SYMBOLES.etoile}"/>`;
     const enSvg = (l, h, corps) => corps && `<svg xmlns="http://www.w3.org/2000/svg" width="${l}" height="${h}" viewBox="0 0 ${l} ${h}">${corps}</svg>`;
     if (style2 === "plat") {
       const tex2 = pal.texture && TEXTURES[pal.texture[0]] ? TEXTURES[pal.texture[0]](pal.texture[1], r) : "";
+      if (allege) {
+        const { cote, op, zoneHaut } = PARAM_ALLEGE;
+        const places2 = PARAM_ALLEGE.places.map(([x, y], i) => ({ n: sy[i % sy.length], x: x + r() * 20, y: y + r() * 16, s: 1.3 + r() * 0.25, rot: -16 + r() * 32 }));
+        const s3 = places2.map((p) => sym(p.n, p.x, p.y, p.s, p.rot)).join("");
+        return { l: cote, h: cote, texL: 240, texH: 240, op, zoneHaut, places: places2, svg: enSvg(cote, cote, `<g fill="${pal.motif}" fill-opacity="${op}">${s3}</g>`), texture: enSvg(240, 240, tex2) };
+      }
       const places = [[22, 20], [134, 64], [40, 138], [150, 166]].map(([x, y], i) => ({ n: sy[i % sy.length], x: x + r() * 14, y: y + r() * 10, s: 1.75 + r() * 0.45, rot: -18 + r() * 36 }));
       const s2 = places.map((p) => sym(p.n, p.x, p.y, p.s, p.rot)).join("");
       return { l: 240, h: 240, places, svg: enSvg(240, 240, `${tex2}<g fill="${pal.motif}" fill-opacity=".62">${s2}</g>`), texture: enSvg(240, 240, tex2) };
     }
-    const tex = pal.texture && ["etoiles", "bulles"].includes(pal.texture[0]) ? TEXTURES[pal.texture[0]](pal.texture[1], r, 640, 480) : "";
+    const tex = pal.texture && TEXTURES[pal.texture[0]] ? TEXTURES[pal.texture[0]](pal.texture[1], r, 640, 480) : "";
     const vides = /* @__PURE__ */ new Set([Math.floor(r() * 12), Math.floor(r() * 12), Math.floor(r() * 12)]);
     let s = "", n = g % sy.length;
     for (let c = 0; c < 12; c++) if (!vides.has(c)) {
@@ -578,6 +766,105 @@
     };
     return null;
   };
+  const BORDS = { givre: { clair: "rgba(255,255,255,.66) 84%, rgba(196,232,246,.86) 100%", gris: "rgba(170,224,242,.14) 86%, rgba(190,236,250,.26) 100%", noir: "rgba(155,215,235,.08) 88%, rgba(175,228,245,.15) 100%" } };
+  const sapin = (x, b, h, w) => {
+    const t = b - h, m1 = t + h * 0.28, m2 = t + h * 0.54, m3 = t + h * 0.78;
+    return `M${x} ${t.toFixed(1)}L${(x + w * 0.22).toFixed(1)} ${m1.toFixed(1)}h${(-w * 0.07).toFixed(1)}L${(x + w * 0.36).toFixed(1)} ${m2.toFixed(1)}h${(-w * 0.1).toFixed(1)}L${(x + w * 0.5).toFixed(1)} ${m3.toFixed(1)}h${(-w * 0.12).toFixed(1)}L${(x + w * 0.62).toFixed(1)} ${b}H${(x - w * 0.62).toFixed(1)}L${(x - w * 0.38).toFixed(1)} ${m3.toFixed(1)}h${(-w * 0.12).toFixed(1)}L${(x - w * 0.26).toFixed(1)} ${m2.toFixed(1)}h${(-w * 0.1).toFixed(1)}L${(x - w * 0.15).toFixed(1)} ${m1.toFixed(1)}h${(-w * 0.07).toFixed(1)}Z`;
+  };
+  const sapinNeige = (x, b, h, w, complet) => {
+    const t = b - h, m1 = t + h * 0.28, m2 = t + h * 0.54, m3 = t + h * 0.78;
+    const cime = `M${x} ${t.toFixed(1)}L${(x + w * 0.175).toFixed(1)} ${(t + h * 0.22).toFixed(1)}Q${(x + w * 0.085).toFixed(1)} ${(t + h * 0.26).toFixed(1)} ${x} ${(t + h * 0.21).toFixed(1)}Q${(x - w * 0.085).toFixed(1)} ${(t + h * 0.26).toFixed(1)} ${(x - w * 0.175).toFixed(1)} ${(t + h * 0.22).toFixed(1)}Z`;
+    if (!complet) return cime;
+    const ep = (y0, y1, r0, r1) => [-1, 1].map((s) => `M${(x + s * w * r0).toFixed(1)} ${y0.toFixed(1)}L${(x + s * w * r1).toFixed(1)} ${(y1 - h * 0.01).toFixed(1)}Q${(x + s * w * (r0 + (r1 - r0) * 0.48)).toFixed(1)} ${(y1 - h * 0.02).toFixed(1)} ${(x + s * w * r0).toFixed(1)} ${(y0 + h * 0.055).toFixed(1)}Z`).join("");
+    return cime + ep(m1, m2, 0.15, 0.34) + ep(m2, m3, 0.26, 0.48);
+  };
+  const ARBRES_AURORE = {
+    fond: [[30, 62, 42], [96, 78, 48], [164, 54, 38], [234, 46, 34], [308, 40, 30], [386, 48, 36], [462, 66, 44], [534, 74, 46], [602, 58, 40]],
+    devant: [[0, 96, 56], [64, 88, 52], [130, 72, 46], [198, 56, 38], [272, 46, 34], [348, 52, 36], [422, 68, 44], [496, 86, 52], [568, 98, 56], [640, 96, 56]]
+  };
+  const ARBRES_FORET = {
+    fond: [[65, 255, 136], [220, 212, 118], [395, 162, 98], [565, 136, 88], [720, 144, 92], [890, 174, 104], [1065, 222, 122], [1215, 262, 138]],
+    devant: [[18, 282, 148], [148, 236, 128], [308, 184, 108], [478, 144, 92], [642, 130, 86], [808, 152, 96], [978, 194, 112], [1138, 244, 132], [1266, 278, 146]]
+  };
+  const LUEURS_FORET = (() => {
+    const pts = [
+      [0, 0, 0.64, -0.12],
+      [0, 0, 0.34, 0.28],
+      [0, 1, 0.56, -0.22],
+      [0, 2, 0.48, 0.18],
+      [0, 3, 0.44, -0.14],
+      [0, 4, 0.5, 0.16],
+      [0, 5, 0.56, -0.18],
+      [0, 6, 0.62, 0.14],
+      [0, 6, 0.32, -0.24],
+      [0, 7, 0.58, -0.16],
+      [1, 0, 0.48, 0.22],
+      [1, 1, 0.64, -0.18],
+      [1, 1, 0.3, 0.26],
+      [1, 2, 0.54, -0.22],
+      [1, 2, 0.26, 0.2],
+      [1, 3, 0.46, 0.16],
+      [1, 4, 0.42, -0.16],
+      [1, 5, 0.5, 0.2],
+      [1, 6, 0.58, -0.18],
+      [1, 6, 0.28, 0.24],
+      [1, 7, 0.62, 0.16],
+      [1, 8, 0.5, -0.22]
+    ];
+    return pts.map(([couche, idx, uH, uX], i) => {
+      const [tx, th, tw] = (couche ? ARBRES_FORET.devant : ARBRES_FORET.fond)[idx];
+      const hw = (1 - uH) * 0.42 * tw;
+      return { x: +(tx + uX * hw).toFixed(1), dy: +(th * uH).toFixed(1), c: i % 3 };
+    });
+  })();
+  const LUEURS_COULEURS = ["#ffe58f", "#ffbe55", "#fff4d4"];
+  const horizons = /* @__PURE__ */ new Map();
+  const horizonURI = (nom, sa, allume) => {
+    const cle = `${nom}|${sa || "clair"}|${allume ? 1 : 0}`;
+    if (!horizons.has(cle)) {
+      const a = sa || "clair";
+      if (nom === "aurore") {
+        const pal = { clair: ["#0c1d33", "#050c18"], gris: ["#0b1320", "#050911"], noir: ["#070d16", "#02050a"] }[a];
+        const f = ARBRES_AURORE.fond.map(([x, h, w]) => sapin(x, 126, h, w)).join("");
+        const d = ARBRES_AURORE.devant.map(([x, h, w]) => sapin(x, 126, h, w)).join("");
+        horizons.set(cle, svgURI(`<svg xmlns="http://www.w3.org/2000/svg" width="640" height="126" viewBox="0 0 640 126"><path fill="${pal[0]}" d="M0 112Q160 104 320 112T640 112V126H0Z${f}"/><path fill="${pal[1]}" d="M0 118Q160 113 320 119T640 118V126H0Z${d}"/></svg>`));
+      } else {
+        const f = ARBRES_FORET.fond.map(([x, h, w]) => sapin(x, 300, h, w)).join("");
+        const d = ARBRES_FORET.devant.map(([x, h, w]) => sapin(x, 300, h, w)).join("");
+        if (a === "clair") {
+          const nf = ARBRES_FORET.fond.map(([x, h, w]) => sapinNeige(x, 300, h, w, false)).join("");
+          const nd = ARBRES_FORET.devant.map(([x, h, w]) => sapinNeige(x, 300, h, w, true)).join("");
+          horizons.set(cle, svgURI(`<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="300" viewBox="0 0 1280 300" preserveAspectRatio="none"><path fill="#a3ccb5" d="M0 280Q320 268 640 282T1280 278V300H0Z${f}"/><path fill="#f3faf6" fill-opacity=".68" d="${nf}"/><path fill="#5d9976" d="M0 288Q320 282 640 290T1280 286V300H0Z${d}"/><path fill="#fafdfb" fill-opacity=".94" d="${nd}"/><path fill="#f4faf7" d="M0 286Q320 275 640 288T1280 282V300H0Z"/></svg>`));
+        } else {
+          const pal = { gris: ["#10241b", "#081610"], noir: ["#06110c", "#020805"] }[a];
+          const pts = allume ? LUEURS_FORET.filter((_, i) => i % 3 !== 2).map((p) => {
+            const col = LUEURS_COULEURS[p.c], cy = (300 - p.dy).toFixed(1), op = a === "noir" ? 0.68 : 0.9;
+            return `<circle cx="${p.x}" cy="${cy}" r="11" fill="${col}" fill-opacity="${(op * 0.26).toFixed(2)}"/><circle cx="${p.x}" cy="${cy}" r="3.4" fill="${col}" fill-opacity="${op}"/>`;
+          }).join("") : "";
+          horizons.set(cle, svgURI(`<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="300" viewBox="0 0 1280 300" preserveAspectRatio="none"><path fill="${pal[0]}" d="M0 280Q320 268 640 282T1280 278V300H0Z${f}"/><path fill="${pal[1]}" d="M0 288Q320 282 640 290T1280 286V300H0Z${d}"/>${pts}</svg>`));
+        }
+      }
+    }
+    return horizons.get(cle);
+  };
+  const bordDe = (t, e, sa, fx, k) => {
+    if (!commeAccueil(t, e) || !t.bord) return { base: "", avant: "", apres: "" };
+    if (BORDS[t.bord]) {
+      const g = `radial-gradient(ellipse 82% 78% at 50% 50%, transparent 56%, ${BORDS[t.bord][sa || "clair"]})${fx}, `;
+      return { base: g, avant: "", apres: g };
+    }
+    if (t.bord === "aurore") {
+      const p = `${horizonURI("aurore", sa, false)} 0 100% / ${U(640 * k)} ${U(126 * k)} repeat-x${fx}, `;
+      const ka = sa === "noir" ? 0.14 : sa === "gris" ? 0.2 : 0.3;
+      const v = `radial-gradient(66% 32% at 34% 24%, rgba(62,235,172,${ka}), transparent 72%)${fx}, radial-gradient(62% 30% at 68% 34%, rgba(146,104,255,${(ka * 0.88).toFixed(2)}), transparent 72%)${fx}, `;
+      return { base: p, avant: p, apres: v };
+    }
+    if (t.bord === "sapins") {
+      const sz = `50% 100% / max(100%, ${U(1280 * k)}) ${U(300 * k)} no-repeat${fx}, `;
+      return { base: `${horizonURI("sapins", sa, false)} ${sz}`, avant: `${horizonURI("sapins", sa, true)} ${sz}`, apres: "" };
+    }
+    return { base: "", avant: "", apres: "" };
+  };
   const tuiles = /* @__PURE__ */ new Map();
   const fondsDe = (t, e, o = {}) => {
     const k = o.k || 1, fx = o.fixe === false ? "" : " fixed";
@@ -592,17 +879,20 @@
       const v = `${vl}${i ? `url("${i}") ${motif2 ? `0 0 / ${U(MOTIF_TELE * (o.k || 1))} auto repeat` : `${cadrageDe(t)} / cover no-repeat`}${fx}, ` : ""}${t.couleur || paletteDe(t, e).fond[1]}`;
       return { base: v, complet: v, style: "image" };
     }
-    const pal = paletteDe(t, e), st = styleDe(t, e), cle = t.id + "|" + e;
-    const cache = cle + "|" + t.famille + "|" + st + "|" + apparenceSombre();
-    if (!tuiles.has(cache)) tuiles.set(cache, tuile(st, pal, symbolesDe(t, e), graine(cle), sombreDe(t, e)));
+    const pal = paletteDe(t, e), st = styleDe(t, e), cle = t.id + "|" + e, allege = e === "parametres" && !!t.paramAllege;
+    const cache = cle + "|" + t.famille + "|" + st + "|" + apparenceSombre() + (allege ? "|a" : "");
+    if (!tuiles.has(cache)) tuiles.set(cache, tuile(st, pal, symbolesDe(t, e), graine(cle), sombreDe(t, e), allege));
     const tu = tuiles.get(cache);
     tu.uri ||= svgURI(tu.svg);
     if (tu.texture) tu.uriTexture ||= svgURI(tu.texture);
-    const taille = `0 0 / ${U(tu.l * k)} ${U(tu.h * k)} repeat${fx}`, motif = `${tu.uri} ${taille}`, texture = tu.texture ? `${tu.uriTexture} ${taille}, ` : "";
+    const taille = `0 0 / ${U(tu.l * k)} ${U(tu.h * k)} repeat${fx}`, tailleTex = tu.texL ? `0 0 / ${U(tu.texL * k)} ${U(tu.texH * k)} repeat${fx}` : taille;
+    const motif = `${tu.uri} ${taille}`, texture = tu.texture ? `${tu.uriTexture} ${tailleTex}, ` : "";
     const d = aImage(t) && typeof doux[t.id] === "string" ? doux[t.id] : null;
     const sa = apparenceSombre();
+    const bd = bordDe(t, e, sa, fx, k);
     const base = d ? `${sa ? voileImage(t, sa) : "linear-gradient(180deg, rgba(255,255,255,.5), rgba(255,255,255,.36))"}${fx}, url("${d}") center / cover no-repeat${fx}, ${pal.fond[1]}` : st === "verre" ? `radial-gradient(120% 95% at 55% 42%, ${pal.fond[0]} 0%, ${pal.fond[1]} 50%, ${pal.fond[2] || pal.fond[1]} 100%)${fx}` : `linear-gradient(180deg, ${pal.fond[0]}, ${pal.fond[1]})${fx}`;
-    return { base: texture + base, complet: `${motif}, ${base}`, tuile: tu, style: st, pal };
+    const voileHaut = allege && tu.zoneHaut ? `linear-gradient(180deg, ${pal.fond[0]} 0%, color-mix(in srgb, ${pal.fond[0]} 86%, ${pal.fond[1]}) ${U(tu.zoneHaut[0] * k)}, transparent ${U(tu.zoneHaut[1] * k)})${fx}, ` : "";
+    return { base: bd.base + texture + base, complet: allege ? `${bd.avant}${texture}${voileHaut}${motif}, ${bd.apres}${base}` : `${bd.avant}${motif}, ${bd.apres}${base}`, tuile: tu, style: st, pal };
   };
   const doux = {}, sombres = {}, reduits = {}, prepares = {}, nets = {}, fixes = {};
   const MOTIF_TELE = 340;
@@ -837,7 +1127,7 @@
   };
   const themeBoutique = (t) => t && !t.partout && !aImage(t) ? t : trouver("verre");
   const variables = (t) => {
-    const F = FAMILLES[t.famille], v = t.verre || F.verre, A = apparenceSombre() ? accentSombre(t.accent) : t.accent;
+    const F = FAMILLES[t.famille], v = t.verre || F.verre, A = apparenceSombre() ? t.accentSombre || accentSombre(t.accent) : t.accent;
     const batAccent = accentEstRouge(A) ? t.accent2 || "var(--pcv-texte2)" : A;
     let css = `html:root:root { --pcv-cyan-plein: ${A}; --pcv-accent: ${A}; --pcv-cyan: linear-gradient(180deg, color-mix(in srgb, ${A} 60%, #fff), ${A});
       --pcv-accent2: ${t.accent2 || `color-mix(in srgb, ${A} 82%, #fff)`}; --pcv-bat-accent: ${batAccent};
@@ -866,6 +1156,13 @@
       for (const h of d.hotes || []) css += `#${h} { --pcv-fond-page: var(--pcv-fond-${e}); }
 `;
     }
+    if (t.repli) css += `:root { ${t.repli !== "sombre" ? `--pcv-repli-base: ${t.repli}; ` : ""}--pcv-repli-haut: clamp(.42, l + .04, .76); --pcv-repli-bas: clamp(.28, l - .11, .55); }
+`;
+    const an = apparenceSombre() ? t.anneauSombre || t.anneau : t.anneau;
+    if (an) css += `#pcv-console { --pcv-anneau-accent: ${an}; }
+#pcv-console .titre { text-shadow: 0 1px 3px rgba(0,0,0,.35); }
+#pcv-accueil .jaq.sel { --pcv-cyan-plein: ${an}; }
+`;
     return css;
   };
   const iconesPretes = (t) => Object.fromEntries(Object.entries(t.icones || {}).filter(([, f]) => urls[f]).map(([n, f]) => [n, urls[f]]));
@@ -908,7 +1205,7 @@
       Promise.all(fichiersImage(t).map(urlDe)).then(maj);
       chargerImages(t).then(maj);
     }
-    window.dispatchEvent(new CustomEvent("pcv-theme", { detail: { id: t.id, famille: t.famille, essai: !!enEssai, sombre: !!t.sombre } }));
+    window.dispatchEvent(new CustomEvent("pcv-theme", { detail: { id: t.id, famille: t.famille, essai: !!enEssai, sombre: !!t.sombre, sombreSeul: !!t.sombreSeul } }));
     verifier();
     musique();
     return t.id;
@@ -1062,13 +1359,13 @@
     x.lineWidth = 0.8;
     x.stroke(p);
   });
-  const aplat = (nom, couleur, taille, rot) => lutin(`p${nom}${couleur}${Math.round(taille)}${Math.round(rot)}`, taille * 1.45 + 4, (x, c) => {
+  const aplat = (nom, couleur, taille, rot, op = 0.62) => lutin(`p${nom}${couleur}${Math.round(taille)}${Math.round(rot)}_${op}`, taille * 1.45 + 4, (x, c) => {
     x.translate(c / 2, c / 2);
     x.rotate(rot * Math.PI / 180);
     x.scale(taille / 24, taille / 24);
     x.translate(-12, -12);
     x.fillStyle = couleur;
-    x.globalAlpha = 0.62;
+    x.globalAlpha = op;
     x.fill(new Path2D(SYMBOLES[nom] || SYMBOLES.etoile), PLEIN.has(nom) ? "nonzero" : "evenodd");
   });
   const eclat = () => lutin("eclat", 64, (x) => {
@@ -1079,10 +1376,114 @@
     x.scale(5 / 3, 5 / 3);
     x.fill(new Path2D(SYMBOLES.etincelle));
   });
+  const etoileCrue = (nom, couleur, halo) => lutin(`e${nom}${couleur}${halo}`, 64, (x) => {
+    x.shadowColor = halo;
+    x.shadowBlur = 7;
+    x.fillStyle = couleur;
+    x.translate(12, 12);
+    x.scale(5 / 3, 5 / 3);
+    x.fill(new Path2D(SYMBOLES[nom] || SYMBOLES.etoile), PLEIN.has(nom) ? "nonzero" : "evenodd");
+  });
+  const filante = () => {
+    const cle = "filante";
+    if (!sprites.has(cle)) {
+      const c = toileHors(160, 28), x = c.getContext("2d");
+      const g = x.createLinearGradient(6, 14, 148, 14);
+      g.addColorStop(0, "rgba(255,248,220,0)");
+      g.addColorStop(0.65, "rgba(255,244,205,.38)");
+      g.addColorStop(1, "rgba(255,252,240,.95)");
+      x.strokeStyle = g;
+      x.lineWidth = 2.6;
+      x.lineCap = "round";
+      x.beginPath();
+      x.moveTo(6, 14);
+      x.lineTo(148, 14);
+      x.stroke();
+      const h = x.createRadialGradient(148, 14, 0, 148, 14, 11);
+      h.addColorStop(0, "rgba(255,255,255,1)");
+      h.addColorStop(0.4, "rgba(255,242,190,.65)");
+      h.addColorStop(1, "rgba(255,242,190,0)");
+      x.fillStyle = h;
+      x.beginPath();
+      x.arc(148, 14, 11, 0, Math.PI * 2);
+      x.fill();
+      sprites.set(cle, figer(c));
+    }
+    return sprites.get(cle);
+  };
+  const ampoule = (couleur) => lutin(`a${couleur}`, 48, (x) => {
+    const g = x.createRadialGradient(24, 27, 1, 24, 27, 21);
+    g.addColorStop(0, couleur);
+    g.addColorStop(0.32, couleur);
+    g.addColorStop(1, "rgba(255,235,175,0)");
+    x.fillStyle = g;
+    x.globalAlpha = 0.72;
+    x.beginPath();
+    x.arc(24, 27, 21, 0, Math.PI * 2);
+    x.fill();
+    x.globalAlpha = 1;
+    x.fillStyle = "#5a221c";
+    x.fillRect(21.5, 13, 5, 4);
+    x.fillStyle = couleur;
+    x.beginPath();
+    x.ellipse(24, 24, 5.2, 7.2, 0, 0, Math.PI * 2);
+    x.fill();
+    x.fillStyle = "rgba(255,255,255,.85)";
+    x.beginPath();
+    x.ellipse(22.6, 22, 1.8, 2.8, -0.2, 0, Math.PI * 2);
+    x.fill();
+  });
+  const AMPOULES = ["#ffe48f", "#ffbe5c", "#fff6df", "#8de3a4"];
+  const rubanAurore = (cle, bas, mil, haut) => {
+    const k = "aur_" + cle;
+    if (!sprites.has(k)) {
+      const w = 256, h = 144, src = toileHors(w, h), xs = src.getContext("2d"), r = alea(graine(k));
+      const rgba = (rgb, a) => `rgba(${rgb},${a})`;
+      for (let i = 0; i < 24; i++) {
+        const u = (i + 0.5) / 24, env = Math.sin(u * Math.PI) ** 1.35;
+        const rx = 14 + u * (w - 28) + (r() - 0.5) * 6, rw = 14 + r() * 18;
+        const top = 20 + r() * 26, bot = 100 + r() * 14, a = env * (0.5 + r() * 0.48);
+        const g = xs.createLinearGradient(0, top, 0, bot + 10);
+        g.addColorStop(0, rgba(haut, 0));
+        g.addColorStop(0.28, rgba(haut, 0.42));
+        g.addColorStop(0.62, rgba(mil, 0.62));
+        g.addColorStop(0.86, rgba(bas, 0.88));
+        g.addColorStop(1, rgba(bas, 0));
+        xs.globalAlpha = a;
+        xs.fillStyle = g;
+        xs.fillRect(rx - rw / 2, top, rw, bot + 10 - top);
+      }
+      const c = toileHors(w, h), x = c.getContext("2d");
+      x.filter = "blur(7px)";
+      x.drawImage(src, 0, 0);
+      sprites.set(k, figer(c));
+    }
+    return sprites.get(k);
+  };
+  const lueurChaude = (c) => lutin(`lc${c}`, 40, (x) => {
+    const g = x.createRadialGradient(20, 20, 1, 20, 20, 18);
+    g.addColorStop(0, c);
+    g.addColorStop(0.28, c);
+    g.addColorStop(1, "rgba(255,220,130,0)");
+    x.fillStyle = g;
+    x.globalAlpha = 0.78;
+    x.beginPath();
+    x.arc(20, 20, 18, 0, Math.PI * 2);
+    x.fill();
+    x.globalAlpha = 1;
+    x.fillStyle = c;
+    x.beginPath();
+    x.arc(20, 20, 3.3, 0, Math.PI * 2);
+    x.fill();
+    x.fillStyle = "#fffdf2";
+    x.beginPath();
+    x.arc(20, 20, 1.5, 0, Math.PI * 2);
+    x.fill();
+  });
   const espaceDeDecor = (d) => d.espace || d.hote.dataset.pcvEspace || Object.keys(ESPACES).find((x) => ESPACES[x].hotes?.includes(d.hote.id)) || espaceDePage(document.body.dataset.pcvPage) || "accueil";
   const preparer = (d, t, e, K) => {
     d.objets = [];
-    d.places = d.motif = null;
+    d.places = d.motif = d.mouvement = d.guirlande = d.zoneHaut = null;
     d.sens = ESPACES[e]?.sens || SENS;
     d.anim?.cancel?.();
     d.couche?.remove();
@@ -1103,12 +1504,241 @@
     }
     const st = e === "accueil" && aImage(t) ? t.image ? "bulles" : "etincelles" : styleDe(t, e), r = alea(graine(t.id + e + "decor")), pal = paletteDe(t, e);
     d.style = st;
+    const mv = e === "accueil" && !aImage(t) ? t.mouvement || null : null;
+    if (mv) {
+      const sombre2 = sombreDe(t, e), sy2 = symbolesDe(t, e), sa = apparenceSombre();
+      d.mouvement = mv;
+      if (mv === "chute" || mv === "veillee" && !sa) {
+        const jourForet = mv === "veillee";
+        d.mouvement = "chute";
+        const syChute = jourForet ? ["flocon", "flocon", "etincelle"] : sy2;
+        const couches = jourForet ? [[8, 1.3, 18, 10, 0.01, 4e-3, 0.5, 0.46, 0.12], [8, 0.55, 28, 12, 0.018, 6e-3, 0.85, 0.62, 0.14]] : [[12, 2, 26, 12, 0.011, 5e-3, 0.45, 0.3, 0.12], [13, 0.9, 42, 16, 0.02, 8e-3, 0.78, 0.5, 0.15], [9, 0.45, 62, 22, 0.03, 0.01, 1.15, 0.68, 0.16]];
+        let idx = 0;
+        for (const [n, flou, tMin, tVar, vMin, vVar, prof, aBase, aVar] of couches) for (let i = 0; i < n; i++, idx++) {
+          const nom = syChute[idx % syChute.length], ka = sombre2 ? 0.64 : 1;
+          d.objets.push({
+            m: "chute",
+            s: cuire(nom, flou, jourForet ? "#7eb697" : pal.motif, jourForet ? "#ffffff" : pal.verre),
+            t: tMin + r() * tVar,
+            x: (idx % 8 + r()) * 1340 / 8 - 30,
+            y: r() * 900 - 40,
+            v: vMin + r() * vVar,
+            r: r() * 360,
+            vr: (r() < 0.5 ? 1 : -1) * (4e-3 + r() * 8e-3),
+            a: (aBase + r() * aVar) * ka,
+            ph: r() * 6.28,
+            amp: 0.01 + r() * 0.012,
+            fr: 8e-4 + r() * 8e-4,
+            prof
+          });
+        }
+        d.pas = pasDe(Math.max(...d.objets.map((o) => o.v)) * d.w / 1280 / d.ech);
+        return;
+      }
+      if (mv === "tourbillon") {
+        const centres = [[400, 380], [880, 420]], nb2 = 20;
+        for (let i = 0; i < nb2; i++) {
+          const prof = r(), nom = sy2[i % sy2.length], c = i % 2, [cx, cy] = centres[c];
+          const rx = 140 + i * 73 % 380 + r() * 40, ry = 110 + i * 53 % 250 + r() * 30, ang = i / nb2 * 6.28 + r() * 0.35, r0 = -18 + r() * 36;
+          d.objets.push({
+            m: mv,
+            s: aplat(nom, pal.motif, 64, 0),
+            t: 46 + prof * 26,
+            cx,
+            cy,
+            rx,
+            ry,
+            ang,
+            va: (c ? -1 : 1) * (7e-5 + prof * 9e-5),
+            ph: r() * 6.28,
+            bf: 35e-5 + r() * 3e-4,
+            x: cx + Math.cos(ang) * rx,
+            y: cy + Math.sin(ang) * ry,
+            r0,
+            r: r0,
+            a: (sombre2 ? 0.58 : 0.68) + prof * (sombre2 ? 0.22 : 0.24)
+          });
+        }
+        d.pas = pasDe(Math.max(...d.objets.map((o) => Math.abs(o.va) * Math.max(o.rx, o.ry))) * d.w / 1280 / d.ech);
+        return;
+      }
+      if (mv === "scintille") {
+        const noir = sa === "noir", ordre = ["etoile_noel", "etincelle", "etoile"];
+        for (let i = 0; i < 18; i++) {
+          const nom = ordre[i % 3], or = i % 2 === 0;
+          d.objets.push({
+            m: mv,
+            k: 0,
+            s: etoileCrue(nom, or ? "#fff3c8" : "#eef6ff", or ? "rgba(255,226,140,.88)" : "rgba(180,220,255,.82)"),
+            t: nom === "etoile_noel" ? 30 + r() * 20 : 16 + r() * 18,
+            x: (i % 6 + 0.12 + r() * 0.76) * 1280 / 6,
+            y: (Math.floor(i / 6) + 0.12 + r() * 0.76) * 700 / 3,
+            r: nom === "etoile_noel" ? 0 : -15 + r() * 30,
+            aMin: 0.16 + r() * 0.16,
+            aMax: (noir ? 0.68 : 0.94) * (0.8 + r() * 0.2),
+            tw: r() * 6.28,
+            ws: 1e-3 + r() * 16e-4
+          });
+        }
+        for (let i = 0; i < 2; i++) d.objets.push({
+          m: mv,
+          k: 1,
+          s: filante(),
+          t: 150,
+          x: 0,
+          y: 0,
+          r: 0,
+          sx: 0,
+          sy: 0,
+          dx: 0,
+          dy: 0,
+          delai: 2600 + i * 5600 + r() * 2800,
+          vie: 1,
+          dur: 780 + r() * 240,
+          a: noir ? 0.65 : 0.88,
+          seed: graine(t.id + "fil" + i)
+        });
+        for (let i = 0; i < 14; i++) {
+          const prof = r();
+          d.objets.push({
+            m: mv,
+            k: 2,
+            s: cuire("flocon", prof > 0.5 ? 0.7 : 1.5, pal.motif, "#eef7ff"),
+            t: 22 + prof * 26,
+            x: (i % 7 + r()) * 1320 / 7 - 20,
+            y: r() * 880 - 40,
+            v: 0.011 + prof * 0.013,
+            r: r() * 360,
+            vr: (r() < 0.5 ? 1 : -1) * (4e-3 + r() * 6e-3),
+            a: (noir ? 0.14 : 0.2) + prof * 0.24,
+            ph: r() * 6.28,
+            amp: 8e-3 + r() * 0.01,
+            fr: 8e-4 + r() * 7e-4
+          });
+        }
+        d.pas = FOND.pas;
+        return;
+      }
+      if (mv === "guirlande") {
+        const g = d.guirlande = { fil: sombre2 ? "rgba(255,220,180,.28)" : "rgba(75,16,20,.42)", y: 80, amp: 12, n: 5 };
+        for (let i = 0; i < 14; i++) {
+          const nom = sy2[i % sy2.length], r0 = -14 + r() * 28;
+          d.objets.push({
+            m: mv,
+            k: 0,
+            s: aplat(nom, pal.motif, 48, 0),
+            t: 48 + r() * 20,
+            x: (i % 7 + 0.1 + r() * 0.8) * 1280 / 7,
+            y: r() * 860 - 40,
+            v: 9e-3 + r() * 7e-3,
+            r0,
+            r: r0,
+            a: (sombre2 ? 0.3 : 0.42) + r() * 0.18,
+            ph: r() * 6.28,
+            amp: 7e-3 + r() * 8e-3,
+            fr: 7e-4 + r() * 6e-4
+          });
+        }
+        const pas = 1280 / g.n, suite = [0, 1, 0, 2, 0, 3, 1, 2];
+        for (let i = 0; i < g.n; i++) for (let j = 0; j < 4; j++) {
+          const u = (j + 0.5) / 4, idx = i * 4 + j;
+          d.objets.push({
+            m: mv,
+            k: 1,
+            s: ampoule(AMPOULES[suite[idx % suite.length]]),
+            t: 30,
+            x: (i + u) * pas,
+            y: g.y + 4 * u * (1 - u) * g.amp + 7.5,
+            r: 0,
+            ph: idx * 0.58,
+            a: sombre2 ? 0.75 : 0.92
+          });
+        }
+        d.pas = FOND.pas;
+        return;
+      }
+      if (mv === "aurore") {
+        const noir = sa === "noir", sVert = rubanAurore("v", "86,245,176", "44,210,186", "144,102,255"), sViol = rubanAurore("m", "72,226,184", "130,104,255", "178,108,255");
+        const rubans = [
+          [sVert, -60, 1400, 52, 255, 16, 4.2, 28e-5, 28, 8.6, -19e-5, 12, 0.4, 22e-5, noir ? 0.44 : sa ? 0.54 : 0.68],
+          [sViol, -40, 1360, 122, 232, 16, 3.6, -24e-5, 24, 7.4, 17e-5, 11, 2.5, 18e-5, noir ? 0.36 : sa ? 0.46 : 0.56],
+          [sVert, 80, 1120, 18, 172, 12, 5, 21e-5, 18, 9.2, 14e-5, 8, 4.3, 26e-5, noir ? 0.26 : sa ? 0.34 : 0.42]
+        ];
+        for (const [s, x0, w, y0, h, n, f1, w1, a1, f2, w2, a2, ph, br, a] of rubans)
+          d.objets.push({ m: mv, k: 0, s, x: x0, w, y: y0, h, n, f1, w1, a1, f2, w2, a2, ph, br, a, r: 0 });
+        for (let i = 0; i < 14; i++) {
+          const nom = i % 3 ? "etincelle" : "etoile", aqua = i % 2 === 0;
+          d.objets.push({
+            m: mv,
+            k: 1,
+            s: etoileCrue(nom, aqua ? "#dffcf4" : "#eef6ff", aqua ? "rgba(120,242,208,.75)" : "rgba(176,208,255,.72)"),
+            t: 9 + r() * 11,
+            x: (i % 7 + 0.12 + r() * 0.76) * 1280 / 7,
+            y: (Math.floor(i / 7) + 0.12 + r() * 0.76) * 480 / 2 + 24,
+            r: 0,
+            aMin: 0.16 + r() * 0.14,
+            aMax: (noir ? 0.62 : 0.86) * (0.78 + r() * 0.22),
+            tw: r() * 6.28,
+            ws: 9e-4 + r() * 14e-4
+          });
+        }
+        d.pas = FOND.pas;
+        return;
+      }
+      if (mv === "veillee") {
+        const noir = sa === "noir", cyc = 26e3, n = LUEURS_FORET.length;
+        const ordre = Array.from({ length: n }, (_, i) => i);
+        for (let i = n - 1; i > 0; i--) {
+          const j = Math.floor(r() * (i + 1));
+          [ordre[i], ordre[j]] = [ordre[j], ordre[i]];
+        }
+        for (let rang = 0; rang < n; rang++) {
+          const p = LUEURS_FORET[ordre[rang]];
+          d.objets.push({
+            m: mv,
+            k: 0,
+            s: lueurChaude(LUEURS_COULEURS[p.c]),
+            t: 28 + r() * 10,
+            x: p.x,
+            dy: p.dy,
+            y: 0,
+            r: 0,
+            cyc,
+            dec: (cyc + 6200 - rang * 780) % cyc,
+            eteint: 16200 + r() * 1800,
+            fin: 19200 + r() * 1600,
+            ph: r() * 6.28,
+            ws: 18e-4 + r() * 12e-4,
+            a: noir ? 0.74 : sa ? 0.84 : 0.96
+          });
+        }
+        for (let i = 0; i < 10; i++) {
+          const nom = i % 2 ? "etincelle" : "etoile_noel";
+          d.objets.push({
+            m: mv,
+            k: 1,
+            s: etoileCrue(nom, "#fff0c4", "rgba(246,204,104,.78)"),
+            t: nom === "etoile_noel" ? 18 + r() * 10 : 10 + r() * 8,
+            x: (i % 5 + 0.14 + r() * 0.72) * 1280 / 5,
+            y: (Math.floor(i / 5) + 0.14 + r() * 0.72) * 340 / 2 + 28,
+            r: 0,
+            aMin: 0.14 + r() * 0.12,
+            aMax: (noir ? 0.52 : 0.72) * (0.8 + r() * 0.2),
+            tw: r() * 6.28,
+            ws: 9e-4 + r() * 13e-4
+          });
+        }
+        d.pas = FOND.pas;
+        return;
+      }
+    }
     if (st === "plat") {
-      const f = fondsDe(t, e);
+      const f = fondsDe(t, e), op = f.tuile.op ?? 0.62;
       d.tl = f.tuile.l * K;
       d.th = f.tuile.h * K;
+      d.zoneHaut = f.tuile.zoneHaut || null;
       d.places = f.tuile.places.map((p) => {
-        const taille = 24 * p.s * K, sp = aplat(p.n, pal.motif, taille, p.rot);
+        const taille = 24 * p.s * K, sp = aplat(p.n, pal.motif, taille, p.rot, op);
         return { sp, x: p.x * K + taille / 2 - sp.width / 2, y: p.y * K + taille / 2 - sp.height / 2 };
       });
       const tuile2 = toileHors(Math.max(1, Math.ceil(d.tl)), Math.max(1, Math.ceil(d.th)));
@@ -1159,7 +1789,7 @@
       d.H = H;
       reprendre(d, avant, kAvant);
       d.force = d.apercu ? 1 : +getComputedStyle(document.documentElement).getPropertyValue("--pcv-decor") || 1;
-      if (d.off) fil.postMessage({ id: d.off, W, H, K, force: d.force, css: d.css, sens: d.sens, motif: d.motif, tl: d.tl, th: d.th, objets: d.objets });
+      if (d.off) fil.postMessage({ id: d.off, W, H, K, force: d.force, css: d.css, sens: d.sens, mouvement: d.mouvement, guirlande: d.guirlande, zoneHaut: d.zoneHaut, motif: d.motif, tl: d.tl, th: d.th, objets: d.objets });
     }
     if (!d.apercu && !d.hote.classList.contains("pcv-fond-vivant")) d.hote.classList.add("pcv-fond-vivant");
     if (d.css || d.off) return;
@@ -1177,30 +1807,256 @@
       motif.setTransform(new DOMMatrix().translate(d.ox, -d.oy));
       x.fillStyle = motif;
       x.fillRect(0, 0, W, H);
+      if (d.zoneHaut) {
+        const [y0, y1] = d.zoneHaut, g = x.createLinearGradient(0, y0 * K, 0, y1 * K);
+        g.addColorStop(0, "rgba(0,0,0,1)");
+        g.addColorStop(1, "rgba(0,0,0,0)");
+        x.save();
+        x.globalCompositeOperation = "destination-out";
+        x.globalAlpha = 1;
+        x.fillStyle = g;
+        x.fillRect(0, 0, W, y1 * K);
+        x.restore();
+      }
       return;
     }
-    const k = W / 1280;
-    for (const o of d.objets) {
-      o.x += o.v * dt * d.sens[0];
-      o.y += o.v * dt * d.sens[1];
-      o.r += o.vr * dt;
-      if (o.x > 1350) o.x = -o.t;
-      if (o.y < -o.t) o.y = 880;
-      const T2 = o.t * k;
+    const k = W / 1280, m = d.mouvement;
+    if (!m) {
+      for (const o of d.objets) {
+        o.x += o.v * dt * d.sens[0];
+        o.y += o.v * dt * d.sens[1];
+        o.r += o.vr * dt;
+        if (o.x > 1350) o.x = -o.t;
+        if (o.y < -o.t) o.y = 880;
+        const T2 = o.t * k;
+        x.save();
+        x.globalAlpha = d.force * (o.tw === void 0 ? o.a : o.a * (0.5 + 0.5 * Math.sin(o.tw += dt * o.ws)));
+        x.translate(o.x * k, o.y * k);
+        x.rotate(o.r * Math.PI / 180);
+        x.drawImage(o.s, -T2 / 2, -T2 / 2, T2, T2);
+        x.restore();
+      }
+      return;
+    }
+    const tps = d.tps = (d.tps || 0) + dt;
+    if (m === "chute") {
+      const brise = Math.max(0, Math.sin(tps * 24e-5) + 0.4 * Math.sin(tps * 61e-5) - 0.55);
+      for (const o of d.objets) {
+        o.y += o.v * dt;
+        o.x += (Math.sin(tps * o.fr + o.ph) * o.amp + brise * 0.045 * o.prof) * dt;
+        o.r += o.vr * dt;
+        if (o.y > 860) {
+          o.y = -60;
+          o.x = (o.x + 373) % 1340 - 30;
+        }
+        if (o.x > 1350) o.x -= 1420;
+        else if (o.x < -70) o.x += 1420;
+        const T2 = o.t * k;
+        x.save();
+        x.globalAlpha = d.force * o.a;
+        x.translate(o.x * k, o.y * k);
+        x.rotate(o.r * Math.PI / 180);
+        x.drawImage(o.s, -T2 / 2, -T2 / 2, T2, T2);
+        x.restore();
+      }
+      return;
+    }
+    if (m === "tourbillon") {
+      for (const o of d.objets) {
+        o.ang += o.va * dt;
+        const resp = 1 + 0.05 * Math.sin(tps * o.bf + o.ph);
+        o.x = o.cx + Math.cos(o.ang) * o.rx * resp;
+        o.y = o.cy + Math.sin(o.ang) * o.ry * resp;
+        o.r = o.r0 + Math.sin(tps * o.bf * 1.4 + o.ph) * 10;
+        const T2 = o.t * k;
+        x.save();
+        x.globalAlpha = d.force * o.a;
+        x.translate(o.x * k, o.y * k);
+        x.rotate(o.r * Math.PI / 180);
+        x.drawImage(o.s, -T2 / 2, -T2 / 2, T2, T2);
+        x.restore();
+      }
+      return;
+    }
+    if (m === "scintille") {
+      for (const o of d.objets) {
+        if (o.k === 0) {
+          const p = 0.5 + 0.5 * Math.sin(o.tw += dt * o.ws), T2 = o.t * (0.9 + 0.16 * p) * k;
+          x.save();
+          x.globalAlpha = d.force * (o.aMin + (o.aMax - o.aMin) * p);
+          x.translate(o.x * k, o.y * k);
+          x.rotate(o.r * Math.PI / 180);
+          x.drawImage(o.s, -T2 / 2, -T2 / 2, T2, T2);
+          x.restore();
+        } else if (o.k === 1) {
+          if (o.delai > 0) {
+            o.delai -= dt;
+            if (o.delai <= 0) {
+              const nxt = () => (o.seed = Math.imul(o.seed, 1664525) + 1013904223 >>> 0) / 4294967296;
+              o.sx = 120 + nxt() * 820;
+              o.sy = 40 + nxt() * 220;
+              const len = 260 + nxt() * 200, a = 0.28 + nxt() * 0.26;
+              o.dx = Math.cos(a) * len;
+              o.dy = Math.sin(a) * len;
+              o.r = a;
+              o.vie = 0;
+            }
+            continue;
+          }
+          o.vie += dt / o.dur;
+          if (o.vie >= 1) {
+            const nxt = () => (o.seed = Math.imul(o.seed, 1664525) + 1013904223 >>> 0) / 4294967296;
+            o.delai = 6500 + nxt() * 7500;
+            continue;
+          }
+          const T2 = o.t * k, th = T2 * (28 / 160);
+          x.save();
+          x.globalAlpha = d.force * o.a * Math.sin(o.vie * Math.PI);
+          x.translate((o.sx + o.dx * o.vie) * k, (o.sy + o.dy * o.vie) * k);
+          x.rotate(o.r);
+          x.drawImage(o.s, -T2 * 0.85, -th / 2, T2, th);
+          x.restore();
+        } else {
+          o.y += o.v * dt;
+          o.x += Math.sin(tps * o.fr + o.ph) * o.amp * dt;
+          o.r += o.vr * dt;
+          if (o.y > 850) {
+            o.y = -45;
+            o.x = (o.x + 293) % 1320 - 20;
+          }
+          const T2 = o.t * k;
+          x.save();
+          x.globalAlpha = d.force * o.a;
+          x.translate(o.x * k, o.y * k);
+          x.rotate(o.r * Math.PI / 180);
+          x.drawImage(o.s, -T2 / 2, -T2 / 2, T2, T2);
+          x.restore();
+        }
+      }
+      return;
+    }
+    if (m === "guirlande") {
+      if (d.guirlande) {
+        const g = d.guirlande, pas = 1280 / g.n;
+        x.save();
+        x.globalAlpha = d.force;
+        x.strokeStyle = g.fil;
+        x.lineWidth = Math.max(1.2, 2.2 * K);
+        x.beginPath();
+        for (let i = 0; i < g.n; i++) {
+          const x0 = i * pas * k, x1 = (i + 1) * pas * k;
+          if (!i) x.moveTo(x0, g.y * K);
+          x.quadraticCurveTo((x0 + x1) / 2, (g.y + g.amp * 2) * K, x1, g.y * K);
+        }
+        x.stroke();
+        x.restore();
+      }
+      for (const o of d.objets) {
+        if (o.k === 0) {
+          o.y += o.v * dt;
+          o.x += Math.sin(tps * o.fr + o.ph) * o.amp * dt;
+          o.r = o.r0 + Math.sin(tps * o.fr * 0.8 + o.ph) * 12;
+          if (o.y > 850) {
+            o.y = -45;
+            o.x = (o.x + 317) % 1260 + 10;
+          }
+          const T2 = o.t * k;
+          x.save();
+          x.globalAlpha = d.force * o.a;
+          x.translate(o.x * k, o.y * k);
+          x.rotate(o.r * Math.PI / 180);
+          x.drawImage(o.s, -T2 / 2, -T2 / 2, T2, T2);
+          x.restore();
+        } else {
+          const onde = 0.48 + 0.52 * (0.5 + 0.5 * Math.sin(tps * 16e-4 - o.ph)), T2 = o.t * (0.94 + 0.12 * onde) * K;
+          x.save();
+          x.globalAlpha = d.force * o.a * onde;
+          x.translate(o.x * k, o.y * K);
+          x.drawImage(o.s, -T2 / 2, -T2 / 2, T2, T2);
+          x.restore();
+        }
+      }
+      return;
+    }
+    if (m === "aurore") {
       x.save();
-      x.globalAlpha = d.force * (o.tw === void 0 ? o.a : o.a * (0.5 + 0.5 * Math.sin(o.tw += dt * o.ws)));
-      x.translate(o.x * k, o.y * k);
-      x.rotate(o.r * Math.PI / 180);
-      x.drawImage(o.s, -T2 / 2, -T2 / 2, T2, T2);
+      x.globalCompositeOperation = "lighter";
+      for (const o of d.objets) if (o.k === 0) {
+        const resp = 0.76 + 0.24 * Math.sin(tps * o.br + o.ph), sw = o.s.width / o.n, sh = o.s.height;
+        const bx = o.x * k, bw = o.w * k, by = o.y * K, bh = o.h * K;
+        x.globalAlpha = d.force * o.a * resp;
+        let x0 = Math.round(bx), y0 = by + (Math.sin(tps * o.w1 + o.ph) * o.a1 + Math.sin(tps * o.w2 + o.ph * 1.7) * o.a2) * K;
+        for (let i = 0; i < o.n; i++) {
+          const u1 = (i + 1) / o.n, x1 = Math.round(bx + bw * u1);
+          const y1 = by + (Math.sin(u1 * o.f1 + tps * o.w1 + o.ph) * o.a1 + Math.sin(u1 * o.f2 + tps * o.w2 + o.ph * 1.7) * o.a2) * K;
+          const dw = x1 - x0;
+          if (dw > 0) {
+            x.setTransform(1, (y1 - y0) / dw, 0, 1, x0, y0);
+            x.drawImage(o.s, i * sw, 0, sw, sh, 0, 0, dw, bh);
+          }
+          x0 = x1;
+          y0 = y1;
+        }
+      }
       x.restore();
+      for (const o of d.objets) if (o.k === 1) {
+        const p = 0.5 + 0.5 * Math.sin(o.tw += dt * o.ws), T2 = o.t * (0.88 + 0.2 * p) * k;
+        x.save();
+        x.globalAlpha = d.force * (o.aMin + (o.aMax - o.aMin) * p);
+        x.translate(o.x * k, o.y * K);
+        x.drawImage(o.s, -T2 / 2, -T2 / 2, T2, T2);
+        x.restore();
+      }
+      return;
+    }
+    if (m === "veillee") {
+      for (const o of d.objets) {
+        if (o.k === 0) {
+          const u = (tps + o.dec) % o.cyc;
+          if (u >= o.fin) continue;
+          let v;
+          if (u < 1400) {
+            const s = u / 1400;
+            v = s * s * (3 - 2 * s);
+          } else if (u < o.eteint) v = 0.86 + 0.14 * Math.sin(tps * o.ws + o.ph);
+          else {
+            const s = 1 - (u - o.eteint) / (o.fin - o.eteint);
+            v = s * s * (3 - 2 * s);
+          }
+          const T2 = o.t * (0.85 + 0.18 * v) * K;
+          x.save();
+          x.globalAlpha = d.force * o.a * v;
+          x.translate(o.x * k, H - o.dy * K);
+          x.drawImage(o.s, -T2 / 2, -T2 / 2, T2, T2);
+          x.restore();
+        } else {
+          const p = 0.5 + 0.5 * Math.sin(o.tw += dt * o.ws), T2 = o.t * (0.9 + 0.14 * p) * k;
+          x.save();
+          x.globalAlpha = d.force * (o.aMin + (o.aMax - o.aMin) * p);
+          x.translate(o.x * k, o.y * K);
+          x.drawImage(o.s, -T2 / 2, -T2 / 2, T2, T2);
+          x.restore();
+        }
+      }
     }
   };
   const reprendre = (d, avant, kAvant) => {
-    if (avant?.length === d.objets.length) d.objets.forEach((o, i) => {
-      o.x = avant[i].x;
-      o.y = avant[i].y;
-      o.r = avant[i].r;
-      o.tw = avant[i].tw;
+    if (avant?.length === d.objets.length && avant[0]?.m === d.objets[0]?.m) d.objets.forEach((o, i) => {
+      const a = avant[i];
+      o.x = a.x;
+      o.y = a.y;
+      o.r = a.r;
+      o.tw = a.tw;
+      if (o.m) {
+        o.ang = a.ang;
+        o.vie = a.vie;
+        o.delai = a.delai;
+        o.seed = a.seed;
+        o.sx = a.sx;
+        o.sy = a.sy;
+        o.dx = a.dx;
+        o.dy = a.dy;
+      }
     });
     if (kAvant) {
       d.ox = (d.ox || 0) * d.K / kAvant;
@@ -1468,7 +2324,7 @@
   const consoleDe = (t) => t?.sons || t?.famille;
   const familleSons = (t = courant) => window.__pcvFamilleSons ? window.__pcvFamilleSons(consoleDe(t)) : consoleDe(t);
   const DISQUE = "pcv-musique-disque", disque = () => String(lire(DISQUE, "theme"));
-  const familleMusique = (t = courant, d = disque()) => d === "steamu" ? null : window.__pcvSonsSysteme?.[d] ? d : consoleDe(t);
+  const familleMusique = (t = courant, d = disque()) => d === "steamu" || d === "steamu-noel" ? null : window.__pcvSonsSysteme?.[d] ? d : consoleDe(t);
   let sysPresents = null, sysSource = null, sysEssai = 0, sysRelances = 0;
   const lireSys = () => {
     if (!window.__pcvSonsPresents || !sysSource && Date.now() - sysEssai < 5e3) return;
@@ -1536,6 +2392,8 @@
       const a = sysMusique("accueil-anniversaire", t, d);
       if (a) return a;
     }
+    const noelPlace = e === "place" && d !== "aucune" && window.__pcvEvenements?.actif("noel");
+    if ((d === "steamu-noel" && e === "accueil" || (d === "steamu-noel" || noelPlace) && e === "place") && (e === "accueil" || !demandee || /^place(-2|-visiteur|-bienvenue)?$/.test(demandee))) return "@steamu/noel-" + e + ".ogg";
     const imp = /^importe:/.test(d) && importes.find((x) => x.id === d), m = imp ? imp.musiques : d === "theme" || /^importe:/.test(d) ? t.musiques : null;
     const propre = m?.[e] ?? (["bibliotheque", "fiche"].includes(e) ? m?.accueil : void 0);
     if (propre) return propre;
@@ -1563,9 +2421,9 @@
   });
   const etat = window.__pcvThemesMusique ||= { actif: 0, enCours: null, positions: {}, jeton: 0 };
   const cibles = /* @__PURE__ */ new Map(), FONDU = 300;
-  let attenuation = 1;
+  let attenuation = 1, attenuationFete = 1;
   const ATTENUATION_VIDEO = 0.06;
-  const volMusique = () => lire("pcv-volume-musique", 0.3) * attenuation;
+  const volMusique = () => lire("pcv-volume-musique", 0.3) * attenuation * attenuationFete;
   let fonduId = 0;
   const viser = (a, v) => {
     cibles.set(a, v);
@@ -1792,9 +2650,14 @@
       def: "clair",
       ic: pictoReg('<path d="M12 3a9 9 0 1 0 0 18z" fill="currentColor"/><circle cx="12" cy="12" r="9"/>'),
       nom: Tr("themes.reg.apparence"),
-      val: (v) => APPARENCES[v] || APPARENCES.clair,
+      eff: (v) => courant?.sombreSeul && v === "clair" ? "gris" : v,
+      val(v) {
+        return APPARENCES[this.eff(v)] || APPARENCES.clair;
+      },
       choix: () => Object.keys(APPARENCES),
-      nomChoix: (c) => Tr("steamu.app." + c)
+      nomChoix: (c) => Tr("steamu.app." + c),
+      grises: () => courant?.sombreSeul ? [0] : void 0,
+      note: () => courant?.sombreSeul ? Tr("steamu.app.info.sombre_seul") : ""
     },
     // bruitages (sons.js, __pcvSonsReglage) : le pack SteamU, ou les vrais sons de la console de la famille du thème (repli sur le
     // pack, emplacement par emplacement) ; « theme » par défaut : la console si ses sons sont importés, sinon SteamU.
@@ -1917,9 +2780,8 @@
     .pcvth .vig .apercu { position: absolute; inset: 24%; display: grid; grid-template-columns: repeat(2, 1fr); gap: 14%; }
     .pcvth .vig .apercu i { border-radius: 22%; background: var(--pcv-theme-accent); box-shadow: var(--pcv-reflet); }
     .pcvth .vig .apercu i:nth-child(2), .pcvth .vig .apercu i:nth-child(3) { background: var(--pcv-lisere); }
-    .pcvth .carte .nm { display: flex; align-items: center; justify-content: center; gap: ${U(6)}; height: ${U(38)}; font-size: ${U(15)}; font-weight: 900; white-space: nowrap; }
+    .pcvth .carte .nm { display: flex; align-items: center; justify-content: center; height: ${U(38)}; font-size: ${U(15)}; font-weight: 900; white-space: nowrap; }
     .pcvth .carte .nm span { overflow: hidden; text-overflow: ellipsis; }
-    .pcvth .carte .nm i { flex: none; width: ${U(12)}; height: ${U(12)}; border-radius: 50%; background: var(--pcv-theme-accent); box-shadow: 0 0 0 ${U(2)} var(--pcv-lisere); }
     .pcvth .petites .carte .nm { display: none; }
     .pcvth .carte.porte .vig::after { content: "\u2713"; position: absolute; z-index: 3; right: ${U(-5)}; top: ${U(-5)}; width: ${U(26)}; height: ${U(26)}; border-radius: 50%; background: var(--pcv-vert); color: var(--pcv-sur-accent);
       display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: ${U(16)}; box-shadow: 0 0 0 ${U(3)} var(--pcv-lisere); }
@@ -2052,7 +2914,8 @@
       theme: t,
       // (12/11, l'auteur) les sons d'origine portent le logo de leur console : le U de SteamU (icones.js), les logos des
       // plateformes déjà dans le greffon (logos-plateformes.js, comme l'écran de lancement de console.js) ; sinon le nom écrit
-      ...cle === "steamu" || S[cle] ? { logo: cle === "steamu" ? window.__pcvIcones?.logoSteamU?.() : window.__pcvLogosPlateformes?.[cle], court: cle === "steamu" ? "SteamU" : S[cle].nom } : {}
+      // (11/12, l'auteur) « SteamU Noël » : le logo de SteamU en version de Noël
+      ...cle === "steamu" || cle === "steamu-noel" || S[cle] ? { logo: cle.startsWith("steamu") ? window.__pcvIcones?.logoSteamU?.(cle === "steamu-noel") : window.__pcvLogosPlateformes?.[cle], court: cle.startsWith("steamu") ? "SteamU" : S[cle].nom } : {}
     });
     const consoles = Object.keys(S).filter((f) => Object.keys(S[f].musiques || {}).length).map((f) => {
       const [c, t] = DISQUES[f] || DISQUES.steamu, absent = !importees.includes(f);
@@ -2071,6 +2934,7 @@
         Tr("musiques.texte_theme", { nom: courant?.nom || "", console: importees.includes(consoleDe(courant)) ? S[consoleDe(courant)].nom : "SteamU" })
       ),
       d("steamu", "SteamU", Tr("musiques.sous_steamu"), DISQUES.steamu[0], th(DISQUES.steamu[1]), Tr("musiques.texte_console")),
+      d("steamu-noel", Tr("musiques.steamu_noel"), Tr("musiques.sous_steamu_noel"), "#c8323c", th("wiiu-neige") || th(DISQUES.steamu[1]), Tr("musiques.texte_steamu_noel")),
       ...consoles.filter((x) => !x.absent),
       ...importes.filter((t) => t.musiques?.accueil).map((t) => d(t.id, t.nom, Tr("musiques.sous_importe"), t.accent, t, Tr("musiques.texte_importe"))),
       ...consoles.filter((x) => x.absent)
@@ -2109,7 +2973,7 @@
       <div class="vig alea">${window.__pcvIcones?.relief?.("de", "cyan-plein") || ""}<span class="note">${aleaVu().marques().length}</span></div><div class="nm"><span>${echap(t.nom)}</span></div></div>` : t.disque ? `<div class="carte cel pf${!MUS_ALEA.actif() && t.id === disqueMis().id ? " porte" : ""}${t.absent ? " absent" : ""}" data-g="${i}" data-k="${echap(t.id)}" aria-label="${echap(t.nom)}">
       <div class="vig disque">${t.cle === "aucune" ? "" : disqueHTML(t)}${pochetteHTML(t)}${marque(t)}</div><div class="nm"><span>${echap(t.nom)}</span></div></div>` : `<div class="carte cel pf${!aleaActif() && t.id === courant?.id ? " porte" : ""}" data-g="${i}" data-k="${echap(t.id)}" style="--pcv-theme-accent:${echap(t.accent)};--pcv-theme-fond:${echap(fondTuile(t))}" aria-label="${echap(t.nom)}">
       <div class="vig"><span class="apercu"><i></i><i></i><i></i><i></i></span>${t.musiques?.accueil ? `<span class="note">${window.__pcvIcones?.svg?.("musique") || "\u266A"}</span>` : ""}${marque(t)}</div>
-      <div class="nm"><span>${echap(t.nom)}</span><i title="${echap(consoleNom(t))}"></i></div></div>`;
+      <div class="nm"><span>${echap(t.nom)}</span></div></div>`;
   const VIDES = {
     importes: `<b>${Tr("categories.importes")}</b>${Tr("themes.importes_texte", { donnees: window.__pcvGreffon?.donnees })}`
   };
@@ -2311,7 +3175,7 @@
       }
     });
     pincementThemes = window.__pcvJeux.pincer($(".etagere"), (d) => zoomThemes(d), () => ouvert && !panneauReglages && !essai);
-    monter($(".ecran"), { espace: "accueil", theme: () => vu, apercu: true });
+    monter($(".ecran"), { espace: "accueil", theme: () => vu?.fond ? vu : courant, apercu: true });
   };
   const RONDS = [["#5b6676", 24], ["#2fbf71", 90], ["#e5484d", 156], ["#1a9ae6", 222]];
   const vitrine = () => {
@@ -2323,9 +3187,8 @@
     e.style.background = vignette(t, s);
     m.style.transform = `scale(${s})`;
     const v = t.verre || FAMILLES[t.famille].verre;
-    for (const el of [e, $(".vitrine")]) {
-      el.style.setProperty("--a", t.accent);
-    }
+    e.style.setProperty("--a", t.anneau || t.accent);
+    $(".vitrine").style.setProperty("--a", t.accent);
     if (apparenceSombre()) {
       m.style.removeProperty("--pcv-verre");
       m.style.removeProperty("--pcv-ombre");
@@ -2576,8 +3439,8 @@
     const l = r.niveaux || r.choix?.();
     if (l?.length > 2) {
       marquer();
-      const k = r.niveaux ? l.findIndex((x) => Math.abs(x - v) < 1e-3) : l.indexOf(v);
-      if (!window.__pcvDossiers?.liste?.({ ailleurs: true, svg: r.ic.replace(/^<svg[^>]*>|<\/svg>$/g, ""), titre: r.nom, choix: l.map((c, i) => r.noms ? Tr(r.noms[i]) : r.nomChoix(c)), v: k, ok: (i) => poser(r, l[i]) })) son("bord");
+      const k = r.niveaux ? l.findIndex((x) => Math.abs(x - v) < 1e-3) : l.indexOf(r.eff ? r.eff(v) : v);
+      if (!window.__pcvDossiers?.liste?.({ ailleurs: true, svg: r.ic.replace(/^<svg[^>]*>|<\/svg>$/g, ""), titre: r.nom, choix: l.map((c, i) => r.noms ? Tr(r.noms[i]) : r.nomChoix(c)), v: k, grises: r.grises?.(), note: r.note?.(), ok: (i) => poser(r, l[i]) })) son("bord");
       return;
     }
     poser(r, r.suivant(v));
@@ -3155,6 +4018,10 @@
       }
     },
     preparerBoutique: () => themesPreparees ||= charger(true),
+    attenuerFete: (on) => {
+      attenuationFete = 1 - 0.92 * Math.max(0, Math.min(1, Number(on)));
+      musique();
+    },
     attenuer: (on) => {
       attenuation = on ? ATTENUATION_VIDEO : 1;
       musique();
@@ -3177,6 +4044,7 @@
       return !!t;
     },
     sombre: () => !!courant?.sombre,
+    sombreSeul: () => !!courant?.sombreSeul,
     ouvrir,
     fermer,
     touche,

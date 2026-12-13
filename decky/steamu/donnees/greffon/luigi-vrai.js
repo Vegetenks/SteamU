@@ -214,10 +214,23 @@
     if (manque.length) throw new Error("luigi-vrai : os absents : " + manque.join(", "));
     const clips = {};
     for (const c of gltf.animations) clips[c.name] = c;
+    const SANS_MPDS = {
+      mp_marche: "L_walk",
+      mp_course: "L_run",
+      mp_se_retourner: "L_op_turn",
+      mp_regarde_autour: "L_ed_look_mario",
+      mp_petit_saut_poing: "win",
+      mp_joie_saut: "win",
+      mp_victoire: "star_get",
+      mp_attente_inquiete: "lose",
+      mp_oh_non: "L_ed_amazed",
+      mp_lever_la_main: "L_op_nod"
+    };
+    for (const [mp, sm] of Object.entries(SANS_MPDS)) if (!clips[mp] && clips[sm]) clips[mp] = clips[sm];
     const requis = ["L_wait", "luigi_d_wait", "mp_marche", "mp_course", "L_walk", "L_run", ...new Set(Object.values(GESTES).flatMap((g) => [true, false].flatMap((c) => g.etapes({ comptoir: c }).map((e) => e.c))))];
     const sans = requis.filter((n) => !clips[n]);
     if (sans.length) throw new Error("luigi-vrai : le mod\xE8le n'a pas les animations du jeu (" + sans.slice(0, 4).join(", ") + "\u2026) : mettre \xE0 jour prive/luigi/luigi-croupier.glb");
-    for (const [n, t] of Object.entries(COUPE)) if (clips[n] && clips[n].duration > t) {
+    for (const [n, t] of Object.entries(COUPE)) if (clips[n]?.name === n && clips[n].duration > t) {
       const c = clips[n].clone();
       c.tracks.forEach((k) => k.trim(0, t));
       c.duration = t;
@@ -295,7 +308,7 @@
       return a;
     };
     const marcheVoulue = () => {
-      let v = "mpds";
+      let v = clips.mp_marche.name === "mp_marche" ? "mpds" : "sm64ds";
       try {
         if (localStorage.getItem("pcv-luigi-marche") === "sm64ds") v = "sm64ds";
       } catch (e) {
