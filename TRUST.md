@@ -12,7 +12,7 @@ data), [`CONTRIBUTING.md`](CONTRIBUTING.md) (contributions).
 | Item | Value |
 |---|---|
 | Version | 0.3.1 |
-| Source commit | `fcfba99` (the tag `v0.3.1` points to `f589ca4`, the first upload; `fcfba99` only fixes the snow shader) |
+| Source commit | `fcfba99` (tag `v0.3.1` of this repository) |
 | Release archive | `SteamU-v0.3.1.zip` |
 | SHA-256 of the archive | `0eb1e32d301633020304de85efe2c4194a09d30aaee490e91bba169d55279e2d` |
 | Signature file | `SteamU-v0.3.1.zip.sig.json`, attached to the same GitHub release |
