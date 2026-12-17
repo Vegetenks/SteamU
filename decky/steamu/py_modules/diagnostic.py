@@ -3,8 +3,10 @@ import collections, datetime, hashlib, json, os, pathlib, platform, re, socket, 
 import websocket
 
 import conflits
+import journal_interface
 
-EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+EMAIL = re.compile(r'''(?:"(?:[^"\\\r\n]|\\.)+"|[\w.!#$%&'*+/=?^`{|}~-]+)@'''
+                   r'[\w-]+(?:\.[\w-]+)*\.(?!(?:service|socket|target|device|mount|automount|swap|timer|path|slice|scope)\b)[\w-]+(?![\w-])', re.I)
 IPV4 = re.compile(r"\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b")
 IPV6 = re.compile(r"\b(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}\b|\b(?:[0-9a-f]{1,4}:){1,7}:(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,6})?(?![\w:])", re.I)
 MAC = re.compile(r"\b[0-9a-f]{2}(?:[:-][0-9a-f]{2}){5}\b", re.I)
@@ -257,7 +259,8 @@ FENETRE_JS = r"""(async (mesurer) => { const r = { erreurs: (window.__pcvErreurs
       spotpass: t(() => { const S = W.__pcvSpotPass; return S ? { actif: !!S.actif(), visiteurs: (S.visiteurs?.() || []).length, mii_recus: (S.mii?.() || []).length } : null; }),
       videos: t(() => [...document.querySelectorAll("video")].slice(0, 12).map((v) => ({ classe: String(v.className).slice(0, 40), pret: v.readyState, en_pause: v.paused,
         erreur: v.error?.code ?? null, taille: [v.videoWidth, v.videoHeight], temps: Math.round(v.currentTime) }))),
-      place: t(() => W.__pcvPlace?.etat?.() ?? null)
+      place: t(() => { const p = W.__pcvPlace?.etat?.(); return p ?
+        { ouvert: p.ouvert, zoom: p.zoom, vue: p.vue, commandes: p.commandes } : null; })
     }; })();
   if (mesurer && document.visibilityState === "visible") r.hz = await new Promise((ok) => { let n = 0; const t0 = performance.now();
     const f = (t) => { n++; t - t0 < 1000 ? requestAnimationFrame(f) : ok(Math.round(n * 1000 / (t - t0))); }; requestAnimationFrame(f); setTimeout(() => ok(null), 2500); });
@@ -722,6 +725,7 @@ def rapport(maison, dossier_greffon, journaux, secours, etat_scripts, debogueur,
     with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
         ecrire = lambda n, t: z.writestr(caviarder(n, secrets), caviarder(t[-LIMITE_FICHIER:], secrets) if isinstance(t, str)
                                        else json.dumps(caviarder_structure(t, secrets), ensure_ascii=False, indent=1))
+        ecrire("journaux/interface.json", journal_interface.lire(journaux))
         ecrire("rapport.json", donnees)   
         for j in logs: ecrire("journaux/" + j.name, _lire(j))
         for n, t in journaux_steam(maison).items(): ecrire("journaux-steam/" + n, t)

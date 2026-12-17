@@ -927,6 +927,10 @@ class Plugin:
         moteur.secours.reprendre(); decky.logger.info("SteamU : repris depuis le panneau Decky")
         return True
 
+    async def journal_interface(self, evenements):
+        import asyncio, journal_interface
+        return await asyncio.to_thread(journal_interface.ajouter, decky.DECKY_PLUGIN_LOG_DIR, evenements)
+
     async def diagnostic(self):
         import asyncio, diagnostic, moteur
         try:

@@ -217,17 +217,30 @@
       modifie: e.modifie ?? null,
       retouche: !!e.original && e.original !== e.donnees,
       partiel: !!e.partiel,
-      source: e.source || null
+      source: e.source || null,
+      couleursSwitch: e.couleursSwitch || null
     };
   };
   const nouvelleCle = () => "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const trouver = (b, id) => b.mii.find((e) => e.id === id) || null;
   const sourceSure = (s) => s && typeof s === "object" ? Object.fromEntries(["site", "mii", "nom", "auteur", "lien"].filter((k) => typeof s[k] === "string" && s[k]).map((k) => [k, s[k].slice(0, 120)])) : null;
-  const ajouter = (donnees, origine = "cree", source = null) => {
+  const BORNES_SWITCH = { cheveux: 99, yeux: 99, sourcils: 99, bouche: 99, barbe: 99, lunettes: 99, peau: 9, lunettes_forme: 19 };
+  const switchSur = (c) => {
+    const r = c && typeof c === "object" ? Object.fromEntries(Object.entries(BORNES_SWITCH).filter(([k, max]) => Number.isInteger(c[k]) && c[k] >= 0 && c[k] <= max).map(([k]) => [k, c[k]])) : {};
+    return Object.keys(r).length ? r : null;
+  };
+  const poserSwitchSur = (e, c) => {
+    const r = switchSur(c);
+    if (r) e.couleursSwitch = r;
+    else delete e.couleursSwitch;
+  };
+  const ajouter = (donnees, origine = "cree", source = null, couleursSwitch = null) => {
     const d = exiger(versOctets(donnees)), d64 = b64(d), b = charger(), cle = hexa(d.subarray(12, 22)), t = Date.now();
     const meme = b.mii.find((e2) => e2.donnees === d64) || b.mii.find((e2) => cleDe(e2.donnees) === cle);
     if (meme) {
-      if (meme.donnees !== d64) {
+      const avant = JSON.stringify(meme.couleursSwitch || null);
+      poserSwitchSur(meme, couleursSwitch);
+      if (meme.donnees !== d64 || avant !== JSON.stringify(meme.couleursSwitch || null)) {
         meme.donnees = d64;
         meme.modifie = t;
         ecrire(b, "modif", meme.id);
@@ -238,13 +251,15 @@
     if (e.origine !== "cree") e.original = d64;
     const s = sourceSure(source);
     if (s && Object.keys(s).length) e.source = s;
+    poserSwitchSur(e, couleursSwitch);
     b.mii.push(e);
     ecrire(b, "ajout", e.id);
     return e.id;
   };
-  const modifier = (id, donnees) => {
+  const modifier = (id, donnees, couleursSwitch) => {
     const d = exiger(versOctets(donnees)), b = charger(), e = trouver(b, id);
     if (!e) throw new Error("pcv-mii : Mii inconnu " + id);
+    if (couleursSwitch !== void 0) poserSwitchSur(e, couleursSwitch);
     e.donnees = b64(d);
     e.modifie = Date.now();
     ecrire(b, "modif", id);
@@ -263,6 +278,7 @@
     if (!e) return null;
     const t = Date.now();
     const c = { id: nouvelleCle(), donnees: b64(nouvelId(deB64(e.donnees), new Set(b.mii.map((x) => cleDe(x.donnees))))), cree: t, modifie: t, origine: "cree", source: { copieDe: id } };
+    poserSwitchSur(c, e.couleursSwitch);
     b.mii.splice(b.mii.indexOf(e) + 1, 0, c);
     ecrire(b, "copie", c.id);
     return c.id;

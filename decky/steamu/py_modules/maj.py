@@ -35,12 +35,14 @@ def verifier(installee, manifeste=""):
     if not manifeste_permis(manifeste): return {}
     from infinimii import _contexte
     with urllib.request.urlopen(manifeste, timeout=DELAI, context=_contexte()) as r:
-        m = json.loads(r.read(TAILLE_MAX))
+        brut = r.read(TAILLE_MAX + 1)
+    if len(brut) > TAILLE_MAX: raise ValueError("manifeste trop grand")
+    m = json.loads(brut)
     v, url, h = str(m.get("version", "")), str(m.get("url", "")), str(m.get("sha256", "")).lower()
     if not (re.fullmatch(VERSION, v) and canal_de(v) == "stable" and _origine(url) == _origine(manifeste) and re.fullmatch(r"[0-9a-f]{64}", h)): return {}
     if not plus_recente(v, installee): return {}
     n = m.get("notes") if isinstance(m.get("notes"), dict) else {}
-    notes = {k: [str(l)[:400] for l in n[k][:30]] for k in ("fr", "en", "es") if isinstance(n.get(k), list)}
+    notes = {k: [str(l)[:400] for l in n[k]] for k in ("fr", "en", "es") if isinstance(n.get(k), list)}
     return signee({"version": v, "url": url, "sha256": h, "notes": notes})
 
 DEPOT = "Vegetenks/SteamU"
@@ -66,7 +68,7 @@ def _puces(corps):
     for ligne in str(corps or "").splitlines():
         if ligne.startswith("- "): l.append(ligne[2:])
         elif ligne.startswith("  ") and l and ligne.strip(): l[-1] += " " + ligne.strip()
-    return [x.replace("**", "")[:400] for x in l[:30]]
+    return [x.replace("**", "")[:400] for x in l]
 
 def publication(r):
     if not isinstance(r, dict) or r.get("draft") or not isinstance(r.get("tag_name"), str): return None
@@ -92,8 +94,8 @@ def verifier_canal(installee, canal):
 
 def trouver(version):
     if version and not re.fullmatch(VERSION, str(version)): return {}
-    l = _publications()
-    return signee(choisir(l, "stable", "") if not version else next((p for p in l if p["version"] == version), {}))
+    if not version: return verifier("")
+    return signee(next((p for p in _publications() if p["version"] == version), {}))
 
 SIGNATURE = ARCHIVE + ".sig.json"
 HOTES_SIGNATURE = frozenset(("github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"))

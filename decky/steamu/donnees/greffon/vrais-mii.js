@@ -3237,7 +3237,7 @@ varying float proche_v;
   const lireJSON = async (chemin) => JSON.parse(new TextDecoder().decode(await lire(chemin)));
   const lireSiens = async () => {
     const l = [], base = window.__pcvMiiBase;
-    const ajouter = (donnees, nom, pantalon, moi) => {
+    const ajouter = (donnees, nom, pantalon, moi, couleursSwitch) => {
       let d;
       try {
         d = octets(donnees);
@@ -3253,10 +3253,10 @@ varying float proche_v;
         }
         return;
       }
-      l.push({ cle, donnees: d, nom: nom || "", pantalon: PANTALONS[pantalon] ? pantalon : "gris", moi: !!moi });
+      l.push({ cle, donnees: d, nom: nom || "", pantalon: PANTALONS[pantalon] ? pantalon : "gris", moi: !!moi, couleursSwitch: couleursSwitch || void 0 });
     };
     if (base) {
-      for (const e of base.liste()) ajouter(e.donnees, e.nom, e.pantalon, e.moi);
+      for (const e of base.liste()) ajouter(e.donnees, e.nom, e.pantalon, e.moi, e.couleursSwitch);
       return l;
     }
     try {

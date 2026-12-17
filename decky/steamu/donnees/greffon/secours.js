@@ -11,6 +11,9 @@
     } catch (e) {
     }
   };
+  const journalErreur = (e) => {
+    if (!window.__pcvJournal) O.dispatchEvent?.(new CustomEvent("pcv-journal-erreur", { detail: e }));
+  };
   const arreter = async () => {
     S.minuteur = 0;
     S.tenus.clear();
@@ -54,8 +57,14 @@
       }
     }],
     // fenêtre quittée touches tenues : on ne recevra pas leur relâchement
-    ["error", (e) => e.message && noter(`${e.message} @ ${e.filename}:${e.lineno}:${e.colno}`)],
-    ["unhandledrejection", (e) => noter("promesse rejet\xE9e : " + (e.reason?.stack || e.reason))]
+    ["error", (e) => {
+      if (e.message) noter(`${e.message} @ ${e.filename}:${e.lineno}:${e.colno}`);
+      journalErreur({ message: e.error?.name, fichier: e.filename, ligne: e.lineno });
+    }],
+    ["unhandledrejection", (e) => {
+      noter("promesse rejet\xE9e : " + (e.reason?.stack || e.reason));
+      journalErreur({ message: e.reason?.name });
+    }]
   ];
   for (const [n, f] of S.ecouteurs) window.addEventListener(n, f, true);
 })();

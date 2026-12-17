@@ -220,7 +220,7 @@
     .visionneuse .fleche-v { position:absolute;top:50%;transform:translateY(-50%);width:${u(64)};height:${u(64)};border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:${u(28)};color:var(--pcv-texte); }
     .visionneuse .fleche-v.g { left:${u(24)}; } .visionneuse .fleche-v.g svg { transform:scaleX(-1); } .visionneuse .fleche-v.d { right:${u(24)}; }`,
     // la porte : toutes les captures ; une étagère par jeu (sa jaquette, puis ses captures), du plus récent
-    porte: () => ({ liste: toutes, titre: T("toutes"), nombre: T("nb", { n: toutes.length }), ouvrir: () => ouvrirGrille(toutes, T("toutes"), true) }),
+    porte: () => ({ liste: toutes, titre: T("toutes"), nombre: T(new Intl.PluralRules(window.__pcvLocale?.() || "fr-FR").select(toutes.length) === "one" ? "une" : "nb", { n: toutes.length }), ouvrir: () => ouvrirGrille(toutes, T("toutes"), true) }),
     chargement: () => chargement,
     avant: () => message() ? `<div class="message" role="status">${chargement ? window.__pcvChargement.html() : ""}${e(message())}</div>` : "",
     etageres: () => jeux.map((j) => ({

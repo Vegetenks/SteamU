@@ -40,7 +40,7 @@
       menuOuvert = window.opener.SteamUIStore.WindowStore.GamepadUIMainWindowInstance.MenuStore.IsAnySideMenuVisible();
     } catch (e) {
     }
-    const app = !menuOuvert && focus && !nouvelle() && appDe(focus);
+    const app = !window.__pcvEcran?.ouvert?.() && !menuOuvert && focus && !nouvelle() && appDe(focus);
     if (!app) {
       if (!etiq.hidden) etiq.hidden = true;
       if (!bulle.hidden) bulle.hidden = true;
@@ -96,7 +96,7 @@
   document.body.appendChild(trier);
   clearInterval(window.__pcvTrierSuivi);
   window.__pcvTrierSuivi = setInterval(() => {
-    const cache = nouvelle() || !/^\/routes\/library\/?$|^\/routes\/library\/(?:collection|tab)/.test(window.opener?.location.pathname || "");
+    const cache = !!window.__pcvEcran?.ouvert?.() || nouvelle() || !/^\/routes\/library\/?$|^\/routes\/library\/(?:collection|tab)/.test(window.opener?.location.pathname || "");
     if (trier.hidden !== cache) trier.hidden = cache;
   }, 250);
   {

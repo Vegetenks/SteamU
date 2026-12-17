@@ -38,7 +38,7 @@
     return { avancement: f, epaisseur: (1 - phase(0, 4) * 0.88) * (1 - phase(4, 7)), plaques: phase(4, 7), patinoire: 1 - phase(0, 2), bonhomme: 1 - phase(2, 4), igloo: 1 - phase(4, 7) };
   };
   const seuilFonte = (x, z, h, sx, sz, r) => 0.22 + 0.16 * Math.sin(x * 0.37) * Math.cos(z * 0.29) + 0.55 * Math.min(1, h) + 0.2 * Math.exp(-((x - sx) * (x - sx) + (z - sz) * (z - sz)) / Math.max(1e-4, r * r));
-  const champFonte = seuilFonte.toString().split("=>")[1].trim().replace(/Math\./g, "").replace(/\d*\.?\d+(?:e[-+]?\d+)?/gi, (n) => /[.e]/i.test(n) ? n : n + ".");
+  const champFonte = seuilFonte.toString().split("=>")[1].trim().replace(/Math\./g, "").replace(/\d+(?:\.\d*)?(?:e[-+]?\d+)?|\.\d+(?:e[-+]?\d+)?/gi, (n) => /[.e]/i.test(n) ? n : n + ".");
   const couvertureFonte = (x, z, plaques, h = 0.3, sx = 0, sz = 0, r = 0) => {
     if (plaques <= 0) return 1;
     const t = borner((plaques - seuilFonte(x, z, h, sx, sz, r) + 0.08) / 0.16);

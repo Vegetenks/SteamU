@@ -105,13 +105,19 @@
       return false;
     }
   };
+  let dlPassage = null;
   const telecharges = () => {
+    if (dlPassage) return dlPassage;
     try {
       const f = B()?.telech?.file?.();
-      return new Set([f?.cours, ...f?.suivants || []].filter(Boolean).map((x) => Number(x.appid)));
+      dlPassage = new Set([f?.cours, ...f?.suivants || []].filter(Boolean).map((x) => Number(x.appid)));
     } catch (e) {
-      return /* @__PURE__ */ new Set();
+      dlPassage = /* @__PURE__ */ new Set();
     }
+    queueMicrotask(() => {
+      dlPassage = null;
+    });
+    return dlPassage;
   };
   const actif = () => !!O.__pcvUnifideck?.ok;
   Object.assign(window.__pcvUnifideckUI, {

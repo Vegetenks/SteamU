@@ -4236,7 +4236,8 @@
   };
   const affichee = (e) => e.style.display !== "none" && e.getClientRects().length > 0;
   const lancModale = () => [...document.querySelectorAll(".FullModalOverlay, .ModalPosition, .contextMenu")].some(affichee) || !!window.__pcvMenuOuvert?.();
-  const lancMontrer = ({ nom, fond, html = "", depuis, jeu = null, muet = false, appli = "" }) => {
+  const genreJournal = (a) => !a ? "appli" : window.__pcvBridge?.unifideck?.etat(a) != null ? "jeu Unifideck" : raccourci(a) ? "jeu non Steam" : "jeu Steam";
+  const lancMontrer = ({ nom, fond, html = "", depuis, jeu = null, muet = false, appli = "", raison = "appli" }) => {
     lancRetirer(true);
     lanc.dataset.appli = appli || "";
     lanc.dataset.pcvEspace = appli === "eshop" ? "boutique" : "";
@@ -4275,6 +4276,7 @@
     if (!muet) window.__pcvSon?.("lance");
     lanc.classList.remove("sort");
     lanc.hidden = false;
+    window.__pcvJournal?.noter("lancement", { raison, jeu: genreJournal(jeu) });
     void lanc.offsetWidth;
     if (jeu && lancMarque.firstChild) lancMarque.style.setProperty("--w", lancMarque.offsetWidth + "px");
   };
@@ -4331,6 +4333,7 @@
   };
   const lancerAvecEcran = ({ appli, nom, fond, html, depuis, jeu, pret, faire, tenir }) => {
     lancMontrer({ nom, fond, html, depuis, jeu, appli });
+    if (appli) window.__pcvJournal?.noter("page", { page: appli });
     const preparer = window.__pcvPreparer?.[appli];
     const etat = lancEtat = {
       jeu: false,
@@ -4373,7 +4376,7 @@
     })();
     if (!a && !essai) return;
     const k = cases.findIndex((c) => c?.app === +appid), t = k >= 0 ? grille.children[k] : null;
-    lancMontrer({ nom: a?.display_name || T("console.jeu_n", { id: appid }), fond: "var(--pcv-texte2)", depuis: depuis || (racine.hidden ? null : t), jeu: a, muet });
+    lancMontrer({ nom: a?.display_name || T("console.jeu_n", { id: appid }), fond: "var(--pcv-texte2)", depuis: depuis || (racine.hidden ? null : t), jeu: a, muet, raison: essai ? "essai" : muet ? "route" : "action" });
     lancEtat = { jeu: true, appid: +appid, action, depuis: Date.now(), page: pageAct() };
     lancSurveiller();
     if (essai) lancFin = setTimeout(() => lancEtat?.appid === +appid && lancRetirer(), LANCEMENT.essai);
@@ -4446,6 +4449,7 @@
       fermeture.querySelector(".texte").textContent = "";
       fermBulle.hidden = true;
       fermeture.hidden = false;
+      window.__pcvJournal?.noter("fermeture", { raison: "route", jeu: "jeu Unifideck" });
       return;
     }
     if (outilCouvert) setTimeout(() => {
@@ -4616,7 +4620,7 @@
     fermeture.hidden = true;
     fermeture.querySelectorAll("*").forEach((e) => e.getAnimations().forEach((a) => a.cancel()));
   };
-  const fermCommencer = (id) => {
+  const fermCommencer = (id, raison = "demande") => {
     if (fermEtat?.id === +id || outil(id)) return;
     fermNettoyer();
     lancRetirer(true, "fermeture");
@@ -4634,6 +4638,7 @@
     fermeture.querySelector(".texte").textContent = T("console.fermeture", { nom: a.display_name });
     fermBulle.hidden = true;
     fermeture.hidden = false;
+    window.__pcvJournal?.noter("fermeture", { raison, jeu: genreJournal(a) });
     fermImage.firstChild.animate([{ opacity: 0 }, { opacity: 0.68 }], { duration: ANIM.sortie, fill: "forwards" });
     window.__pcvApparition?.(fermAttente);
   };
@@ -4679,13 +4684,14 @@
   const VU_DEVANT = 3e3;
   let devantDepuis = 0;
   const fermSuivre = () => {
+    window.__pcvJournal?.jeux(O.SteamUIStore.RunningApps);
     const a = window.__pcvBridge?.runningApp?.();
     if (a && window.__pcvJeuDevant) {
       if (fermEtat?.range) fermNettoyer();
       if (Date.now() - (devantDepuis ||= Date.now()) >= VU_DEVANT) fermJeu = a;
     } else devantDepuis = 0;
     if (fermJeu && !tourne(+fermJeu.appid)) {
-      fermCommencer(fermJeu.appid);
+      fermCommencer(fermJeu.appid, "fin-running");
       fermJeu = null;
     }
     if (fermEtat && !tourne(fermEtat.id)) fermRanger();
@@ -4693,7 +4699,7 @@
   const couvrir = () => {
     const id = window.__pcvBridge?.runningApp?.()?.appid || lancRetour?.appid;
     if (!id || fermEtat || lancEtat || window.__pcvJeuDevant || window.__pcvMenuOuvert?.() || !EN_COURS.test(pageAct())) return;
-    if (fermJeu && +fermJeu.appid === +id) return fermCommencer(id);
+    if (fermJeu && +fermJeu.appid === +id) return fermCommencer(id, "route");
     lancJeu(id, null, false, null, true);
   };
   try {
@@ -4701,7 +4707,9 @@
   } catch (e) {
   }
   const pagesVues = window.__pcvPagesVues ||= [];
+  window.__pcvJournal?.noter("page", { page: pageAct() });
   window.__pcvLancPages = window.__pcvBridge?.ecouterPages?.((p) => {
+    window.__pcvJournal?.noter("page", { page: p });
     pagesVues.push([Date.now(), p]);
     if (pagesVues.length > 20) pagesVues.shift();
     if (lancRetour) noter({ page: p });

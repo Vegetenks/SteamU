@@ -108,18 +108,10 @@
   const noms = {};
   const cacheMagasin = () => {
     try {
-      const req = O.__pcvReq;
-      for (const id of Object.keys(req.m)) {
-        if (!req.m[id].toString().includes("async QueueAppRequest(")) continue;
-        const e = req(id);
-        for (const k of Object.keys(e)) {
-          const c = typeof e[k]?.Get === "function" && e[k].Get();
-          if (typeof c?.QueueAppRequest === "function") return c;
-        }
-      }
+      return window.__pcvBridge.module("cacheMagasin", "async QueueAppRequest(", (v) => typeof v?.Get === "function" && typeof v.Get()?.QueueAppRequest === "function")?.Get() || null;
     } catch (e) {
+      return null;
     }
-    return null;
   };
   const nomMagasin = (id) => {
     if (id in noms) return noms[id];
@@ -834,7 +826,7 @@
   const heure = (n) => n && !n.avis ? `<time>${window.__pcvEtat?.heureDe?.(quandDe(n)) || ""}</time>` : "";
   const nomPile = (p) => {
     const a = PILES[p.type];
-    return a?.[0] ? T(a[0]) : a ? "SteamU" : p.m.length ? textes(items[p.m[0]])[0] : "";
+    return a?.[0] ? echappe(T(a[0])) : a ? "SteamU" : p.m.length ? textes(items[p.m[0]])[0] : "";
   };
   const pileHtml = (p, k) => {
     const ouv = p.cle === ouverte, N = p.m.length, a = PILES[p.type], nl = p.m.filter((i) => nonLu(items[i])).length;
@@ -843,7 +835,7 @@
     let html = "";
     for (let i = 0; i < N; i++) {
       const pos = i - (ouv ? j : 0), n = items[p.m[i]], [t, l] = textes(n);
-      html += `<div class="feuille f${Math.min(i, 2)}${ouv && pos > 0 ? " dessous" : ouv && pos < 0 ? " derriere" : ""}${k === sel && pos === 0 ? " sel" : ""}" data-k="${k}" data-j="${i}" style="--p:${pos};z-index:${pos >= 0 ? 100 - pos : 50 + pos}">${i ? `<b><span>${t}</span>${heure(n)}</b><small>${l}</small>` : `${reliefDe(p)}<b><span>${echappe(titre || "")}</span>${heure(items[p.m[0]])}</b><small>${petit || ""}</small>`}</div>`;
+      html += `<div class="feuille f${Math.min(i, 2)}${ouv && pos > 0 ? " dessous" : ouv && pos < 0 ? " derriere" : ""}${k === sel && pos === 0 ? " sel" : ""}" data-k="${k}" data-j="${i}" style="--p:${pos};z-index:${pos >= 0 ? 100 - pos : 50 + pos}">${i ? `<b><span>${t}</span>${heure(n)}</b><small>${l}</small>` : `${reliefDe(p)}<b><span>${titre || ""}</span>${heure(items[p.m[0]])}</b><small>${petit || ""}</small>`}</div>`;
     }
     return `<div class="pile${ouv ? " ouverte" : ""}" data-k="${k}" style="--n:${N}">${html}${nl ? `<b class="compte">${nl}</b>` : ""}</div>`;
   };
@@ -1951,21 +1943,9 @@
     return true;
   };
   const congedies = /* @__PURE__ */ new WeakSet();
-  const classeReservoir = () => {
-    if (window.__pcvToastsReservoir) return window.__pcvToastsReservoir;
-    try {
-      const req = O.__pcvReq;
-      for (const id of Object.keys(req.m)) {
-        const s = req.m[id].toString();
-        if (s.includes("GamepadToastPlaceholder:") && s.includes("toastAnimateInMS")) return window.__pcvToastsReservoir = req(id).GamepadToastPlaceholder;
-      }
-    } catch (e) {
-    }
-    return null;
-  };
+  const RESERVOIR = "{{GamepadToastPlaceholder@TinyToast}}";
   const toastAffiche = () => {
-    const c = classeReservoir();
-    const el = c && document.querySelector("." + c.split(" ")[0]);
+    const el = document.querySelector(RESERVOIR);
     if (!el || el.style.display === "none") return null;
     const k = Object.keys(el).find((x) => x.startsWith("__reactFiber"));
     for (let f = el[k]?.return, i = 0; f && i < 3; i++, f = f.return) {

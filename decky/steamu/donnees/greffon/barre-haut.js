@@ -2350,22 +2350,7 @@
     osd.innerHTML = '<span class="ico-o"></span><span class="barre"><i></i><u></u></span><b></b>';
     document.body.appendChild(osd);
     fins.push(() => osd.remove());
-    const audio = () => {
-      if (O.__pcvModules?.audio) return O.__pcvModules.audio;
-      const r = O.__pcvReq;
-      if (!r) return null;
-      for (const id of Object.keys(r.m)) {
-        if (!String(r.m[id]).includes("m_mapAudioDevices")) continue;
-        let x;
-        try {
-          x = r(id);
-        } catch (e) {
-          continue;
-        }
-        for (const v of Object.values(x || {})) if (typeof v?.m_mapAudioDevices?.get === "function") return (O.__pcvModules ||= {}).audio = v;
-      }
-      return null;
-    };
+    const audio = () => window.__pcvBridge.module("audio", "m_mapAudioDevices", (v) => typeof v?.m_mapAudioDevices?.get === "function");
     const sortie = () => {
       const a = audio();
       return a?.m_mapAudioDevices.get(a.m_activeOutputDeviceId);

@@ -3561,6 +3561,8 @@ html[data-pcv-pe-cadre] [id^="quickaccess_content_"] { position: fixed !importan
   width: var(--pcv-cadre-w) !important; height: var(--pcv-cadre-h) !important; max-height: none !important; overflow-y: auto !important; background: transparent !important; margin: 0 !important;
   transform: scale(var(--pcv-cadre-z)) !important; transform-origin: 0 0 !important; }
 
+html[data-pcv-pe-cadre] [data-pcv-cadre-pile] { z-index: 2147483001 !important; visibility: hidden !important; transform: none !important; }
+html[data-pcv-pe-cadre] [data-pcv-cadre-pile] [id^="quickaccess_content_"]:not([data-pcv-main]) { visibility: visible !important; }
 html[data-pcv-pe-cadre] [id^="quickaccess_content_"] { overscroll-behavior: contain !important; touch-action: pan-y !important; }   
 html[data-pcv-pe-cadre] [id^="quickaccess_content_"] { translate: calc(var(--pcv-glisse, 0px) * var(--pcv-cadre-k, 1)) 0 !important;
   transition: translate var(--pcv-glisse-t, 0ms) cubic-bezier(.2,.8,.3,1) !important; }

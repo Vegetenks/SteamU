@@ -226,7 +226,7 @@
     const b = base();
     return b.mii.map((m) => {
       const d = deB64(m.donnees);
-      return { id: m.id, nom: nomStore(d), donnees: d, moi: m.id === b.moi };
+      return { id: m.id, nom: nomStore(d), donnees: d, moi: m.id === b.moi, couleursSwitch: m.couleursSwitch || null };
     });
   };
   const garder = (b) => {
@@ -280,9 +280,9 @@
     d[95] = c & 255;
     return d;
   };
-  const ajouterImporte = (d, origine, source) => {
+  const ajouterImporte = (d, origine, source, couleursSwitch = null) => {
     if (moteur && !depuisStore(d)) throw new Error(Tr("miimaker.refuse_moteur"));
-    if (MB()) return MB().ajouter(d, origine, source);
+    if (MB()) return MB().ajouter(d, origine, source, couleursSwitch);
     const b = base(), id = hex(d.subarray(12, 22)), e = b.mii.find((m) => m.id === id), t = Date.now();
     if (e) Object.assign(e, { donnees: b64(d), modifie: t });
     else b.mii.push({ id, donnees: b64(d), cree: t, modifie: t, origine, ...source ? { source } : {} });
@@ -294,7 +294,7 @@
       _format: "pcv-mii-sauvegarde-1",
       cree: (/* @__PURE__ */ new Date()).toISOString(),
       moi: l.find((m) => m.moi)?.id ?? null,
-      mii: l.map((m) => ({ id: m.id, nom: m.nom, donnees: b64(m.donnees) }))
+      mii: l.map((m) => ({ id: m.id, nom: m.nom, donnees: b64(m.donnees), ...m.couleursSwitch ? { couleursSwitch: m.couleursSwitch } : {} }))
     };
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([JSON.stringify(j, null, 1)], { type: "application/json" }));
@@ -327,13 +327,13 @@
     } catch (e) {
       throw new Error("fichier non reconnu");
     }
-    const entrees = Array.isArray(j?.mii) ? j.mii : j?.donnees_3ds ? [{ donnees: j.donnees_3ds }] : [];
+    const entrees = Array.isArray(j?.mii) ? j.mii : j?.donnees_3ds ? [{ donnees: j.donnees_3ds, couleurs_switch: j.couleurs_switch }] : [];
     let moi = null;
     for (const e of entrees) {
       try {
         const d = versOctetsMii(e.donnees);
         if (d?.length !== TAILLE_STORE) continue;
-        const id = ajouterImporte(d, "fichier");
+        const id = ajouterImporte(d, "fichier", null, e.couleursSwitch || e.couleurs_switch || null);
         ajoutes.push(id);
         if (j.moi && e.id === j.moi) moi = id;
       } catch (x) {
@@ -352,7 +352,7 @@
     try {
       const j = await json("luigi-switch.json");
       const d = versOctetsMii(j.donnees);
-      if (d.length === TAILLE_STORE) l.push({ id: "autre:luigi", nom: j.nom || "Luigi", donnees: d, autre: true });
+      if (d.length === TAILLE_STORE) l.push({ id: "autre:luigi", nom: j.nom || "Luigi", donnees: d, autre: true, couleursSwitch: j.couleurs_switch || null });
     } catch (e) {
     }
     try {
@@ -429,8 +429,35 @@
       M._free(q);
     }
   };
-  const versStore = (ci) => convertir("_FFLpGetStoreDataFromCharInfo", ci, TAILLE_STORE);
   const depuisStore = (s) => convertir("_FFLpGetCharInfoFromStoreData", s, TAILLE_CI);
+  const SWITCH = { cheveux: "hairColor", yeux: "eyeColor", sourcils: "eyebrowColor", bouche: "mouthColor", barbe: "beardColor", lunettes: "glassColor" };
+  const ciDe = (m) => {
+    const ci = depuisStore(m.donnees), c = m.couleursSwitch;
+    if (!ci || !c) return ci;
+    for (const [k, champ] of Object.entries(SWITCH)) if (c[k] != null) vue(ci).setUint32(POS[champ], (c[k] | 2147483648) >>> 0, true);
+    if (c.peau != null) vue(ci).setInt32(POS.faceColor, c.peau, true);
+    if (c.lunettes_forme != null) vue(ci).setInt32(POS.glassType, c.lunettes_forme, true);
+    return ci;
+  };
+  const hors3ds = (ci, champ) => {
+    const v = lireC(ci, champ);
+    return v < 0 || v > plage(champ)[1];
+  };
+  const switchDe = (ci) => {
+    const c = {};
+    for (const [k, champ] of Object.entries(SWITCH)) {
+      const v = lireC(ci, champ);
+      if (v < 0) c[k] = v & 2147483647;
+    }
+    if (hors3ds(ci, "faceColor")) c.peau = lireC(ci, "faceColor");
+    if (hors3ds(ci, "glassType")) c.lunettes_forme = lireC(ci, "glassType");
+    return Object.keys(c).length ? c : null;
+  };
+  const versStore = (ci, avant2 = null) => {
+    const c = ci.slice();
+    for (const champ of [...Object.values(SWITCH), "faceColor", "glassType"]) if (hors3ds(c, champ)) vue(c).setInt32(POS[champ], avant2 && !hors3ds(avant2, champ) ? lireC(avant2, champ) : DEPART[champ], true);
+    return convertir("_FFLpGetStoreDataFromCharInfo", c, TAILLE_STORE);
+  };
   const hasard = (sexe, age) => {
     const F = moteur.F, ci = F.getRandomCharInfo(moteur.ffl, sexe ?? F.FFLGender.ALL, age ?? F.FFLAge.ALL, F.FFLRace.ALL);
     ecrireC(ci, "height", 64 + (Math.random() - 0.5) * 64);
@@ -1462,7 +1489,7 @@
     $(".titre").innerHTML = "Mii Maker";
     bulleScene("");
     const garde2 = (m) => {
-      const ci = m.ci || depuisStore(m.donnees), couleur = lireC(ci, "favoriteColor");
+      const ci = m.ci || ciDe(m), couleur = lireC(ci, "favoriteColor");
       return (filtre == null || couleur === filtre) && correspondMii(m.nom || nomDe(ci), couleur, recherchesMii[0]);
     };
     const l = liste(), aut = autres || [], tout = [...l, ...aut], lv = l.filter(garde2), av = aut.filter(garde2);
@@ -1491,7 +1518,7 @@
     const defile = $(".tes-mii .defile"), parId2 = new Map(tout.map((m) => [m.id, m]));
     const icones = () => visibles(defile, (el) => {
       const m = parId2.get(el.dataset.id);
-      const ci = m && (m.ci || depuisStore(m.donnees));
+      const ci = m && (m.ci || ciDe(m));
       if (ci) demander(el, ci, "icone");
     });
     defile.onscroll = icones;
@@ -1546,7 +1573,7 @@
   };
   const montrerAccueil = (l = [...liste(), ...autres || []]) => {
     const m = l.find((x) => x.id === choisiAccueil);
-    const ci = m && (m.ci?.slice() || depuisStore(m.donnees));
+    const ci = m && (m.ci?.slice() || ciDe(m));
     tenueAccueil = ci ? window.__pcvGardeRobe?.tenue?.(m.id) || [] : [];
     let neuf;
     if (ci) {
@@ -1592,7 +1619,7 @@
         console.warn("Mii Maker :", e);
       }
     } else if (quoi === "modifier") {
-      const ci = depuisStore(m.donnees);
+      const ci = ciDe(m);
       if (ci) {
         son("choisir");
         ouvrirEditeur(ci, { id: m.id, moi: m.moi, nouveau: false });
@@ -2269,11 +2296,14 @@ ${t}
       } while (pris.has(id2));
       ed.ci.set(deHex(id2), ID);
     }
-    const id = hex(ed.ci.subarray(ID, ID + ID_TAILLE)), s = versStore(ed.ci);
+    const id = hex(ed.ci.subarray(ID, ID + ID_TAILLE)), ancien = b.mii.find((m) => m.id === (ed.id ?? id));
+    const s = versStore(ed.ci, ancien && depuisStore(deB64(ancien.donnees)));
     if (!s) return null;
-    const ancien = b.mii.find((m) => m.id === (ed.id ?? id));
-    if (ancien) Object.assign(ancien, { id, donnees: b64(s), modifie: maintenant });
-    else b.mii.push({ id, donnees: b64(s), cree: maintenant, modifie: maintenant });
+    const cs = switchDe(ed.ci), e = ancien || { cree: maintenant };
+    Object.assign(e, { id, donnees: b64(s), modifie: maintenant });
+    if (cs) e.couleursSwitch = cs;
+    else delete e.couleursSwitch;
+    if (!ancien) b.mii.push(e);
     if (ed.moi) b.moi = id;
     else if (b.moi === id) b.moi = null;
     const G = window.__pcvGardeRobe;
@@ -2733,7 +2763,7 @@ ${t}
       const e = o.ecran || "accueil";
       if (o.modifier) {
         const m = liste().find((x) => x.id === o.modifier);
-        const ci = m && depuisStore(m.donnees);
+        const ci = m && ciDe(m);
         if (ci) return ouvrirEditeur(ci, { id: m.id, moi: m.moi });
       }
       if (e === "zero") {

@@ -88,6 +88,7 @@ try {
     // une boucle vient de dessiner : t, l'heure de l'image ; voulu, l'intervalle visé (0 : chaque image de l'écran) ;
     // eu, l'intervalle réel depuis sa précédente image ; travail, les ms de calcul de celle-ci
     noter(t, voulu, eu, travail = 0) {
+      window.__pcvJournal?.image(eu);
       if (!(eu > 0) || eu > 250) return;
       if (!voulu && eu > 1e3 / 240) C.ecran = Math.min(C.ecran, eu);
       if (t - C.tp > QUALITE.fenetre) {
@@ -439,11 +440,13 @@ window.__pcvBridge = (() => {
     const src = Function.prototype.toString;
     const liaisons = (p) => {
       const o = {};
+      let incomplet = false;
       for (const k of Object.keys(p || {})) try {
         o[k] = p[k];
       } catch (e) {
+        incomplet = true;
       }
-      return o;
+      return [o, incomplet];
     };
     const texte = (v) => {
       try {
@@ -455,9 +458,15 @@ window.__pcvBridge = (() => {
     };
     const m = {};
     portees.forEach((p, i) => {
-      m[i] = { toString: () => Object.values(liaisons(p)).map(texte).join("\n").replace(/`/g, '"') };
+      let fait = null;
+      m[i] = { toString: () => {
+        if (fait !== null) return fait;
+        const [o, incomplet] = liaisons(p), t = Object.values(o).map(texte).join("\n").replace(/`/g, '"');
+        if (!incomplet) fait = t;
+        return t;
+      } };
     });
-    const r = (id) => liaisons(portees[id]);
+    const r = (id) => liaisons(portees[id])[0];
     r.m = m;
     r.vite = true;
     if (!D?.moduleScopes?.size) setTimeout(() => {
@@ -549,6 +558,9 @@ window.__pcvBridge = (() => {
   return {
     // (17/12) le require de Steam (webpack ou, depuis le Steam stable du 16/12, ses modules ES) : le seul accès du greffon
     webpack: req,
+    // (17/12) LA recherche d'un module de Steam par la forme de son code, pour tout le greffon : résultat gardé (O.__pcvModules[cle])
+    // et absences temporisées ; ne jamais parcourir webpack() soi-même (test acces-require.cjs)
+    module: findModule,
     // createRoot de react-dom/client (dessiner un élément React hors de l'arbre de Steam) : dans webpack, le gros module de
     // react-dom ; dans Vite, l'objet { default, createRoot } d'un morceau
     createRoot: () => O.__pcvCreerRacine ||= (() => {
@@ -2182,4 +2194,71 @@ window.__pcvHomeIcones = (() => {
   };
   const version = (nom = window.__pcvGreffon?.nom) => installes().find((p) => p.name === nom)?.version;
   window.__pcvDecky = { liste, dessin, marque, relief, version, pret: () => !!O.DeckyPluginLoader?.deckyState };
+})();
+window.__pcvJournal ||= (() => {
+  const S = window.__pcvGreffon?.journal;
+  if (typeof addEventListener !== "function" || typeof setTimeout !== "function" || !window.__pcvGreffon?.nom || !S) return void 0;
+  const LOT = S.lot, DELAI = 2e3, IMAGE_LENTE = 250;
+  const pages = new Set(S.pages), jeuxGenres = new Set(S.jeux), erreurs = new Set(S.erreurs);
+  const raisons = { lancement: new Set(S.raisons.lancement), fermeture: new Set(S.raisons.fermeture) };
+  const fichiers = new Set(window.__pcvGreffon?.fichiers || []);
+  let file = [], tic = 0, enCours = false, running = null;
+  const envoyer = async () => {
+    tic = 0;
+    if (enCours || !file.length) return;
+    enCours = true;
+    const lot = file.splice(0, LOT);
+    try {
+      await window.__pcvBridge.callPlugin(window.__pcvGreffon.nom, "journal_interface", lot);
+    } catch (e) {
+      file = lot.concat(file).slice(-LOT);
+    } finally {
+      enCours = false;
+      if (file.length && !tic) tic = setTimeout(envoyer, DELAI);
+    }
+  };
+  const noter = (type, d = {}) => {
+    const e = { t: Date.now(), type }, nombre = (k, n) => {
+      if (Number.isInteger(n) && n >= 0 && n <= 1e5) e[k] = n;
+    };
+    if (type === "page") {
+      const p = String(d.page || "").split(/[/?#]/).filter(Boolean).find((x) => pages.has(x));
+      e.page = /^(?:\/routes)?\/library\/app(?:\/|$)/.test(d.page) ? "library/app" : /^(?:\/routes)?\/library\/home(?:\/|$)/.test(d.page) ? "library/home" : p || "autre";
+    } else if (type === "lancement" || type === "fermeture") {
+      e.raison = raisons[type].has(d.raison) ? d.raison : "demande";
+      if (jeuxGenres.has(d.jeu)) e.jeu = d.jeu;
+    } else if (type === "running") {
+      nombre("nombre", d.nombre);
+      nombre("debuts", d.debuts);
+      nombre("fins", d.fins);
+    } else if (type === "image-lente") nombre("ms", Math.min(1e5, Math.round(d.ms)));
+    else if (type === "erreur") {
+      e.message = erreurs.has(d.message) ? d.message : "erreur caviard\xE9e";
+      nombre("ligne", d.ligne);
+      const f = String(d.fichier || "").split(/[?#]/)[0].split("/").pop();
+      if (fichiers.has(f)) e.fichier = f;
+    } else if (type !== "rechargement") return;
+    file.push(e);
+    if (file.length > LOT) file.shift();
+    if (!tic && !enCours) tic = setTimeout(envoyer, DELAI);
+  };
+  const jeux = (apps) => {
+    if (running && apps.length === running.size && apps.every((a) => running.has(a.appid))) return;
+    const ids = new Set(apps.map((a) => a.appid));
+    const debuts = running ? [...ids].filter((id) => !running.has(id)).length : ids.size;
+    const fins = running ? [...running].filter((id) => !ids.has(id)).length : 0;
+    if (!running || debuts || fins) noter("running", { nombre: ids.size, debuts, fins });
+    running = ids;
+  };
+  const O = window.opener || window;
+  O.removeEventListener?.("pcv-journal-erreur", O.__pcvJournalErreur);
+  O.__pcvJournalErreur = (e) => noter("erreur", e.detail);
+  O.addEventListener?.("pcv-journal-erreur", O.__pcvJournalErreur);
+  addEventListener("error", (e) => noter("erreur", { message: e.error?.name, fichier: e.filename, ligne: e.lineno }));
+  addEventListener("unhandledrejection", (e) => noter("erreur", { message: e.reason?.name }));
+  addEventListener("pagehide", envoyer);
+  noter("rechargement");
+  return { noter, jeux, image: (ms) => {
+    if (ms > IMAGE_LENTE && !document.hidden && !window.__pcvJeuDevant) noter("image-lente", { ms });
+  } };
 })();

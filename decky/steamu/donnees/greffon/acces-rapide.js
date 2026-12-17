@@ -1507,7 +1507,14 @@
     }
     const r = b.getBoundingClientRect(), scene = e.racine.getBoundingClientRect();
     h.style.removeProperty("--pcv-cadre-z");
-    const cs = getComputedStyle(h), tiers = c.hasAttribute("data-pcv-greffon-tiers"), rapport = innerWidth / scene.width / (tiers ? parseFloat(cs.zoom) || 1 : 1);
+    const cs = getComputedStyle(h), tiers = c.hasAttribute("data-pcv-greffon-tiers"), rapport = innerWidth / scene.width / (parseFloat(cs.zoom) || 1);
+    for (let p = c.parentElement; p && p !== d.body; p = p.parentElement) {
+      const s = getComputedStyle(p);
+      if (s.position === "fixed" || s.transform !== "none" || p.hasAttribute("data-pcv-cadre-pile")) {
+        p.toggleAttribute("data-pcv-cadre-pile", true);
+        break;
+      }
+    }
     const z = tiers ? parseFloat(cs.getPropertyValue("--pcv-greffon-echelle")) * rapport : parseFloat(cs.getPropertyValue("--pcv-cadre-z")) || 1;
     if (tiers) h.style.setProperty("--pcv-cadre-z", z.toFixed(4));
     h.style.setProperty("--pcv-cadre-k", (parseFloat(getComputedStyle(e.racine).zoom) || 1).toFixed(4));

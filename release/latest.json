@@ -1,20 +1,25 @@
 {
- "version": "0.3.2",
- "url": "https://github.com/Vegetenks/SteamU/releases/download/v0.3.2/SteamU-v0.3.2.zip",
- "sha256": "a5836d1d15687a6a5b1368dbde0510af23c08067f7b4d9abeaaaed260b5aff53",
+ "version": "0.3.3",
+ "url": "https://github.com/Vegetenks/SteamU/releases/download/v0.3.3/SteamU-v0.3.3.zip",
+ "sha256": "2d151630ad3b06eb3b369fc526bea7669337af2e94f93ec266ff0fd0de33bf87",
  "notes": {
-  "en": [],
+  "en": [
+   "The plaza runs smoothly again with the Steam client of December 16: SteamU no longer searches Steam's modules over and over.",
+   "In the quick access menu, Decky plugins and Steam's Performance tab show up in full again.",
+   "\"Go back to the stable version\" shows the full release notes, in the player's language.",
+   "The diagnostic report now includes a log of the last 10 minutes of the interface, without game names or personal data."
+  ],
   "fr": [
-   "SteamU fonctionne avec la nouvelle version de Steam (16 décembre) et Decky 4.0.0. Sans cette mise à jour, l'interface de SteamU ne s'affichait plus du tout.",
-   "Dans la page Decky de SteamU, un bouton « Rechercher les mises à jour » fonctionne même si l'interface de SteamU ne s'affiche plus.",
-   "Le sapin de la place garde ses aiguilles quand la console démarre lentement.",
-   "Mii en style Switch : le nez garde la couleur de la peau."
+   "La place est de nouveau fluide avec le Steam du 16 décembre : SteamU ne fouille plus sans cesse les modules de Steam.",
+   "Dans le menu rapide, les greffons Decky et l'onglet Performances de Steam s'affichent de nouveau en entier.",
+   "« Revenir à la version stable » affiche les notes de version complètes, dans la langue du joueur.",
+   "Le rapport de diagnostic joint un journal des 10 dernières minutes de l'interface, sans nom de jeu ni donnée personnelle."
   ],
   "es": [
-   "SteamU funciona con la nueva versión de Steam (16 de diciembre) y Decky 4.0.0. Sin esta actualización, la interfaz de SteamU ya no aparecía.",
-   "En la página de Decky de SteamU, el botón «Buscar actualizaciones» funciona aunque la interfaz de SteamU no se muestre.",
-   "El abeto de la plaza conserva sus agujas cuando la consola arranca despacio.",
-   "Mii con estilo Switch: la nariz conserva el color de la piel."
+   "La plaza vuelve a ir fluida con el Steam del 16 de diciembre: SteamU ya no rebusca sin parar en los módulos de Steam.",
+   "En el menú de acceso rápido, los complementos de Decky y la pestaña Rendimiento de Steam vuelven a verse enteros.",
+   "«Volver a la versión estable» muestra las notas de versión completas, en el idioma del jugador.",
+   "El informe de diagnóstico incluye un registro de los últimos 10 minutos de la interfaz, sin nombres de juegos ni datos personales."
   ]
  }
 }

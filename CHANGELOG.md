@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.3.3 (2026-12-17)
+
+- The plaza runs smoothly again with the Steam client of December 16: SteamU no longer searches Steam's modules over and over.
+- In the quick access menu, Decky plugins and Steam's Performance tab show up in full again.
+- "Go back to the stable version" shows the full release notes, in the player's language.
+- The diagnostic report now includes a log of the last 10 minutes of the interface, without game names or personal data.
+
 ## v0.3.2 (2026-12-17)
 
 - SteamU works with the new Steam client released on December 16 and with Decky 4.0.0. Without this update, SteamU's interface no longer showed up at all (#52).

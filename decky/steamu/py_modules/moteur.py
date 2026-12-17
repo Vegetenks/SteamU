@@ -17,6 +17,9 @@ SCRIPTS_PRINCIPALE = ["secours.js", "chargement.js", "demarrage.js", "icones.js"
 SCRIPTS_MENU = ["secours.js", "chargement.js", "icones.js", "i18n.js", "steam-bridge.js", "relations-theme.js", "menu-pont.js", "menus-commun.js", "menu-home.js"]
 SCRIPTS_ACCES = ["secours.js", "chargement.js", "icones.js", "i18n.js", "steam-bridge.js", "relations-theme.js", "menus-commun.js", "acces-rapide.js"]   
 SCRIPTS_AVANT_CONNEXION = ["chargement.js", "relations-theme.js", "icones.js", "i18n.js", "compte.js", "steam-bridge.js", "apparence.js", "ressources.js", "sons.js", "themes.js", "demarrage.js", "vendor/three.min.js", "vendor/three-gltf.js", "vrais-mii.js", "prechargement-mii.js"]
+import journal_interface
+GREFFON_JS += ";window.__pcvGreffon.journal = " + json.dumps(journal_interface.pour_greffon(), ensure_ascii=False)
+GREFFON_JS += ";window.__pcvGreffon.fichiers = " + json.dumps(sorted({pathlib.Path(n).name for n in SCRIPTS_PRINCIPALE + SCRIPTS_MENU + SCRIPTS_ACCES + SCRIPTS_AVANT_CONNEXION}))
 SCRIPTS_BULLES = ["chargement.js", "relations-theme.js", "secours.js", "apparence-suivre.js"]   
 VENDOR_JS = "if (!(window.__pcvVendor || {})[%s]) {\n%s\n;(window.__pcvVendor ||= {})[%s] = 1; }"
 if os.environ.get("PCV_SANS_CONNEXION"):

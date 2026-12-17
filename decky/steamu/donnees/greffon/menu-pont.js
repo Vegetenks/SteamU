@@ -92,6 +92,7 @@
   window.opener.__pcvAller = (n) => {
     marquer();
     const nom = typeof n === "number" ? PAR_RANG[n - 1] : n;
+    window.__pcvJournal?.noter("page", { page: nom });
     const e = entrees().find((x) => String(nom).startsWith("/") ? routeDe(x) === nom : x.parentElement?.dataset.pcvMenu === nom);
     if (e) e.click();
   };

@@ -1,4 +1,24 @@
 {
+ "0.3.3": {
+  "fr": [
+   "La place est de nouveau fluide avec le Steam du 16 décembre : SteamU ne fouille plus sans cesse les modules de Steam.",
+   "Dans le menu rapide, les greffons Decky et l'onglet Performances de Steam s'affichent de nouveau en entier.",
+   "« Revenir à la version stable » affiche les notes de version complètes, dans la langue du joueur.",
+   "Le rapport de diagnostic joint un journal des 10 dernières minutes de l'interface, sans nom de jeu ni donnée personnelle."
+  ],
+  "es": [
+   "La plaza vuelve a ir fluida con el Steam del 16 de diciembre: SteamU ya no rebusca sin parar en los módulos de Steam.",
+   "En el menú de acceso rápido, los complementos de Decky y la pestaña Rendimiento de Steam vuelven a verse enteros.",
+   "«Volver a la versión estable» muestra las notas de versión completas, en el idioma del jugador.",
+   "El informe de diagnóstico incluye un registro de los últimos 10 minutos de la interfaz, sin nombres de juegos ni datos personales."
+  ],
+  "en": [
+   "The plaza runs smoothly again with the Steam client of December 16: SteamU no longer searches Steam's modules over and over.",
+   "In the quick access menu, Decky plugins and Steam's Performance tab show up in full again.",
+   "\"Go back to the stable version\" shows the full release notes, in the player's language.",
+   "The diagnostic report now includes a log of the last 10 minutes of the interface, without game names or personal data."
+  ]
+ },
  "0.3.2": {
   "fr": [
    "SteamU fonctionne avec la nouvelle version de Steam (16 décembre) et Decky 4.0.0. Sans cette mise à jour, l'interface de SteamU ne s'affichait plus du tout.",
