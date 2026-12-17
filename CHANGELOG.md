@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.3.2 (2026-12-17)
+
+- SteamU works with the new Steam client released on December 16 and with Decky 4.0.0. Without this update, SteamU's interface no longer showed up at all (#52).
+- New "Check for updates" button in SteamU's Decky page: it works even when SteamU's interface doesn't show up.
+- The plaza's Christmas tree keeps its needles when the console starts slowly.
+- Miis in Switch style: the nose keeps the skin color.
+
 ## v0.3.1 (2026-12-13)
 
 ### The plaza celebrates Christmas
