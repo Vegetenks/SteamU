@@ -11,11 +11,11 @@ data), [`CONTRIBUTING.md`](CONTRIBUTING.md) (contributions).
 
 | Item | Value |
 |---|---|
-| Version | 0.3.1 |
-| Source commit | `fcfba99` (tag `v0.3.1` of this repository) |
-| Release archive | `SteamU-v0.3.1.zip` |
-| SHA-256 of the archive | `0eb1e32d301633020304de85efe2c4194a09d30aaee490e91bba169d55279e2d` |
-| Signature file | `SteamU-v0.3.1.zip.sig.json`, attached to the same GitHub release |
+| Version | 0.3.2 |
+| Source commit | `6e65e05` (tag `v0.3.2` of this repository) |
+| Release archive | `SteamU-v0.3.2.zip` |
+| SHA-256 of the archive | `c93d6289708fffca81c20c33b902805104e6db0e3e00c32e031b13488309600d` |
+| Signature file | `SteamU-v0.3.2.zip.sig.json`, attached to the same GitHub release |
 | Date of this page (UTC) | 2026-12-13 |
 
 ## Verify a release archive yourself
@@ -42,7 +42,7 @@ To check an archive with OpenSSL 3 and Python 3, from the folder that contains b
 use `rc`, `beta` or `alpha` instead of `stable` for a pre-release such as `0.3.1-rc.1`):
 
 ```sh
-V=0.3.1; CANAL=stable; KEY=a1de12f5bbf334150ac663141bb34714376a810183b16f0a6a8be56906a1e064
+V=0.3.2; CANAL=stable; KEY=a1de12f5bbf334150ac663141bb34714376a810183b16f0a6a8be56906a1e064
 ZIP=SteamU-v$V.zip
 H=$(sha256sum "$ZIP" | cut -d' ' -f1); echo "$H"
 printf 'SteamU mise-a-jour v1\n{"canal":"%s","fichier":"%s","sha256":"%s","version":"%s"}' "$CANAL" "$ZIP" "$H" "$V" > message.bin
@@ -171,8 +171,8 @@ in [`PRIVACY.md`](PRIVACY.md), with the setting that turns it off where one exis
 
 ## Automated tests
 
-Every release is checked by an automated test suite before it is published. For this release: 371 test scripts,
-0 failures, on the development commit `3b5221ff`. These automated tests use a simulated Steam and Decky. SteamU is also tested by hand on real
+Every release is checked by an automated test suite before it is published. For this release: 372 test scripts,
+0 failures, on the development commit `6fbd0bb0`. These automated tests use a simulated Steam and Decky. SteamU is also tested by hand on real
 hardware: see "Real-device testing" below.
 
 A small, reproducible security test suite is available in this repository, in `tests/security/` (update signatures,
