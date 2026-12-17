@@ -37,13 +37,7 @@
   let souhaits = null;
   const services = /* @__PURE__ */ new Map();
   const service = (signature, methode) => services.get(signature) || services.set(signature, (() => {
-    const req = O.__pcvReq ||= (() => {
-      let r;
-      O.webpackChunksteamui.push([[/* @__PURE__ */ Symbol("pcv")], {}, (q) => {
-        r = q;
-      }]);
-      return r;
-    })();
+    const req = window.__pcvBridge.webpack();
     for (const id of Object.keys(req.m)) if (String(req.m[id]).includes(signature)) {
       const W = Object.values(req(id)).find((x) => x?.[methode]);
       if (W) return W;

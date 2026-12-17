@@ -40,13 +40,7 @@ window.__pcvPE = (() => {
     }
   })();
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-  const req = () => O.__pcvReq ||= (() => {
-    let r;
-    O.webpackChunksteamui.push([[/* @__PURE__ */ Symbol("pcv")], {}, (q) => {
-      r = q;
-    }]);
-    return r;
-  })();
+  const req = () => window.__pcvBridge.webpack();
   const magasin = (nom) => {
     if (O[nom]) return O[nom];
     const r = req();

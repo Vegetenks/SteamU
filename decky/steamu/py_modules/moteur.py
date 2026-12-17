@@ -53,6 +53,55 @@ CARTE_JS = r"""(() => { const chunk = window.webpackChunksteamui; if (!chunk) re
     if (cl.length) out[id] = Object.fromEntries(cl); }
   return out; })()"""
 
+VITE_JS = "!window.webpackChunksteamui && !!document.querySelector('script[type=module]')"
+def carte_vite(dossier):
+    try: return json.loads((pathlib.Path(dossier) / "classes-vite.json").read_text())
+    except (OSError, ValueError): return None
+
+CACHE_CLASSES = "classes-steam.json"   
+_classes_essayees = set()   
+
+def build_steam(partage):
+    maison = pathlib.Path(os.environ.get("DECKY_USER_HOME") or pathlib.Path.home())
+    for racine in (".local/share/Steam", ".steam/steam", ".var/app/com.valvesoftware.Steam/.local/share/Steam"):
+        p = maison / racine / "package"
+        try: branche = (p / "beta").read_text().strip()
+        except OSError: branche = ""
+        if not re.fullmatch(r"\w*", branche): continue
+        fichiers = [f for f in p.glob(f"steam_client_{branche}_*.manifest" if branche else "steam_client_*.manifest") if branche or f.name.count("_") == 2]
+        for f in sorted(fichiers, key=lambda f: f.stat().st_mtime, reverse=True):
+            try: m = re.search(r'"version"\s+"(\d+)"', f.read_text(errors="replace"))
+            except OSError: m = None
+            if m: return int(m.group(1))
+    try: return int(evaluer(partage, VERSION_STEAM_JS, attendre=True))
+    except Exception: return None
+
+def carte_serveur(partage):
+    build = build_steam(partage)
+    try: import spotpass
+    except ImportError: return None   
+    cache = pathlib.Path(FICHIER_CLASSES).with_name(CACHE_CLASSES) if FICHIER_CLASSES else None
+    def bonne(f):
+        try: spotpass._verifier_signe(f, spotpass.message_classes, 0)
+        except Exception: return None
+        c = f["donnees"].get("carte")
+        return c if f["donnees"].get("build") == build and isinstance(c, dict) and c else None
+    if not build: return None
+    if cache and (c := bonne(spotpass._lire_json(cache))): return c
+    if build in _classes_essayees: return None
+    _classes_essayees.add(build)
+    c = bonne(f := spotpass._requete("GET", f"/classes-steam?build={build}"))
+    _journal(f"carte des classes du serveur (Steam {build}) :", "reçue" if c else "absente ou refusée, carte embarquée")
+    if c and cache:
+        try: cache.write_text(json.dumps(f))
+        except OSError: pass
+    return c
+
+def lire_carte(partage, dossier):
+    carte = evaluer(partage, CARTE_JS)
+    if carte is None and evaluer(partage, VITE_JS): return carte_serveur(partage) or carte_vite(dossier)
+    return carte if carte and len(carte) > 200 else None
+
 def _journal(*a): print(time.strftime("%H:%M:%S"), *a, flush=True)
 
 connexions = {}   
@@ -492,14 +541,14 @@ def boucle(DOSSIER, ecrire=None):
                 nettoyer({c["id"] for c in cibles})
                 if avant_connexion is True:
                     if not carte_avant or carte_avant[0] != partage["id"]:
-                        carte = evaluer(partage, CARTE_JS)
-                        if carte and len(carte) > 200: carte_avant = (partage["id"], carte); journal("carte des classes (avant connexion) :", len(carte), "modules")
+                        carte = lire_carte(partage, DOSSIER)
+                        if carte: carte_avant = (partage["id"], carte); journal("carte des classes (avant connexion) :", len(carte), "modules")
                     if carte_avant: poser_avant_connexion(DOSSIER, cibles, carte_avant, journal)
                 fermer(partage["id"])
                 time.sleep(1); continue
             if partage and principale and partage["id"] != cle_modules:
-                carte = evaluer(partage, CARTE_JS); fermer(partage["id"])   
-                if carte and len(carte) > 200: modules, cle_modules, garder = carte, partage["id"], True; couvertes.clear(); journal("carte des classes :", len(modules), "modules")
+                carte = lire_carte(partage, DOSSIER); fermer(partage["id"])   
+                if carte: modules, cle_modules, garder = carte, partage["id"], True; couvertes.clear(); journal("carte des classes :", len(modules), "modules")
             if modules is None: time.sleep(1); continue
             if "demarrage.js" in SCRIPTS_PRINCIPALE and not secours.chutes and (DOSSIER / "greffon" / "demarrage.js").exists():
                 couverture = "\n".join(preparer(DOSSIER / "greffon" / n, lambda t: compiler(t, modules), cle_modules)[0] for n in ("chargement.js", "demarrage.js"))

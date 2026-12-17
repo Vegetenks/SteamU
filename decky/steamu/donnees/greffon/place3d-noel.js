@@ -2118,11 +2118,11 @@ ${CUB}          float hT(vec2 u) { vec2 t = tCub(u); return min(1., min(t.r, 1.)
         };
       };
       let surSurface = null, surfacePrete = null;
-      (async () => {
+      const chargerModele = async (essai = 0) => {
         const nom = "@evenements/noel-sapin.glb";
         try {
           const url = await window.__pcvRessource?.(nom, "model/gltf-binary");
-          if (!url) return;
+          if (!url) throw "mod\xE8le pas encore lisible";
           const oct = await (await fetch(url)).arrayBuffer();
           URL.revokeObjectURL(url);
           if (window.__pcvBlobs?.[nom] === url) delete window.__pcvBlobs[nom];
@@ -2145,9 +2145,11 @@ ${CUB}          float hT(vec2 u) { vec2 t = tCub(u); return min(1., min(t.r, 1.)
           grp.add(gl.scene);
           if (grp.parent && surSurface) surSurface(surfacePrete);
         } catch (e) {
-          console.warn("sapin de No\xEBl : mod\xE8le illisible", e);
+          if (essai < 5) setTimeout(() => chargerModele(essai + 1), 1e4 * (essai + 1));
+          else console.warn("sapin de No\xEBl : mod\xE8le illisible", e);
         }
-      })();
+      };
+      chargerModele();
       const boules = [], N = 70;
       for (let i = 0; i < N; i++) {
         const t = (i + 0.5) / N, y = (0.05 + t * 0.85) * H, a = i * 2.399;

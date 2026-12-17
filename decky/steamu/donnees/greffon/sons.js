@@ -633,13 +633,7 @@
   }
   try {
     if (O && !O.__pcvSonsSteamPoses && O.SteamUIStore?.m_GamepadUIAudioStore) {
-      const req = O.__pcvReq ||= (() => {
-        let r;
-        O.webpackChunksteamui.push([[/* @__PURE__ */ Symbol("pcv")], {}, (q) => {
-          r = q;
-        }]);
-        return r;
-      })();
+      const req = window.__pcvBridge.webpack();
       const estPN = (x) => x?.PN?.BasicNav === 24 && typeof x.eZ?.PlayNavSound === "function";
       let mod = null;
       try {

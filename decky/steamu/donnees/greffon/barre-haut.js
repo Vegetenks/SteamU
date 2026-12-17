@@ -721,13 +721,7 @@
     }
     return modaleVue;
   };
-  const requis = { req: () => window.opener.__pcvReq ||= (() => {
-    let r;
-    window.opener.webpackChunksteamui.push([[/* @__PURE__ */ Symbol("pcv")], {}, (q) => {
-      r = q;
-    }]);
-    return r;
-  })() };
+  const requis = { req: () => window.__pcvBridge.webpack() };
   window.__pcvClavier = (champ2) => {
     if (!champ2) return false;
     if (champ2.getRootNode().activeElement !== champ2) champ2.focus();
@@ -2329,13 +2323,7 @@
     const O = window.opener, I = window.__pcvIcones;
     const magasin = (nom) => {
       if (O[nom]) return O[nom];
-      const r = O.__pcvReq ||= (() => {
-        let q;
-        O.webpackChunksteamui.push([[/* @__PURE__ */ Symbol("pcv")], {}, (x) => {
-          q = x;
-        }]);
-        return q;
-      })();
+      const r = window.__pcvBridge.webpack();
       for (const id of Object.keys(r.m)) {
         if (!String(r.m[id]).includes("window." + nom + "=")) continue;
         let x;

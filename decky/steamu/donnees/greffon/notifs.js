@@ -80,13 +80,7 @@
   const echappe = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const magasin = () => {
     try {
-      const req = window.opener.__pcvReq ||= (() => {
-        let r;
-        window.opener.webpackChunksteamui.push([[/* @__PURE__ */ Symbol("pcv")], {}, (q) => {
-          r = q;
-        }]);
-        return r;
-      })();
+      const req = window.__pcvBridge.webpack();
       for (const id of Object.keys(req.m)) {
         const m = req.m[id].toString();
         if (!m.includes("m_rgNotificationRollups")) continue;
@@ -99,13 +93,7 @@
   };
   const plateau = () => {
     try {
-      const req = window.opener.__pcvReq ||= (() => {
-        let r;
-        window.opener.webpackChunksteamui.push([[/* @__PURE__ */ Symbol("pcv")], {}, (q) => {
-          r = q;
-        }]);
-        return r;
-      })();
+      const req = window.__pcvBridge.webpack();
       for (const id of Object.keys(req.m)) {
         const m = req.m[id].toString();
         if (!m.includes("m_rgNotificationTray") || !m.includes("GetNotificationsInTray")) continue;
@@ -1488,17 +1476,12 @@
     if (p.file && p.Contenu && p.creerRacine && p.React?.createElement) return p;
     let req;
     try {
-      req = O.__pcvReq ||= (() => {
-        let r;
-        O.webpackChunksteamui.push([[/* @__PURE__ */ Symbol("pcv")], {}, (q) => {
-          r = q;
-        }]);
-        return r;
-      })();
+      req = window.__pcvBridge.webpack();
     } catch (e) {
       return p;
     }
     p.React ||= O.SP_REACT;
+    p.creerRacine ||= window.__pcvBridge.createRoot();
     try {
       for (const id of Object.keys(req.m)) {
         const s = req.m[id].toString();
@@ -1508,7 +1491,7 @@
         } else if (!p.Contenu && s.includes("k_ESteamNotificationType_")) {
           const e = req(id), f = Object.values(e).filter((x) => typeof x === "function");
           p.Contenu = f.find((x) => forme(x) === "group") || f.find((x) => forme(x) === "notification");
-        } else if (!p.creerRacine && s.length > 5e4 && s.includes("react.dev/errors") && s.includes("createRoot")) p.creerRacine = req(id).createRoot;
+        }
         if (p.file && p.Contenu && p.creerRacine) break;
       }
     } catch (e) {

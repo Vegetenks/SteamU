@@ -93,13 +93,7 @@
   };
   const steam = (motif, test) => {
     try {
-      const r = O.__pcvReq ||= (() => {
-        let q;
-        O.webpackChunksteamui.push([[/* @__PURE__ */ Symbol("pcv")], {}, (x) => {
-          q = x;
-        }]);
-        return q;
-      })();
+      const r = window.__pcvBridge.webpack();
       for (const id of Object.keys(r.m)) {
         if (!String(r.m[id]).includes(motif)) continue;
         for (const v of Object.values(r(id) || {})) if (test(v)) return v;

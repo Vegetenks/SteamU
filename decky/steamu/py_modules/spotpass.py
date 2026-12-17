@@ -292,6 +292,7 @@ def message_signe(prefixe):
     return lambda date, donnees: prefixe + json.dumps({"date": date, "donnees": donnees}, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
 
 message_rares = message_signe(b"SteamU visiteurs-rares v1\n")
+message_classes = message_signe(b"SteamU classes-steam v1\n")
 
 def rare_bon(v):
     if not isinstance(v, dict):

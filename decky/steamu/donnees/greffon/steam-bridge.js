@@ -422,14 +422,56 @@ window.__pcvApparition = /* @__PURE__ */ (() => {
 }
 window.__pcvBridge = (() => {
   const O = window.opener || window;
-  const req = () => O.__pcvReq ||= (() => {
-    if (!O.webpackChunksteamui) return void 0;
+  const req = () => O.__pcvReq || (O.__pcvReq = O.webpackChunksteamui ? (() => {
     let r;
     O.webpackChunksteamui.push([[/* @__PURE__ */ Symbol("pcv-bridge")], {}, (q) => {
       r = q;
     }]);
     return r;
-  })();
+  })() : vite());
+  const vite = () => {
+    const D = O.DFLModules, portees = [...D?.moduleScopes?.values() || [], ...D?.modules?.values() || []];
+    if (!portees.length) {
+      viteExports();
+      portees.push(...O.__pcvViteExports || []);
+    }
+    if (!portees.length) return void 0;
+    const src = Function.prototype.toString;
+    const liaisons = (p) => {
+      const o = {};
+      for (const k of Object.keys(p || {})) try {
+        o[k] = p[k];
+      } catch (e) {
+      }
+      return o;
+    };
+    const texte = (v) => {
+      try {
+        if (typeof v === "function") return src.call(v);
+        if (v && typeof v === "object") return (typeof v.constructor === "function" && v.constructor !== Object ? src.call(v.constructor) : "") + " " + Object.keys(v).join(" ");
+      } catch (e) {
+      }
+      return "";
+    };
+    const m = {};
+    portees.forEach((p, i) => {
+      m[i] = { toString: () => Object.values(liaisons(p)).map(texte).join("\n").replace(/`/g, '"') };
+    });
+    const r = (id) => liaisons(portees[id]);
+    r.m = m;
+    r.vite = true;
+    if (!D?.moduleScopes?.size) setTimeout(() => {
+      if (O.__pcvReq === r) O.__pcvReq = null;
+    }, 2e3);
+    return r;
+  };
+  const viteExports = () => {
+    if (O.__pcvViteExports || !O.performance) return;
+    O.__pcvViteExports = [];
+    const urls = new Set(O.performance.getEntriesByType("resource").map((e) => e.name).filter((u) => /\/chunk~[^/?#]+\.js(\?|$)/.test(u)));
+    for (const u of urls) import(u).then((ns) => O.__pcvViteExports.push(ns), () => {
+    });
+  };
   const found = O.__pcvModules ||= {};
   const manquants = O.__pcvModulesManquants ||= /* @__PURE__ */ new Map(), ATTENTE_MODULE = 1e3;
   const findModule = (key, signature, test) => {
@@ -505,6 +547,23 @@ window.__pcvBridge = (() => {
     }
   };
   return {
+    // (17/12) le require de Steam (webpack ou, depuis le Steam stable du 16/12, ses modules ES) : le seul accès du greffon
+    webpack: req,
+    // createRoot de react-dom/client (dessiner un élément React hors de l'arbre de Steam) : dans webpack, le gros module de
+    // react-dom ; dans Vite, l'objet { default, createRoot } d'un morceau
+    createRoot: () => O.__pcvCreerRacine ||= (() => {
+      const r = req();
+      if (!r) return void 0;
+      for (const id of Object.keys(r.m)) {
+        if (r.vite) {
+          const v = Object.values(r(id)).find((x) => typeof x?.createRoot === "function");
+          if (v) return v.createRoot;
+          continue;
+        }
+        const s = r.m[id].toString();
+        if (s.length > 5e4 && s.includes("react.dev/errors") && s.includes("createRoot") && r(id).createRoot) return r(id).createRoot;
+      }
+    })(),
     // Contrats pour nos écrans : données simples, jamais un objet observable de Steam ni son DOM.
     // null signifie « profil pas encore disponible » ; un avatar vide est une valeur valide.
     compteCourant: () => {
@@ -1195,7 +1254,7 @@ window.__pcvBridge = (() => {
       const menu = findModule("libraryContextMenu", signature, (v) => typeof v === "function" && /navigator:.*instance:/.test(String(v)));
       const options = findModule("libraryContextOptions", signature, (v) => typeof v === "function" && String(v).includes("LibraryContextMenu"));
       const ouvrir = findModule("showContextMenu", "CreateContextMenuInstance", (v) => typeof v === "function" && String(v).includes(".CreateContextMenuInstance("));
-      const element = findModule("reactCreateElement", "react.transitional.element", (v, x) => v === x.createElement && typeof x.useState === "function");
+      const element = O.SP_REACT?.createElement || findModule("reactCreateElement", "react.transitional.element", (v, x) => v === x.createElement && typeof x.useState === "function");
       if (!menu || !options || !ouvrir || !element) return false;
       return !!ouvrir(element(menu, { overview, client: "mostavailable", launchSource: 1e3, bInGamepadUI: true, ownerWindow: window }), ancre, options());
     },
@@ -2030,19 +2089,7 @@ window.__pcvHomeIcones = (() => {
     if (dessins.has(p)) return dessins.get(p);
     let s = "";
     try {
-      const creer = O.__pcvCreerRacine ||= (() => {
-        const req = O.__pcvReq ||= (() => {
-          let r2;
-          O.webpackChunksteamui.push([[/* @__PURE__ */ Symbol("pcv")], {}, (q) => {
-            r2 = q;
-          }]);
-          return r2;
-        })();
-        for (const id of Object.keys(req.m)) {
-          const s2 = req.m[id].toString();
-          if (s2.length > 5e4 && s2.includes("react.dev/errors") && s2.includes("createRoot") && req(id).createRoot) return req(id).createRoot;
-        }
-      })();
+      const creer = O.__pcvCreerRacine || window.__pcvBridge.createRoot();
       const div = document.createElement("div"), r = creer(div);
       try {
         O.SP_REACTDOM.flushSync(() => r.render(p.icon));

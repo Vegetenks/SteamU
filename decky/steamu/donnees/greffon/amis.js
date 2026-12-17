@@ -124,7 +124,7 @@
       try {
         const svc = O.__pcvInvitations ||= (() => {
           const r = req();
-          for (const id of Object.keys(r.m)) if (r.m[id].toString().includes("UserAccount.GetFriendInviteTokens#1")) {
+          for (const id of Object.keys(r.m)) if (r.m[id].toString().includes("GetFriendInviteTokens")) {
             const s = Object.values(r(id)).find((x) => typeof x?.GetFriendInviteTokens === "function");
             if (s) return s;
           }
@@ -136,13 +136,7 @@
       }
     }
   };
-  const req = () => O.__pcvReq ||= (() => {
-    let r;
-    O.webpackChunksteamui.push([[/* @__PURE__ */ Symbol("pcv")], {}, (q) => {
-      r = q;
-    }]);
-    return r;
-  })();
+  const req = () => window.__pcvBridge.webpack();
   const heure = (rt) => {
     if (!rt) return "";
     const d = new Date(rt * 1e3), j = Math.round(((/* @__PURE__ */ new Date()).setHours(0, 0, 0, 0) - new Date(rt * 1e3).setHours(0, 0, 0, 0)) / 864e5);

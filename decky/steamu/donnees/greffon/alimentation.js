@@ -4,13 +4,7 @@
   const O = window.opener;
   const requis = (n) => {
     try {
-      return (O.__pcvReq ||= (() => {
-        let r;
-        O.webpackChunksteamui.push([[/* @__PURE__ */ Symbol("pcv")], {}, (q) => {
-          r = q;
-        }]);
-        return r;
-      })())(n);
+      return window.__pcvBridge.webpack()(n);
     } catch (e) {
       return null;
     }

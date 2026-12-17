@@ -1,4 +1,24 @@
 {
+ "0.3.2": {
+  "fr": [
+   "SteamU fonctionne avec la nouvelle version de Steam (16 décembre) et Decky 4.0.0. Sans cette mise à jour, l'interface de SteamU ne s'affichait plus du tout.",
+   "Dans la page Decky de SteamU, un bouton « Rechercher les mises à jour » fonctionne même si l'interface de SteamU ne s'affiche plus.",
+   "Le sapin de la place garde ses aiguilles quand la console démarre lentement.",
+   "Mii en style Switch : le nez garde la couleur de la peau."
+  ],
+  "es": [
+   "SteamU funciona con la nueva versión de Steam (16 de diciembre) y Decky 4.0.0. Sin esta actualización, la interfaz de SteamU ya no aparecía.",
+   "En la página de Decky de SteamU, el botón «Buscar actualizaciones» funciona aunque la interfaz de SteamU no se muestre.",
+   "El abeto de la plaza conserva sus agujas cuando la consola arranca despacio.",
+   "Mii con estilo Switch: la nariz conserva el color de la piel."
+  ],
+  "en": [
+   "SteamU works with the new Steam client released on December 16 and with Decky 4.0.0. Without this update, SteamU's interface no longer showed up at all (#52).",
+   "New \"Check for updates\" button in SteamU's Decky page: it works even when SteamU's interface doesn't show up.",
+   "The plaza's Christmas tree keeps its needles when the console starts slowly.",
+   "Miis in Switch style: the nose keeps the skin color."
+  ]
+ },
  "0.3.1": {
   "fr": [
    "Du 13 décembre au 1er janvier, la place se couvre de neige et le calendrier de l'Avent prend vie : une surprise chaque jour, de la première guirlande jusqu'au réveillon et au Nouvel An.",

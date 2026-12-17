@@ -168,13 +168,13 @@
       this.uniforms.u_Partie ||= { value: 0 };
     }
     // partie de la tête (types de FFL) : 1 = masque (6 : yeux, sourcils, bouche), encre et papier ; 2 = peau (0 visage,
-    // 2 nez, 3 front), teinte de la peau. Posée dès le constructeur parent (setValues).
+    // 3 front), teinte de la peau. Posée dès le constructeur parent (setValues).
     get modulateType() {
       return super.modulateType;
     }
     set modulateType(v) {
       super.modulateType = v;
-      this.uniforms.u_Partie = { value: v === 6 ? 1 : [0, 2, 3].includes(v) ? 2 : 0 };
+      this.uniforms.u_Partie = { value: v === 6 ? 1 : [0, 3].includes(v) ? 2 : 0 };
     }
   });
   let promesse = prec ? Promise.resolve({ ms: 0 }) : null;
