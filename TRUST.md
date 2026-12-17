@@ -12,9 +12,9 @@ data), [`CONTRIBUTING.md`](CONTRIBUTING.md) (contributions).
 | Item | Value |
 |---|---|
 | Version | 0.3.2 |
-| Source commit | `6e65e05` (tag `v0.3.2` of this repository) |
+| Source commit | `46060db` (tag `v0.3.2` of this repository) |
 | Release archive | `SteamU-v0.3.2.zip` |
-| SHA-256 of the archive | `c93d6289708fffca81c20c33b902805104e6db0e3e00c32e031b13488309600d` |
+| SHA-256 of the archive | `a5836d1d15687a6a5b1368dbde0510af23c08067f7b4d9abeaaaed260b5aff53` |
 | Signature file | `SteamU-v0.3.2.zip.sig.json`, attached to the same GitHub release |
 | Date of this page (UTC) | 2026-12-13 |
 
@@ -171,8 +171,8 @@ in [`PRIVACY.md`](PRIVACY.md), with the setting that turns it off where one exis
 
 ## Automated tests
 
-Every release is checked by an automated test suite before it is published. For this release: 372 test scripts,
-0 failures, on the development commit `6fbd0bb0`. These automated tests use a simulated Steam and Decky. SteamU is also tested by hand on real
+Every release is checked by an automated test suite before it is published. For this release: 373 test scripts,
+0 failures, on the development commit `c49b990c`. These automated tests use a simulated Steam and Decky. SteamU is also tested by hand on real
 hardware: see "Real-device testing" below.
 
 A small, reproducible security test suite is available in this repository, in `tests/security/` (update signatures,
