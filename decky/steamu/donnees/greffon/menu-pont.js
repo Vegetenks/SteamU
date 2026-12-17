@@ -1,5 +1,5 @@
 (() => {
-  const entrees = () => [...document.querySelectorAll(":is(._1LoZDVq2hD-hg_cS_zzsYn, ._2w9TpQwxU7vcwaAbf3KGv_, .o4dc4YuFACmgE_eLORMo1)")];
+  const entrees = () => [...document.querySelectorAll("{{Item@ItemOuter}}")];
   const SORTES = {
     home: "accueil",
     library: "bibliotheque",

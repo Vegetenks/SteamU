@@ -194,7 +194,7 @@
     if (b === 9 || b === 2) {
       window.__pcvZone = "barre";
       document.body.classList.remove("pcv-zone-jaquettes");
-      const l = document.querySelector("#header ._17M8gvakqjyaw_cLo6ntdl, #header [class*=SearchAndTitleContainer]");
+      const l = document.querySelector("#header {{SearchAndTitleContainer@SearchBox}}, #header [class*=SearchAndTitleContainer]");
       const n = window.__pcvNoeud?.(l?.querySelector(".Focusable") || l);
       if (n) n.BTakeFocus(4);
       afficher();

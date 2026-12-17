@@ -137,8 +137,8 @@
     if (!m) return;
     const id = +m[1], app = O.appStore.GetAppOverviewByAppID(id);
     if (!app) return;
-    const stats = document.querySelector("._1YbtIWcfkQJOysLXQbwzRf");
-    const lue = stats && [...stats.querySelectorAll("._2TYVGoD27ZMfjRirKQNLfk")].map((e) => e.textContent.trim()).find((t) => /\d.*[KMGT]i?[oB]$/.test(t));
+    const stats = document.querySelector("{{StatusAndStats@GameStat}}");
+    const lue = stats && [...stats.querySelectorAll("{{PlayBarDetailLabel@GameStat}}")].map((e) => e.textContent.trim()).find((t) => /\d.*[KMGT]i?[oB]$/.test(t));
     if (lue) tailles[id] = lue;
     const taille = lue || tailles[id] || go(app.size_on_disk);
     const avant = stats?.querySelector(".pcv-puces");
@@ -185,11 +185,11 @@
       puces.appendChild(bt);
     }
     for (const [cle, libelle] of Object.entries(ONGLETS)) {
-      const t = document.querySelector(`[role=tab][id$=${cle}] ._1nq0ibcuVEbRv0z_wk9pIQ`);
+      const t = document.querySelector(`[role=tab][id$=${cle}] {{TabTitle@Tab}}`);
       if (t && t.textContent !== libelle) t.textContent = libelle;
     }
-    const contenus = document.querySelector("._2-ns_GqXzymHk0jsXBBWJ1 .WDa0_WKNSWIa38S26gl_T");
-    const activite = document.querySelector("[role=tab][id$=WhatsNew]")?.matches("._3Gp1bACHx__POxmy6Gd3kG");
+    const contenus = document.querySelector("{{AppDetailsContainer@AppDetailsRoot}} {{TabContents@Tab}}");
+    const activite = document.querySelector("[role=tab][id$=WhatsNew]")?.matches("{{Selected@TabTitle}}");
     if (!contenus) return;
     contenus.classList.toggle("pcv-activite", !!activite);
     if (!activite) contenus.querySelector(".pcv-cartes")?.remove();
@@ -213,7 +213,7 @@
       contenus.prepend(c);
     }
     const estSwitch = !!app.BIsShortcut?.();
-    const ongletInfos = estSwitch && document.querySelector("[role=tab][id$=GameInfo]")?.matches("._3Gp1bACHx__POxmy6Gd3kG");
+    const ongletInfos = estSwitch && document.querySelector("[role=tab][id$=GameInfo]")?.matches("{{Selected@TabTitle}}");
     contenus.classList.toggle("pcv-infos-switch", !!ongletInfos);
     if (!ongletInfos) {
       contenus.querySelector(".pcv-fiche-switch")?.remove();

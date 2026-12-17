@@ -838,7 +838,7 @@
       }
     } catch (e) {
     }
-    const champ2 = document.querySelector("._17M8gvakqjyaw_cLo6ntdl input");
+    const champ2 = document.querySelector("{{SearchAndTitleContainer@SearchBox}} input");
     const rechercheTxt = T("barre.rechercher");
     if (champ2 && champ2.placeholder !== rechercheTxt) champ2.placeholder = rechercheTxt;
   };
@@ -1379,7 +1379,7 @@
       return false;
     };
   }
-  const champ = () => document.querySelector("#header ._17M8gvakqjyaw_cLo6ntdl input, #header [class*=SearchAndTitleContainer] input");
+  const champ = () => document.querySelector("#header {{SearchAndTitleContainer@SearchBox}} input, #header [class*=SearchAndTitleContainer] input");
   const loupe = () => {
     const l = document.querySelector("{{SearchAndTitleContainer@SearchBox}}"), b = document.body.classList, i = champ();
     const v = b.contains("pcv-loupe-nous") || b.contains("pcv-barre-main") && !b.contains("pcv-barre-nav") || !!l && l.matches(":hover") || !!i && document.activeElement === i && !!i.value;
@@ -1898,7 +1898,7 @@
   if (!window.__pcvLoupeClic) {
     window.__pcvLoupeClic = true;
     document.addEventListener("click", (e) => {
-      const c = e.target.closest?.("._17M8gvakqjyaw_cLo6ntdl");
+      const c = e.target.closest?.("{{SearchAndTitleContainer@SearchBox}}");
       const i = c?.querySelector("input");
       if (i && !window.__pcvClavier?.(i)) i.focus();
     }, true);

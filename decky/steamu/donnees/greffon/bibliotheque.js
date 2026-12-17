@@ -34,7 +34,7 @@
   const nouvelle = () => document.getElementById("pcv-biblio-d")?.hidden === false;
   window.__pcvBiblio = setInterval(() => {
     const p = window.opener?.location.pathname || "";
-    const focus = /^\/routes\/library\/?$|^\/routes\/library\/(?:collection|tab)/.test(p) ? document.querySelector("._3vHkmRShhzwd67_MtEq8-n .gpfocus") : null;
+    const focus = /^\/routes\/library\/?$|^\/routes\/library\/(?:collection|tab)/.test(p) ? document.querySelector("{{CSSGrid@Container}} .gpfocus") : null;
     let menuOuvert = false;
     try {
       menuOuvert = window.opener.SteamUIStore.WindowStore.GamepadUIMainWindowInstance.MenuStore.IsAnySideMenuVisible();

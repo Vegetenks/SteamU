@@ -12,8 +12,8 @@
   window.__pcvCollectionsSuivi = setInterval(() => {
     if (document.body.dataset.pcvPage !== "bibliotheque") return;
     const parNom = new Map((O.collectionStore?.userCollections || []).map((c) => [c.displayName, c]));
-    document.querySelectorAll("._3IWn-2rn7x98o5fDd0rAxb").forEach((tuile) => {
-      const nom = tuile.querySelector("._1J1LQ0vGtpM3n0xw7XwQM6 > div")?.textContent?.trim();
+    document.querySelectorAll("{{Collection@CollectionLabel}}").forEach((tuile) => {
+      const nom = tuile.querySelector("{{CollectionLabel@Collection}} > div")?.textContent?.trim();
       if (!nom || tuile.dataset.pcvColl === nom) return;
       tuile.dataset.pcvColl = nom;
       const c = parNom.get(nom), apps = (c?.allApps || []).filter((a) => a.app_type === 1).slice(0, 3);
