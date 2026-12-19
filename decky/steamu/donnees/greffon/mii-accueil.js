@@ -77,16 +77,23 @@
   const style = document.createElement("style");
   style.id = "pcv-mii-style";
   style.textContent = `#pcv-mii-toile { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 9100; display: none; will-change: transform; }
-    #pcv-mii-toile.vu { display: block; }
-    .pcv-mii-bouge { translate: var(--pcv-mii-tx, 0px) var(--pcv-mii-ty, 0px) !important; rotate: var(--pcv-mii-r, 0deg) !important; scale: var(--pcv-mii-sx, 1) var(--pcv-mii-sy, 1) !important;
-      transition: translate var(--pcv-mii-d, .2s) cubic-bezier(.3,1.5,.5,1), rotate var(--pcv-mii-d, .2s) ease-in-out, scale var(--pcv-mii-d, .2s) cubic-bezier(.3,1.5,.5,1) !important; }`;
+    #pcv-mii-toile.vu { display: block; }`;
   document.head.appendChild(style);
-  const PROPS = { tx: ["--pcv-mii-tx", 0, "u"], ty: ["--pcv-mii-ty", 0, "u"], r: ["--pcv-mii-r", 0, "deg"], sx: ["--pcv-mii-sx", 1, ""], sy: ["--pcv-mii-sy", 1, ""] };
+  const PROPS = { tx: 0, ty: 0, r: 0, sx: 1, sy: 1 };
+  const COURBES_REACTION = { souple: "cubic-bezier(.3,1.5,.5,1)", rotation: "ease-in-out" };
+  const reactions = /* @__PURE__ */ new WeakMap(), elementsReagissants = /* @__PURE__ */ new Set();
+  const reactionLue = (el) => {
+    const r = reactions.get(el);
+    if (!r) return Object.fromEntries(Object.entries(PROPS).map(([k, v]) => [k, v]));
+    return Object.fromEntries(Object.keys(PROPS).map((k) => {
+      const p = r.animations[k === "r" ? 1 : k === "tx" || k === "ty" ? 0 : 2].effect.getComputedTiming().progress ?? 1;
+      return [k, r.de[k] + (r.vers[k] - r.de[k]) * p];
+    }));
+  };
   const reagir = (s, nom, sens = 1) => {
     const el = s?.el, pas = REACTIONS[nom];
     if (!el || !pas) return;
     clearTimeout(el.__pcvMiiT);
-    el.classList.add("pcv-mii-bouge");
     let i = 0;
     const suivant = () => {
       if (gel) {
@@ -95,18 +102,18 @@
       }
       if (i >= pas.length) {
         if (nom !== "accroche") {
-          el.classList.remove("pcv-mii-bouge");
-          for (const [p] of Object.values(PROPS)) el.style.removeProperty(p);
-          el.style.removeProperty("--pcv-mii-d");
+          reactions.get(el)?.animations.forEach((a) => a.cancel());
+          reactions.delete(el);
+          elementsReagissants.delete(el);
         }
         return;
       }
-      const [d, v] = pas[i++];
-      el.style.setProperty("--pcv-mii-d", d + "ms");
-      for (const [k, [p, def, unite]] of Object.entries(PROPS)) {
-        const x = (v[k] ?? def) * (k === "tx" || k === "r" ? sens : 1);
-        el.style.setProperty(p, unite === "u" ? `calc(var(--u) * ${x})` : unite ? x + unite : String(x));
-      }
+      const [d, v] = pas[i++], de = reactionLue(el), vers2 = Object.fromEntries(Object.entries(PROPS).map(([k, def]) => [k, (v[k] ?? def) * (k === "tx" || k === "r" ? sens : 1)]));
+      reactions.get(el)?.animations.forEach((a) => a.cancel());
+      const translate = (v3) => `${v3.tx * u()}px ${v3.ty * u()}px`, scale = (v3) => `${v3.sx} ${v3.sy}`;
+      const animations = [["translate", translate, COURBES_REACTION.souple], ["rotate", (v3) => v3.r + "deg", COURBES_REACTION.rotation], ["scale", scale, COURBES_REACTION.souple]].map(([p, valeur, easing]) => el.animate([{ [p]: valeur(de) }, { [p]: valeur(vers2) }], { duration: d, easing, fill: "forwards" }));
+      reactions.set(el, { de, vers: vers2, animations });
+      elementsReagissants.add(el);
       el.__pcvMiiT = setTimeout(suivant, d);
     };
     suivant();
@@ -119,6 +126,41 @@
   };
   const montre = (el) => !el.closest("[hidden], .cache");
   const visibleRond = (el) => +getComputedStyle(el).opacity > 0.5;
+  const rectangleReaction = (r, el) => {
+    const v = reactionLue(el), angle = v.r * Math.PI / 180;
+    const width = Math.abs(r.width * v.sx * Math.cos(angle)) + Math.abs(r.height * v.sy * Math.sin(angle));
+    const height = Math.abs(r.height * v.sy * Math.cos(angle)) + Math.abs(r.width * v.sx * Math.sin(angle));
+    const left = r.left + (r.width - width) / 2 + v.tx * u(), top = r.top + (r.height - height) / 2 + v.ty * u();
+    return { left, top, width, height, right: left + width, bottom: top + height };
+  };
+  const rectanglesSupports = /* @__PURE__ */ new WeakMap();
+  const rectangleSupport = (el) => {
+    const cel = el.closest("#pcv-console .cel[data-i]"), lire2 = window.__pcvGrilleRectangle;
+    if (!cel || !lire2) return el.getBoundingClientRect();
+    const configuration = window.__pcvGrilleConfiguration?.(), x = window.__pcvGrillePosition?.() ?? 0, bouge = window.__pcvGrilleBouge?.();
+    if (!bouge) {
+      const r2 = el.getBoundingClientRect();
+      if (!reactions.has(el)) rectanglesSupports.set(el, { r: r2, x, configuration });
+      return r2;
+    }
+    const ancien = rectanglesSupports.get(el);
+    if (bouge === "glisse" && ancien?.configuration === configuration) {
+      const dx = x - ancien.x;
+      return rectangleReaction({ left: ancien.r.left + dx, right: ancien.r.right + dx, top: ancien.r.top, bottom: ancien.r.bottom, width: ancien.r.width, height: ancien.r.height }, el);
+    }
+    let r = lire2(+cel.dataset.i);
+    if (el !== cel) {
+      const g = window.__pcvGrilleBadge?.(el, r);
+      if (!g) return el.getBoundingClientRect();
+      r = g;
+    }
+    return rectangleReaction(r, el);
+  };
+  const largeurSupport = (el) => {
+    const cel = el.closest("#pcv-console .cel[data-i]");
+    if (cel && window.__pcvGrilleLargeur) return Math.round(el === cel ? window.__pcvGrilleLargeur(cel) : window.__pcvGrilleBadge(el).width);
+    return el.offsetWidth;
+  };
   const dansClip = (el, r, sel) => {
     const c = el.closest(sel);
     if (!c) return true;
@@ -134,11 +176,11 @@
       if (!g) return;
       document.querySelectorAll(c.sel).forEach((el, k) => {
         if (!montre(el) || c.genre === "rond" && !visibleRond(el)) return;
-        const r = el.getBoundingClientRect();
+        const r = rectangleSupport(el);
         if (r.width < 8 || r.height < 8 || r.right < 0 || r.left > innerWidth || r.bottom < 0 || r.top > innerHeight) return;
         if (c.clip && !dansClip(el, r, c.clip)) return;
         const cel = el.closest("#pcv-console [data-i]"), i = cel ? cel.dataset.i : null;
-        l.push({ el, sel: c.sel, clip: c.clip, k, i, genre: c.genre, g, r, w: el.offsetWidth, cle: c.genre + ":" + (i ?? c.sel + k), rayon: null });
+        l.push({ el, sel: c.sel, clip: c.clip, k, i, genre: c.genre, g, r, w: largeurSupport(el), cle: c.genre + ":" + (i ?? c.sel + k), rayon: null });
       });
     });
     supImage = l;
@@ -161,7 +203,7 @@
       s.el = el;
     }
     if (!montre(s.el)) return false;
-    const r = s.el.getBoundingClientRect(), w = s.el.offsetWidth;
+    const r = rectangleSupport(s.el), w = largeurSupport(s.el);
     if (r.width < 4) return false;
     if (s.clip && !dansClip(s.el, r, s.clip)) return false;
     s.saute = !!s.r && Math.hypot(r.left - s.r.left, r.top - s.r.top) > Math.max(0.8 * hMii(), 2500 * u() * dtImage);
@@ -2032,7 +2074,7 @@
       const b = autres[0];
       a.mii.regarder(vers(b.x, b.y - 0.7 * hMii()));
     } else if (sel && x < 0.7) {
-      const [cx, cy] = centre({ r: sel.getBoundingClientRect() });
+      const [cx, cy] = centre({ r: rectangleSupport(sel) });
       a.mii.regarder(vers(cx, cy));
     } else a.mii.regarder(null);
   };
@@ -4920,7 +4962,7 @@
       a.verif = 0.5;
       const sel = document.querySelector("#pcv-console .cel.sel"), b = sel && a.mii.rectEcran(camEcran, innerWidth, innerHeight);
       if (sel) {
-        const r = sel.getBoundingClientRect(), dedans = b.x1 > r.left + 8 && b.x0 < r.right - 8 && b.y1 > r.top + 8 && b.y0 < r.bottom - 8;
+        const r = rectangleSupport(sel), dedans = b.x1 > r.left + 8 && b.x0 < r.right - 8 && b.y1 > r.top + 8 && b.y0 < r.bottom - 8;
         a.gene = dedans && !a.cache ? a.gene + 0.5 : 0;
         if (a.gene >= 2.5 && !a.parti) {
           a.parti = true;
@@ -5043,10 +5085,7 @@
   };
   const mesure = { n: 0, logique: 0, rendu: 0 };
   let xRendu = 0;
-  const xGrille = (g) => {
-    const m = getComputedStyle(g).transform;
-    return m && m !== "none" ? new DOMMatrixReadOnly(m).m41 : 0;
-  };
+  const xGrille = () => window.__pcvGrillePosition?.() ?? 0;
   const suivre = (bouge) => {
     const g = document.querySelector("#pcv-console .grille"), vus = acteurs.filter((a) => a.dessine), sur = (a) => a.mode === "appui" && !!a.appui?.el && g.contains(a.appui.el);
     if (!g || !vus.some(sur)) return 0;
@@ -5180,11 +5219,11 @@
       curseur.i = i;
       curseur.bouge = performance.now();
     }
-    curseur.r = sel ? sel.getBoundingClientRect() : null;
+    curseur.r = sel ? rectangleSupport(sel) : null;
     const porte = document.querySelector("#pcv-console .cel.porte");
     if (porte) {
       rangement.porte = porte;
-      const r = porte.getBoundingClientRect();
+      const r = rectangleSupport(porte);
       for (const a of acteurs) if (!a.sorti && a.mode === "appui") {
         a.mii.expression("surprise");
         a.mii.regarder(vers((r.left + r.right) / 2, (r.top + r.bottom) / 2, 200));
@@ -5267,13 +5306,15 @@
     clearTimeout(minuterie);
     minuterie = 0;
     toutRetirer("arr\xEAt");
+    for (const el of elementsReagissants) {
+      clearTimeout(el.__pcvMiiT);
+      reactions.get(el)?.animations.forEach((a) => a.cancel());
+      reactions.delete(el);
+    }
+    elementsReagissants.clear();
     removeEventListener("pointerdown", toucher, true);
     removeEventListener("resize", retailler);
     removeEventListener("pcv-mii-base", repeupler);
-    document.querySelectorAll(".pcv-mii-bouge").forEach((el) => {
-      el.classList.remove("pcv-mii-bouge");
-      clearTimeout(el.__pcvMiiT);
-    });
     jeterRendu();
   };
   window.__pcvMiiAccueil = {

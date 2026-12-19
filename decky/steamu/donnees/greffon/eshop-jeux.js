@@ -35,21 +35,12 @@
   const ATTENTE_COMMANDES = 3e3;
   let trouves = null, rechercheTout = 0, retourGrille = "";
   let souhaits = null;
-  const services = /* @__PURE__ */ new Map();
-  const service = (signature, methode) => services.get(signature) || services.set(signature, (() => {
-    const req = window.__pcvBridge.webpack();
-    for (const id of Object.keys(req.m)) if (String(req.m[id]).includes(signature)) {
-      const W = Object.values(req(id)).find((x) => x?.[methode]);
-      if (W) return W;
-    }
-    throw Error(signature);
-  })()).get(signature);
-  const serviceSouhaits = () => service("Wishlist.GetWishlistSortedFiltered#1", "RemoveFromWishlist");
+  const serviceSouhaits = () => window.__pcvBridge.module("souhaits");
   const MASQUES_STEAM = [3, 4], bits = (l) => l.reduce((x, d) => x | 1 << d - 1, 0);
   let masque = bits(MASQUES_STEAM), masqueLu = null;
   const lireMasque = () => masqueLu ||= (async () => {
     try {
-      const r = await service("Store.GetStorePreferences#1", "GetStorePreferences").GetStorePreferences(O.App.m_cm.m_ServiceTransport, {});
+      const r = await window.__pcvBridge.module("preferencesMagasin").GetStorePreferences(O.App.m_cm.m_ServiceTransport, {});
       const l = r.GetEResult() === 1 && r.Body().toObject().content_descriptor_preferences?.content_descriptors_to_exclude;
       if (Array.isArray(l)) masque = bits(l.map((x) => +x.content_descriptorid).filter((d) => d >= 1 && d <= 5));
     } catch (_) {

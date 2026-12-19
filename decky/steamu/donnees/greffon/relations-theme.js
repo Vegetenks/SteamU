@@ -12,7 +12,7 @@
     ["#pcv-ar", "pcv-lecteur-ouvert", (e) => !!e.querySelector(":scope > :is(.musique, .paroles):not([hidden])")],
     // Les deux anciens ronds CSS de connexion n'ont aucun enfant pour dessiner le troisième point.
     // On conserve leur boîte et leur état Steam ; seuls ces indicateurs reçoivent le signe commun.
-    ["{{LoadingSpinner@LoadAmin}}", "pcv-attente-cercle", (e) => {
+    ["{{LoadingSpinner@Title}}", "pcv-attente-cercle", (e) => {
       if (!e.querySelector(":scope > .pcv-points")) e.insertAdjacentHTML("beforeend", window.__pcvChargement.html());
       return true;
     }],

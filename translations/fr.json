@@ -151,7 +151,7 @@
   "steamu.import.logo_mii": "Le logo Mii est rangé : c'est l'icône de l'Éditeur Mii.",
   "steamu.import.mauvaise": "C'est bien un son de console, mais de trop mauvaise qualité : trouve une meilleure copie ({noms})",
   "steamu.import.pas_wiiu": "Ce son n'est pas un son de console que SteamU connaît : {n}",
-  "steamu.import.verrouilles": "Ce fichier de la 3DS est encore verrouillé : il faut d'abord la clé de la 3DS ({n})",
+  "steamu.import.verrouilles": "Ce fichier de la 3DS est encore verrouillé : il faut d'abord boot9.bin, la clé de la 3DS ({n})",
   "steamu.import.trop": "Laissés de côté, trop gros ou trop nombreux : {n}",
   "steamu.etat.wiiu": "Musiques de la Wii U : {n} sur {sur}",
   "steamu.etat.compte": "{n} sur {sur}",
@@ -1068,6 +1068,11 @@
   "steamu.guide.moteur.qr2": "Les vrais corps (en plus)",
   "steamu.guide.luigi.6": "Éteins la 3DS. Mets sa carte SD ici, puis Importer des fichiers : gm9 › out.",
   "steamu.guide.badges.6": "Éteins la 3DS. Mets sa carte SD ici, puis Importer des fichiers : gm9 › out. Ajoute aussi boot9.bin (guide Clé de la 3DS) pour les fichiers verrouillés.",
+  "steamu.guide.badges.7": "Le RomFS apporte la pince, les sons et l'interface, pas les badges. Pour les badges, récupère les données extra / SpotPass de Badge Arcade dans ton dump ou tes dossiers Citra / Azahar.",
+  "steamu.guide.badges.8": "Le fichier allbadge (par exemple EUR_allbadge_v131.dat) apporte tous les badges. Les fichiers de la semaine (data_vXXX.dat) ajoutent les vraies machines. Les fichiers .sarc déjà déchiffrés fonctionnent aussi.",
+  "steamu.guide.badges.9": "Pour les fichiers .dat chiffrés (BOSS), ajoute boot9.bin (guide Clé de la 3DS) ; aes_keys.txt ne déchiffre pas ces fichiers SpotPass. Aucune clé n'est nécessaire pour les .sarc déjà déchiffrés.",
+  "steamu.guide.badges.10": "Choisis le dossier qui contient ces fichiers dans Importer des fichiers. SteamU parcourt aussi ses sous-dossiers, quel que soit leur nom.",
+  "steamu.import.sansbadges": "Aucun badge ajouté. Le RomFS n'inclut pas les badges : importe le fichier allbadge (.dat avec boot9.bin, ou .sarc déjà déchiffré), et les fichiers de la semaine (data) pour les vraies machines. Voir le guide Badge Arcade.",
   "steamu.guide.sons3ds.prudence": "Seuls les sons que SteamU reconnaît sont gardés.",
   "steamu.import.themes": "Thèmes de la 3DS ajoutés : {n}",
   "steamu.guide.moteur.prudence": "Rien n'est téléchargé sans ton accord.",
@@ -2851,5 +2856,7 @@
   "uf.dlc_err_rien": "Aucun DLC en attente.",
   "uf.ea_indispo": "EA est indisponible : se connecter depuis Unifideck.",
   "uf.ea_absent": "Ce jeu n'est pas dans la bibliothèque EA du compte.",
-  "credits.lieserl.cheznous": "Prise en charge d’Unifideck, EA, DLC Xbox PC et réglages Unifideck."
+  "credits.lieserl.cheznous": "Prise en charge d’Unifideck, EA, DLC Xbox PC et réglages Unifideck.",
+  "steamu.import.aes": "Les clés supplémentaires (aes_keys.txt) sont rangées.",
+  "steamu.conseil.ba-bornes-data": "Pour les vraies machines, il faut aussi les fichiers de la semaine (data) de Badge Arcade."
 }

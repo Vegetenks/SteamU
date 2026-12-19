@@ -173,7 +173,7 @@ def _veut_aes(tete, taille, nom): return taille < 1 << 16 and _nom(nom).lower() 
 def _ranger_aes(chemin, nom, x):
     with open(chemin, "rb") as f: t = f.read(1 << 16)
     if not re.search(rb"(?im)^\s*(slot0x[0-9a-f]{2}key[xy]\w*|common\d)\s*=\s*[0-9a-f]{32}\s*$", t): return False
-    if _poser(chemin, x["prive"] / "cles" / "aes_keys.txt"): x["r"]["cle3ds"] += 1
+    if _poser(chemin, x["prive"] / "cles" / "aes_keys.txt"): x["r"]["aes"] += 1
     else: x["r"]["deja"] += 1
 
 LOGO_MII = "icones/mii.png"
@@ -532,7 +532,7 @@ def _vers_son(source, cible, x, duree_max=None):
     if ok and os.path.getsize(tmp): return tmp
     os.unlink(tmp); return None
 
-def _placer(x, m, sortie, permis):
+def _placer(x, m, sortie, permis, exclure_compte=()):
     r, n, valides = x["r"], 0, []
     racine = os.path.realpath(sortie)
     for f in m.get("fichiers", []) if isinstance(m.get("fichiers"), list) else []:
@@ -548,7 +548,8 @@ def _placer(x, m, sortie, permis):
     try:
         for src, cible, ogg in valides:
             if ogg and not convertis.get((src, cible)): _abime(r, str(cible.relative_to(x["prive"]))); continue
-            if _poser(convertis[(src, cible)] if ogg else src, cible): n += 1
+            if _poser(convertis[(src, cible)] if ogg else src, cible):
+                if not cible.relative_to(x["prive"]).as_posix().startswith(exclure_compte): n += 1
             else: r["deja"] += 1
     finally:
         for t in convertis.values():
@@ -763,7 +764,7 @@ def _finir(x):
         notes = m.get("notes") if isinstance(m.get("notes"), dict) else {}
         if notes.get("sans_cle"): r["verrouilles"] += 1
         badges_avant = (prive / "badges" / "index.json").is_file()
-        n = _placer(x, m, s, PERMIS["boss"]); r["badge_arcade"] += n
+        n = _placer(x, m, s, PERMIS["boss"], exclure_compte=PERMIS["collection"]); r["badge_arcade"] += n
         if not badges_avant and (prive / "badges" / "index.json").is_file(): r["badges"] += int(notes.get("badges") or 0)
         if notes.get("sans_semaine"): r["sans_semaine"] = True
     nds, mp = lot["nds"].get("sm64ds", "-"), lot["nds"].get("mpds", "-")
@@ -842,7 +843,7 @@ def etat(prive, references=None):
     if (prive / LUIGI).is_file() and not any(n.startswith("mp_") for n in _clips(prive / LUIGI)): c.append("mpds")
     c = applis["badges"]["conseils"]
     if not (prive / "badge-arcade/modeles/romfs/pince-standard.glb").is_file() or not _plein(prive, "sons/badge-arcade/romfs"): c.append("ba-romfs")
-    if not (prive / "badge-arcade/bornes/index.json").is_file(): c.append("ba-bornes")
+    if not (prive / "badge-arcade/bornes/index.json").is_file(): c.append("ba-bornes-data" if (prive / "cles" / CLE_3DS[0]).is_file() else "ba-bornes")
     c = applis["mii"]["conseils"]
     if not _plein(prive, "mii/corps"): c.append("corps-mii")
     if not (prive / "visiteurs/index.json").is_file() and (not (prive / "mii/corps/miiBodyM_wiiu.glb").is_file()
@@ -880,7 +881,7 @@ def _index_garde_robe(prive):
 
 def importer(source, prive):
     source, prive = os.path.realpath(source), pathlib.Path(prive)
-    r = {"mii": 0, "mii_autres": 0, "visages": 0, "cle3ds": 0, "logo_mii": 0, "musiques": 0, "sons": {}, "connus": 0, "badge_arcade": 0, "themes": 0,
+    r = {"mii": 0, "mii_autres": 0, "visages": 0, "cle3ds": 0, "aes": 0, "logo_mii": 0, "musiques": 0, "sons": {}, "connus": 0, "badge_arcade": 0, "themes": 0,
          "badges": 0, "luigi": 0, "luigi_mp": False, "casino": 0, "romfs": 0, "deja": 0, "abimes": [], "abimes_n": 0,
          "mauvaise": [], "mauvaise_n": 0, "pas_wiiu": 0, "verrouilles": 0, "autrement": 0, "autre_rom": [], "mpds_seul": False,
          "sans_semaine": False, "archives_fermees": 0, "wiiu_chiffre": 0, "inconnus": 0, "trop": 0, "refuses": 0, "audio_impossible": False, "vide": True,

@@ -633,23 +633,13 @@
   }
   try {
     if (O && !O.__pcvSonsSteamPoses && O.SteamUIStore?.m_GamepadUIAudioStore) {
-      const req = window.__pcvBridge.webpack();
-      const estPN = (x) => x?.PN?.BasicNav === 24 && typeof x.eZ?.PlayNavSound === "function";
-      let mod = null;
-      try {
-        mod = req(67758);
-      } catch (e) {
-      }
-      if (!estPN(mod)) {
-        const id = Object.keys(req.m).find((i) => /\.BasicNav=24\]="BasicNav"/.test(req.m[i].toString()));
-        mod = id && req(id);
-      }
-      if (estPN(mod)) {
+      const mod = { types: window.__pcvBridge.module("typesSons"), lecteur: window.__pcvBridge.module("sonsNavigation") };
+      if (mod.types && mod.lecteur) {
         O.__pcvSonsSteamPoses = true;
-        O.__pcvPN = mod.PN;
+        O.__pcvPN = mod.types;
         const S = O.SteamUIStore, vrai = S.m_GamepadUIAudioStore, F = (f) => new O.Function("t", `try { window.${f}(t); } catch (e) {}`);
-        mod.eZ.PlayNavSound = F("__pcvSonSteam");
-        mod.eZ.SuppressImminentNavSound = F("__pcvSonSteamTaire");
+        mod.lecteur.PlayNavSound = F("__pcvSonSteam");
+        mod.lecteur.SuppressImminentNavSound = F("__pcvSonSteamTaire");
         const W = Object.create(vrai, { PlayNavSound: { value: F("__pcvSonSteam") }, SuppressImminentNavSound: { value: F("__pcvSonSteamTaire") } });
         const lie = (k) => Object.getOwnPropertyDescriptor(Object.getPrototypeOf(vrai), k)?.get?.call(W);
         const survol = lie("OnGamepadFocusChanged"), bute = lie("OnUnhandledButtonDownEvent");

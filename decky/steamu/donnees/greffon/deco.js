@@ -138,7 +138,7 @@
   let porte = null;
   let geste = null;
   let series = [], ex = {}, poses = {};
-  let grilleOuverte = null;
+  let grilleOuverte = null, zoomAvant = null;
   const accueilVisible = () => {
     const r = document.getElementById("pcv-console");
     return !!r && !r.hidden && !!acc();
@@ -938,6 +938,7 @@
         a.fermerDossier();
         o = { ...o, case: void 0 };
       }
+      zoomAvant = a.zoom().r;
       a.decoration(true);
       grilleOuverte = a;
       const Z = a.zooms(), voulu = Math.max(RANGEES.min, Math.min(RANGEES.max, +lire(RANGEES.cle, RANGEES.depart) || RANGEES.depart)), zi = Z.findIndex((z) => z.r === voulu);
@@ -1012,8 +1013,13 @@
     setTimeout(() => {
       if (!actif) racine.hidden = true;
     }, 450);
-    if (meme) grilleOuverte.decoration(false);
+    if (meme) {
+      const i = grilleOuverte.zooms().findIndex((z) => z.r === zoomAvant);
+      if (i >= 0) grilleOuverte.zoomer(i - grilleOuverte.zoom().i);
+      grilleOuverte.decoration(false);
+    }
     grilleOuverte = null;
+    zoomAvant = null;
     if (!silence) son("retour");
   };
   fins.push(() => {

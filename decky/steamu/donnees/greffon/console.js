@@ -58,6 +58,9 @@
   const CADRE = { haut: -4, bas: -6 }, DOS_MARGE = 14;
   const ECUSSON = { taille: 0.5 }, SORTIE_MS = 260;
   const GRILLE_HAUT = 8, DEBORD_SEL = 56;
+  const CADRAGE_GRILLE = { gauche: 64, haut: 52, hautUnique: 116, barre: 98 };
+  const BADGE_BORD = 0.5;
+  const GLISSE = { duree: 250, courbe: "cubic-bezier(.3,1.2,.5,1)" };
   const ZONE_H = 2 * GRILLE_HAUT + Math.max(...ZOOMS.map((z) => z.r * z.c + (z.r - 1) * z.g));
   const IM_DEFAUT = { position: "center 18%", taille: "cover" };
   const icoEntete = (n) => window.__pcvIcones.svg(n, { attrs: 'fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"' });
@@ -69,7 +72,7 @@
   racine.id = "pcv-console";
   racine.hidden = true;
   racine.innerHTML = `<style>
-    #pcv-console { position: fixed; inset: calc(var(--u) * 98) 0 0 0; z-index: 8500; font-family: var(--pcv-police); color: var(--pcv-texte); background: var(--pcv-fond-page); overflow: hidden; }
+    #pcv-console { position: fixed; inset: calc(var(--u) * ${CADRAGE_GRILLE.barre}) 0 0 0; z-index: 8500; font-family: var(--pcv-police); color: var(--pcv-texte); background: var(--pcv-fond-page); overflow: hidden; }
     #pcv-console[hidden] { display: none; }
     #pcv-console * { box-sizing: border-box; }
     #pcv-console .titre { position: absolute; left: calc(var(--u) * 64); top: calc(var(--u) * 10); font-size: calc(var(--u) * 26); font-weight: 900; color: var(--pcv-anneau-accent, var(--pcv-cyan-plein));
@@ -82,15 +85,15 @@
     html[data-pcv-fond="image"] #pcv-console .titre { padding: calc(var(--u) * 4) calc(var(--u) * 16); margin-left: calc(var(--u) * -16); border-radius: calc(var(--u) * 20);
       background: var(--pcv-verre); box-shadow: var(--pcv-reflet), var(--pcv-ombre); text-shadow: none; }
     
-    #pcv-console { --pcv-zone-haut: calc(var(--u) * 52); --pcv-zone-h: calc(var(--u) * ${ZONE_H}); }
+    #pcv-console { --pcv-zone-haut: calc(var(--u) * ${CADRAGE_GRILLE.haut}); --pcv-zone-h: calc(var(--u) * ${ZONE_H}); }
     
-    #pcv-console.une-rangee:not(.dans-dossier) { --pcv-zone-haut: calc(var(--u) * 116); }
+    #pcv-console.une-rangee:not(.dans-dossier) { --pcv-zone-haut: calc(var(--u) * ${CADRAGE_GRILLE.hautUnique}); }
     #pcv-console.une-rangee:not(.dans-dossier) .titre { top: calc(var(--u) * 50); }
     #pcv-console.une-rangee:not(.dans-dossier) .infos { top: calc(var(--u) * 442); }
     #pcv-console .zone { touch-action: none; position: absolute; z-index: 0;    left: 0; right: 0; top: var(--pcv-zone-haut); height: var(--pcv-zone-h); }
-    #pcv-console .grille { position: absolute; left: calc(var(--u) * 64); top: calc(var(--u) * ${GRILLE_HAUT}); display: grid; grid-auto-flow: column;
+    #pcv-console .grille { position: absolute; left: calc(var(--u) * ${CADRAGE_GRILLE.gauche}); top: calc(var(--u) * ${GRILLE_HAUT}); display: grid; grid-auto-flow: column;
       grid-auto-columns: calc(var(--u) * var(--c)); gap: calc(var(--u) * var(--g));
-      transition: transform .25s cubic-bezier(.3,1.2,.5,1); will-change: transform; }   
+      transition: none; }
     
     html[data-pcv-plaque] #pcv-console:not(.dans-dossier) .zone { top: calc(var(--pcv-zone-haut) - var(--u) * ${DEBORD_SEL}); height: calc(var(--pcv-zone-h) + var(--u) * ${DEBORD_SEL}); }
     html[data-pcv-plaque] #pcv-console:not(.dans-dossier) .grille { top: calc(var(--u) * (${GRILLE_HAUT} + ${DEBORD_SEL})); }
@@ -157,9 +160,9 @@
     body.pcv-zone-jaquettes #pcv-console .sel.cel > .bdg::after { content: ""; position: absolute; inset: 0; border-radius: var(--pcv-tuile-rayon); pointer-events: none;
       box-shadow: inset 0 0 0 calc(var(--u) * var(--si, 0)) var(--pcv-anneau-accent, var(--pcv-cyan-plein)), 0 0 0 calc(var(--u) * var(--sw, 5)) var(--pcv-anneau-c), 0 0 0 calc(var(--u) * var(--sc, 10)) var(--pcv-anneau-accent, var(--pcv-cyan-plein)), 0 0 calc(var(--u) * var(--sg, 26)) 0 color-mix(in srgb, var(--pcv-anneau-accent, var(--pcv-cyan-plein)) 30%, transparent); }
     
-    #pcv-console .cel .bdg { position: absolute; inset: calc(var(--u) * var(--g) / -2 - .5px); background: center / contain no-repeat; image-rendering: pixelated; }
+    #pcv-console .cel .bdg { position: absolute; inset: calc(var(--u) * var(--g) / -2 - ${BADGE_BORD}px); background: center / contain no-repeat; image-rendering: pixelated; }
     #pcv-console .cel .bdg.grand { right: auto; bottom: auto; z-index: 2;
-      width: calc(var(--u) * var(--w) * (var(--c) + var(--g)) + 1px); height: calc(var(--u) * var(--h) * (var(--c) + var(--g)) + 1px); }
+      width: calc(var(--u) * var(--w) * (var(--c) + var(--g)) + ${2 * BADGE_BORD}px); height: calc(var(--u) * var(--h) * (var(--c) + var(--g)) + ${2 * BADGE_BORD}px); }
     
     #pcv-console .cel.dos { --dos: var(--pcv-accent, var(--pcv-cyan-plein, #2fb8ff)); }
     #pcv-console .chem { position: relative; width: 100%; height: 100%; border-radius: calc(var(--u) * var(--c) * .15); overflow: hidden;
@@ -293,7 +296,7 @@
     #pcv-console .etat:empty { display: none; }
     #pcv-console .blanc { position: absolute; inset: 0; z-index: 20; background: var(--pcv-carte); opacity: 0; pointer-events: none; transition: opacity .45s; }
     #pcv-console .blanc.on { opacity: 1; }
-  </style><style class="decal">#pcv-console .grille {}</style>
+  </style>
   <div class="titre vide"></div><div class="etat pcv-aide-rangement"></div><div class="note"></div><i class="sonde"></i>
   <div class="entete"><i class="ic"></i><b></b><small></small><button class="ren"><i>${icoEntete("crayon")}</i>${T("console.renommer")}</button><button class="sup"><i>${icoEntete("supprimer")}</i>${T("console.supprimer")}</button><button class="dec" hidden><i>${icoEntete("epingle")}</i>${T("console.decoller_badge")}</button>
     <button class="ret"><i>${icoEntete("sortie")}</i>${T("console.retour")}</button></div>
@@ -305,7 +308,6 @@
   document.body.appendChild(racine);
   window.__pcvFond?.(racine);
   const $ = (s) => racine.querySelector(s), grille = $(".grille");
-  const decalCss = $("style.decal");
   let principal = [], cases = [], vue = null, sel = 0, zi = lire("pcv-zoom", 0), porte = -1, badgeMain = null, appui = null;
   let tete = -1;
   const boutonsTete = () => [...racine.querySelectorAll(".entete button")].filter((x) => !x.hidden);
@@ -1861,22 +1863,21 @@
     if (tuilesFinies || !racine.isConnected) return;
     let cache = racine.hidden || document.hidden;
     const z = ZOOMS[zi], pas = (z.c + z.g) * (innerHeight / 800);
-    const rr = cache ? null : racine.getBoundingClientRect(), rg = cache ? null : grille.getBoundingClientRect(), larg = rr?.width || innerWidth;
-    grilleMesurable = !!(rr?.width && rr?.height && rg?.width && rg?.height);
+    const larg = innerWidth, origine2 = (vue ? cadreDossier(z).g : CADRAGE_GRILLE.gauche) * innerHeight / 800, gauche = origine2 + positionGrille(), arrivee = origine2 + pos;
     cache ||= !grilleMesurable;
     if (cache) {
       clearTimeout(rechauffe);
       window.cancelIdleCallback?.(rechauffe);
       rechauffe = 0;
     }
-    const c0 = cache ? 0 : Math.floor((rr.left - rg.left - larg * PROCHE_MARGE) / pas), c1 = cache ? -1 : Math.ceil((rr.left - rg.left + larg * (1 + PROCHE_MARGE)) / pas);
+    const c0 = cache ? 0 : Math.floor((-Math.max(gauche, arrivee) - larg * PROCHE_MARGE) / pas), c1 = cache ? -1 : Math.ceil((-Math.min(gauche, arrivee) + larg * (1 + PROCHE_MARGE)) / pas);
     const debut2 = performance.now(), zoomEnCours = debut2 < zoomFin, aPeindre = [];
     let reste = false;
     for (const el of grille.querySelectorAll(".cel.jeu > .im")) {
       const a = el.__pcvJeu;
       if (!a) continue;
       const col = Math.floor(+el.parentElement.dataset.i / z.r), pres = !cache && col >= c0 && col <= c1, avant2 = el.__pcvProche === true;
-      if (pres) el.__pcvLargeur = el.offsetWidth;
+      if (pres) el.__pcvLargeur = Math.round(forme(z).im * innerHeight / 800);
       aPeindre.push([el, a, pres, avant2]);
     }
     for (const [el, a, pres, avant2] of aPeindre) {
@@ -1921,7 +1922,10 @@
     if (entrees.some((e) => !e.contentRect.width || !e.contentRect.height)) {
       grilleMesurable = false;
       prochesPlus();
-    } else retailleId = setTimeout(prochesPlus, TUILE.tailleDelai);
+    } else {
+      grilleMesurable = true;
+      retailleId = setTimeout(prochesPlus, TUILE.tailleDelai);
+    }
   });
   retailler.observe(grille);
   window.__pcvTuilesProches?.disconnect?.();
@@ -1953,6 +1957,9 @@
     rechauffe = 0;
     clearTimeout(purgeMemoire);
     purgeMemoire = 0;
+    translation?.cancel();
+    zoomsCases.forEach((a) => a.animation.cancel());
+    zoomsCases.clear();
     cancelAnimationFrame(prochesId);
     clearTimeout(retailleId);
     retailler.disconnect();
@@ -2213,6 +2220,7 @@
   let vueFamille = null;
   window.__pcvConsoleTaille = () => {
     uLu = 0;
+    placer();
   };
   addEventListener("resize", window.__pcvConsoleTaille);
   const tuileDossier = (c) => {
@@ -2274,16 +2282,17 @@
       }
     }, { once: true });
   };
+  const mesuresGrille = (z = ZOOMS[zi]) => Object.fromEntries(Object.entries({ c: z.c, g: z.g, ...forme(z), ...selection(z, forme(z)) }).map(([k, v]) => [k, +v.toFixed(3)]));
   const dessiner = (poser2 = false, zoomSeul = false) => {
-    const z = ZOOMS[zi], f = forme(z);
+    const z = ZOOMS[zi];
     vueFamille = familleTheme();
-    for (const [k, v] of Object.entries({ c: z.c, g: z.g, ...f, ...selection(z, f) })) grille.style.setProperty("--" + k, +v.toFixed(3));
+    for (const [k, v] of Object.entries(mesuresGrille(z))) grille.style.setProperty(`--${k}`, v);
+    grille.style.setProperty("grid-template-rows", `repeat(${z.r}, calc(var(--u) * ${z.c}))`, "important");
     const cd = cadreDossier(z), zone = $(".zone");
     for (const [k, x] of [["--dos-g", cd.g], ["--dos-bord", cd.bord]]) {
       const v = x.toFixed(2);
       if (zone.style.getPropertyValue(k) !== v) zone.style.setProperty(k, v);
     }
-    grille.style.setProperty("grid-template-rows", `repeat(${z.r}, calc(var(--u) * ${z.c}))`, "important");
     racine.classList.toggle("une-rangee", zi === 0);
     if (zoomSeul && grille.children.length === cases.length) {
       const r = reserver(cases), limite2 = colonneLimite(z);
@@ -2372,19 +2381,81 @@
     const g = (innerWidth / (innerHeight / 800) - visibles(z) * (z.c + z.g) + z.g) / 2;
     return { g, bord: g - z.g / 2 };
   };
+  let translation = null, translationDe = 0, translationVers = 0;
+  let positionComposee = null;
+  const positionGrille = () => translation ? translationDe + (translationVers - translationDe) * (translation.effect.getComputedTiming().progress ?? 1) : pos;
+  window.__pcvGrillePosition = positionGrille;
+  window.__pcvGrilleConfiguration = () => `${zi}:${familleTheme()}:${innerWidth}:${innerHeight}:${vue || ""}:${sel}:${porte}:${tete}:${document.body.classList.contains("pcv-zone-jaquettes")}`;
+  const publierPosition = (x, anime = false, mouvement = false) => {
+    if (anime && x === pos) return prochesPlus();
+    const de = positionGrille();
+    translation?.cancel();
+    translation = null;
+    pos = x;
+    if (!positionComposee) {
+      positionComposee = grille.animate([], { duration: 1, fill: "both" });
+      positionComposee.pause();
+      positionComposee.currentTime = 0;
+    }
+    positionComposee.effect.setKeyframes([{ offset: 0, transform: `translateX(${x}px)`, willChange: mouvement ? "transform" : "auto" }]);
+    if (anime && de !== x) {
+      translationDe = de;
+      translationVers = x;
+      const a = translation = grille.animate([{ transform: `translateX(${de}px)` }, { transform: `translateX(${x}px)` }], { duration: GLISSE.duree, easing: GLISSE.courbe });
+      a.onfinish = () => {
+        if (translation === a) {
+          translation = null;
+          a.cancel();
+          publierPosition(pos);
+        }
+      };
+      bouger(GLISSE.duree);
+    }
+    if (!mouvement && !translation) {
+      positionComposee.commitStyles();
+      positionComposee.cancel();
+      positionComposee = null;
+    }
+    prochesPlus();
+  };
   const placer = () => {
-    const z = ZOOMS[zi];
     if (elan) {
       cancelAnimationFrame(elan.id);
       elan = null;
     }
-    if (grille.style.transform) grille.style.transform = "";
-    const t = `#pcv-console .grille { transform: translateX(calc(var(--u) * ${-decal * (z.c + z.g)})); }`;
-    if (decalCss.firstChild.data !== t) {
-      decalCss.firstChild.data = t;
-      bouger(300);
+    publierPosition(-decal * pasPx(), performance.now() >= zoomFin);
+  };
+  const rectangleCase = (i, z = ZOOMS[zi], x = positionGrille()) => {
+    const u = innerHeight / 800, f = mesuresGrille(z), d = cases[i]?.vide ? 0 : f.d, cote = (z.c + 2 * d) * u;
+    const gauche = vue ? cadreDossier(z).g : CADRAGE_GRILLE.gauche;
+    const haut = CADRAGE_GRILLE.barre + (vue || z.r !== 1 ? CADRAGE_GRILLE.haut : CADRAGE_GRILLE.hautUnique) + GRILLE_HAUT + (vue ? DOS_MARGE : 0);
+    const choisie = i === sel && porte < 0 && !racine.classList.contains("sur-tete") && document.body.classList.contains("pcv-zone-jaquettes") && !cases[i]?.vide;
+    const k = choisie ? f.sk : 1, width = cote * k, height = width;
+    const left = (gauche + Math.floor(i / z.r) * (z.c + z.g) - d) * u + x - (width - cote) / 2;
+    const top = (haut + i % z.r * (z.c + z.g) - d) * u - (height - cote) / 2;
+    return { left, top, width, height, right: left + width, bottom: top + height };
+  };
+  window.__pcvGrilleLargeur = (el) => (ZOOMS[zi].c + (el?.classList.contains("vide") ? 0 : 2 * mesuresGrille().d)) * innerHeight / 800;
+  window.__pcvGrilleBadge = (el, r) => {
+    const u = innerHeight / 800, z = ZOOMS[zi], cote = z.c * u;
+    r ||= { left: 0, top: 0, width: cote, height: cote };
+    const k = r.width / cote, bord = z.g * u / 2 + BADGE_BORD, grand = el.classList.contains("grand");
+    const width = (grand ? +el.dataset.w * (z.c + z.g) * u + 2 * BADGE_BORD : cote + 2 * bord) * k;
+    const height = (grand ? +el.dataset.h * (z.c + z.g) * u + 2 * BADGE_BORD : cote + 2 * bord) * k;
+    const left = r.left - bord * k, top = r.top - bord * k;
+    return { left, top, width, height, right: left + width, bottom: top + height };
+  };
+  const zoomsCases = /* @__PURE__ */ new Map();
+  window.__pcvGrilleRectangle = (i) => {
+    const r = rectangleCase(i), a = zoomsCases.get(i);
+    if (!a) return r;
+    const t = (document.timeline.currentTime - a.animation.startTime - a.delai) / ANIM.duree;
+    if (t >= 1) {
+      zoomsCases.delete(i);
+      return r;
     }
-    prochesPlus();
+    const k = progressionZoom(Math.max(0, t));
+    return Object.fromEntries(Object.keys(r).map((p) => [p, a.de[p] + (r[p] - a.de[p]) * k]));
   };
   const texte = (el, t) => {
     const n = el.firstChild;
@@ -2536,20 +2607,25 @@
       if (diagnosticGrille.demandes.length > 12) diagnosticGrille.demandes.shift();
     },
     aller: (n) => {
-      const avant2 = [...grille.children].map((e) => e.getBoundingClientRect());
+      const avant2 = [...grille.children].map((e, i) => window.__pcvGrilleRectangle(i));
       zi = n;
       ecrire("pcv-zoom", zi);
       infosDe = -1;
       decal = -1;
       completer(cases, minVue());
       zoomFin = performance.now() + ANIM.duree;
-      setTimeout(prochesPlus, ANIM.duree + 20);
+      setTimeout(prochesPlus, ANIM.duree + ANIM.pasMax + 20);
       window.__pcvMiiSuivre?.();
-      grille.style.transition = "none";
       dessiner(false, true);
-      void grille.offsetWidth;
-      grille.style.transition = "";
-      glisser([...grille.children], avant2);
+      const apres = [...grille.children].map((e, i) => rectangleCase(i));
+      zoomsCases.clear();
+      glisser([...grille.children], avant2, { apres, suivre: (i, animation, de, delai) => {
+        const a = { de, animation, delai };
+        zoomsCases.set(i, a);
+        animation.onfinish = () => {
+          if (zoomsCases.get(i) === a) zoomsCases.delete(i);
+        };
+      } });
       diagnosticGrille.appliques.push(n);
       if (diagnosticGrille.appliques.length > 12) diagnosticGrille.appliques.shift();
     }
@@ -2596,10 +2672,28 @@
     return { deux: () => doigts.size >= 2 || performance.now() - fin < PINCE.apres };
   };
   const ANIM = { duree: 320, courbe: "cubic-bezier(.3,1.15,.5,1)", entree: 0.82, pasMs: 14, pasMax: 220, sortie: 200 };
+  const pointsZoom = ANIM.courbe.match(/[\d.]+/g).map(Number);
+  const progressionZoom = (x) => {
+    const [x1, y1, x2, y2] = pointsZoom;
+    const bezier = (t, a, b) => 3 * (1 - t) ** 2 * t * a + 3 * (1 - t) * t * t * b + t ** 3;
+    let bas = 0, haut = 1;
+    while (haut - bas > Number.EPSILON) {
+      const t = (bas + haut) / 2;
+      if (bezier(t, x1, x2) < x) bas = t;
+      else haut = t;
+    }
+    return bezier((bas + haut) / 2, y1, y2);
+  };
+  const glissements = /* @__PURE__ */ new WeakMap();
   const vu = (r) => r && r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight;
   const glisser = (els, avant2, o = {}) => {
-    const apres = els.map((e) => e.getBoundingClientRect());
+    els.forEach((e) => {
+      glissements.get(e)?.cancel();
+      glissements.delete(e);
+    });
+    const apres = o.apres || els.map((e) => e.getBoundingClientRect());
     let n = 0;
+    const depart = o.suivre ? document.timeline.currentTime : null;
     for (const { el, r } of o.partants || []) {
       if (!vu(r) || !o.couche) continue;
       Object.assign(el.style, { position: "fixed", left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", margin: "0", pointerEvents: "none" });
@@ -2610,16 +2704,23 @@
       const a = avant2[i], b = apres[i];
       if (!vu(b)) return;
       if (!vu(a)) {
-        e.animate(
+        const delai = Math.min(ANIM.pasMax, n++ * ANIM.pasMs), animation2 = e.animate(
           [{ opacity: 0, scale: ANIM.entree }, { opacity: 1, scale: 1 }],
-          { duration: ANIM.duree, easing: ANIM.courbe, delay: Math.min(ANIM.pasMax, n++ * ANIM.pasMs), fill: "backwards" }
+          { duration: ANIM.duree, easing: ANIM.courbe, delay: delai, fill: "backwards" }
         );
+        if (o.suivre) animation2.startTime = depart;
+        glissements.set(e, animation2);
+        const width = b.width * ANIM.entree, height = b.height * ANIM.entree, left = b.left + (b.width - width) / 2, top = b.top + (b.height - height) / 2;
+        o.suivre?.(i, animation2, { left, top, width, height, right: left + width, bottom: top + height }, delai);
         return;
       }
-      e.animate(
+      const animation = e.animate(
         [{ translate: `${a.left + a.width / 2 - b.left - b.width / 2}px ${a.top + a.height / 2 - b.top - b.height / 2}px`, scale: a.width / b.width }, { translate: "none", scale: 1 }],
         { duration: ANIM.duree, easing: ANIM.courbe }
       );
+      if (o.suivre) animation.startTime = depart;
+      glissements.set(e, animation);
+      o.suivre?.(i, animation, a, 0);
     });
   };
   racine.querySelectorAll(".zoom b").forEach((b) => b.onclick = () => zoomer(+b.dataset.z));
@@ -3091,7 +3192,9 @@
     if (!d || !x) return;
     const g = grille.getBoundingClientRect(), partant = grille.cloneNode(true);
     partant.classList.add("partant");
-    const cs = getComputedStyle(grille), t = cs.transform, t0 = t === "none" ? "" : t;
+    const cs = getComputedStyle(grille), t = cs.transform, t0 = t === "none" ? "" : t, lignes = cs.gridTemplateRows;
+    for (const [k, v] of Object.entries(mesuresGrille())) partant.style.setProperty("--" + k, v);
+    partant.style.setProperty("grid-template-rows", lignes, "important");
     partant.style.left = cs.left;
     partant.style.transformOrigin = `${innerWidth / 2 - g.left}px 50%`;
     grille.after(partant);
@@ -3192,7 +3295,7 @@
     const r = (t.querySelector(".bdg.grand") || t).getBoundingClientRect(), f = t.cloneNode(true);
     f.classList.remove("sel", "porte", "pose", "prise", "cible");
     f.classList.add("fantome");
-    for (const v of grille.style) if (v.startsWith("--")) f.style.setProperty(v, grille.style.getPropertyValue(v));
+    for (const [k2, v] of Object.entries(mesuresGrille())) f.style.setProperty("--" + k2, v);
     Object.assign(f.style, { width: r.width + "px", height: r.height + "px", margin: "0" });
     f.dx = x - r.left;
     f.dy = y - r.top;
@@ -3296,8 +3399,7 @@
     return Math.max(0, Math.ceil(cases.length / z.r) - visibles(z) + 1);
   };
   const poser3d = () => {
-    grille.style.transform = `translate3d(${pos}px, 0, 0)`;
-    prochesPlus();
+    publierPosition(pos, false, true);
     bouger(100);
   };
   let bougeFin = 0;
@@ -3317,10 +3419,9 @@
   };
   const debutBalayage = (e) => {
     appui.balaye = true;
-    appui.d0 = decal < 0 ? 0 : decal;
-    appui.p0 = appui.pDepart ?? -appui.d0 * pasPx();
+    appui.p0 = appui.pDepart ?? positionGrille();
     appui.trace = [[e.timeStamp, e.clientX]];
-    grille.style.transition = "none";
+    publierPosition(appui.p0, false, true);
     appui.x0 = e.clientX;
   };
   const balayer = (e) => {
@@ -3337,10 +3438,7 @@
   const finElan = () => {
     elan = null;
     decal = Math.max(0, Math.min(decalMax(), Math.round(-pos / pasPx())));
-    grille.style.transition = "none";
-    placer();
-    void grille.offsetWidth;
-    grille.style.transition = "";
+    publierPosition(-decal * pasPx());
     const z = ZOOMS[zi], col = Math.floor(sel / z.r), c = Math.max(decal ? decal + 1 : 0, Math.min(decal + visibles(z) - 2, col));
     if (c !== col) {
       sel = Math.min(cases.length - 1, c * z.r + sel % z.r);
@@ -4293,7 +4391,7 @@
     if (focus === e.appid >>> 0) return;
     e.versJeu = (e.versJeu || 0) + 1;
     noter({ versJeu: e.versJeu, page: pageAct() });
-    window.__pcvBridge?.allerAuJeuEnCours?.();
+    window.__pcvBridge?.allerAuJeuEnCours?.(e.appid);
   };
   const lancSurveiller = () => {
     clearInterval(lancTic);
@@ -4467,7 +4565,7 @@
     if (Date.now() > fin || pageSteam(id) || EN_COURS.test(pageAct()) || window.__pcvBridge?.outilFini?.(id)) return;
     if (!tourne(id)) return void setTimeout(() => outilDevant(id, fin), 500);
     noter({ outilDevant: id });
-    window.__pcvBridge?.allerAuJeuEnCours?.();
+    window.__pcvBridge?.allerAuJeuEnCours?.(id);
   };
   const outilsVus = /* @__PURE__ */ new Set();
   const versFiche = () => {
@@ -4482,7 +4580,7 @@
     }
     if (id !== pageVoulue) pageVoulue = 0;
     if (!id || id === pageVoulue || lancRetour?.appid === id && Date.now() <= lancRetour.fin || lancModale() || !apps().has(id)) return;
-    if (Date.now() - (window.__pcvAccueilDemande || 0) < 2e3) {
+    if (fermEtat?.range || Date.now() - (window.__pcvAccueilDemande || 0) < 2e3) {
       noter({ accueil: id });
       return void window.__pcvBridge?.revenirA?.("/library/home");
     }
@@ -4528,10 +4626,7 @@
     texte: T("console.deja_texte", { nom: nomJeu(id) }),
     non: T("dispo.annuler"),
     oui: T("home.reprendre"),
-    ok: () => {
-      O.__pcvJeuReprendre?.();
-      O.SteamUIStore.NavigateToRunningApp();
-    }
+    ok: () => window.__pcvBridge?.resumeApp(id)
   });
   const fermerErreurSteam = (n = 0) => {
     const m = document.querySelector(".ModalOverlayContent.active button");
@@ -4621,12 +4716,12 @@
     fermeture.querySelectorAll("*").forEach((e) => e.getAnimations().forEach((a) => a.cancel()));
   };
   const fermCommencer = (id, raison = "demande") => {
-    if (fermEtat?.id === +id || outil(id)) return;
+    if (fermEtat?.id === +id || outil(id) || raison !== "demande" && tourne(+id)) return;
     fermNettoyer();
     lancRetirer(true, "fermeture");
     const a = O.appStore.GetAppOverviewByAppID(+id);
     if (!a) return;
-    const e = fermEtat = { id: +id, a, depuis: Date.now(), range: false };
+    const e = fermEtat = { id: +id, a, depuis: Date.now(), range: false, raison };
     setTimeout(() => {
       if (fermEtat === e && !e.range) {
         noter({ fermeture: "trop longue" });
@@ -4645,7 +4740,14 @@
   window.__pcvFermerJeu = fermCommencer;
   const fermRanger = () => {
     const e = fermEtat;
-    if (!e || e.range || window.__pcvJeuDevant) return;
+    if (!e || e.range) return;
+    if (window.__pcvBridge?.runningApp?.()) {
+      if (!tourne(e.id)) {
+        fermNettoyer();
+        window.__pcvBridge.openHome();
+      }
+      return;
+    }
     e.range = true;
     O.__pcvAller?.("accueil");
     setTimeout(() => {
@@ -4687,7 +4789,7 @@
     window.__pcvJournal?.jeux(O.SteamUIStore.RunningApps);
     const a = window.__pcvBridge?.runningApp?.();
     if (a && window.__pcvJeuDevant) {
-      if (fermEtat?.range) fermNettoyer();
+      if (fermEtat && (fermEtat.range || fermEtat.raison !== "demande" && fermEtat.id === +a.appid && tourne(+a.appid))) fermNettoyer();
       if (Date.now() - (devantDepuis ||= Date.now()) >= VU_DEVANT) fermJeu = a;
     } else devantDepuis = 0;
     if (fermJeu && !tourne(+fermJeu.appid)) {
@@ -4699,7 +4801,10 @@
   const couvrir = () => {
     const id = window.__pcvBridge?.runningApp?.()?.appid || lancRetour?.appid;
     if (!id || fermEtat || lancEtat || window.__pcvJeuDevant || window.__pcvMenuOuvert?.() || !EN_COURS.test(pageAct())) return;
-    if (fermJeu && +fermJeu.appid === +id) return fermCommencer(id, "route");
+    if (fermJeu && +fermJeu.appid === +id) {
+      if (!tourne(+id)) fermCommencer(id, "fin-running");
+      return;
+    }
     lancJeu(id, null, false, null, true);
   };
   try {

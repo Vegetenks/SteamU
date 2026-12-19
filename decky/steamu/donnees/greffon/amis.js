@@ -122,13 +122,7 @@
     // nom) ; aucun valide : Steam en crée un, comme sa page « Ajouter un ami ». "" si le service manque
     jeton: async () => {
       try {
-        const svc = O.__pcvInvitations ||= (() => {
-          const r = req();
-          for (const id of Object.keys(r.m)) if (r.m[id].toString().includes("GetFriendInviteTokens")) {
-            const s = Object.values(r(id)).find((x) => typeof x?.GetFriendInviteTokens === "function");
-            if (s) return s;
-          }
-        })();
+        const svc = window.__pcvBridge.module("invitations");
         const t = FA().FriendStore.m_CMInterface.GetServiceTransport(), v = (await svc.GetFriendInviteTokens(t, {})).Body().toObject().tokens?.find((x) => x.valid);
         return v?.invite_token || (await svc.CreateFriendInviteToken(t, { invite_duration: String(30 * 86400) })).Body().toObject().invite_token || "";
       } catch (e) {
@@ -136,7 +130,6 @@
       }
     }
   };
-  const req = () => window.__pcvBridge.webpack();
   const heure = (rt) => {
     if (!rt) return "";
     const d = new Date(rt * 1e3), j = Math.round(((/* @__PURE__ */ new Date()).setHours(0, 0, 0, 0) - new Date(rt * 1e3).setHours(0, 0, 0, 0)) / 864e5);
@@ -916,20 +909,14 @@
     essayer();
   };
   try {
-    const r = req();
-    let P2 = O.__pcvChatAmi;
-    if (!P2) for (const id of Object.keys(r.m)) {
-      if (!r.m[id].toString().includes("AckChatMsgOnServer(")) continue;
-      P2 = Object.values(r(id)).find((x) => typeof x?.prototype?.OnReceivedNewMessage === "function" && x.prototype.AckChatMsgOnServer)?.prototype;
-      if (P2) break;
-    }
+    const P2 = O.__pcvChatAmi || window.__pcvBridge.module("chatAmi")?.prototype;
     if (P2) {
       O.__pcvChatAmi = P2;
       P2.__pcvRecevoir = recevoir;
       if (!P2.__pcvOrig) {
         P2.__pcvOrig = P2.OnReceivedNewMessage;
-        P2.OnReceivedNewMessage = function(m, ...r2) {
-          const v = P2.__pcvOrig.call(this, m, ...r2);
+        P2.OnReceivedNewMessage = function(m, ...r) {
+          const v = P2.__pcvOrig.call(this, m, ...r);
           try {
             P2.__pcvRecevoir?.(this, m);
           } catch (e) {

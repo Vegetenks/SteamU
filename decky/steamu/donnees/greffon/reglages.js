@@ -528,8 +528,8 @@
     return true;
   };
   const corpsVu = () => {
-    const l = [...document.querySelectorAll(".DialogContentTransition .DialogBody")], v = l.filter(entrante);
-    return v[v.length - 1] || l[l.length - 1];
+    const colonne = document.querySelector("{{PagedSettingDialog_ContentColumn@PagedSettingsDialog_PageList}}"), l = [...(colonne || document).querySelectorAll(".DialogContentTransition .DialogBody")], v = l.filter(entrante);
+    return v[v.length - 1] || l[l.length - 1] || colonne;
   };
   window.__pcvReglages.corps = corpsVu;
   let sigTuiles = "";

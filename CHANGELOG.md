@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.3.4 (2026-12-18)
+
+- The home screen scrolls smoothly again, by touch and with the controller, even at low power (#57).
+- Zooming the grid with LB and RB no longer overlaps two sizes when you press quickly in a row.
+- Opening the keyboard or the Library during a game no longer shows "Closing…": only a game that really closes shows it (#49, #56).
+- With two games running, "Resume" on a game's tile on the home screen brings back that game, and closing one of them opens the HOME menu on the other (#45).
+- "More options" in the Start menu opens again (#59) and the focused tile stays sharp (#60).
+- Badge Arcade import: the guide and the import message say which files bring the badges (#51).
+- Fixes for the Steam client of December 16: controller configurator, Settings, plugin icons, Joy-Con.
+
 ## v0.3.3 (2026-12-17)
 
 - The plaza runs smoothly again with the Steam client of December 16: SteamU no longer searches Steam's modules over and over.

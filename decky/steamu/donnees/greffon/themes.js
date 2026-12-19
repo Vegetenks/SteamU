@@ -2151,6 +2151,7 @@
     const jeuDevant = window.__pcvJeuDevant === true;
     for (const d of decors) {
       if (!d.cv.isConnected) {
+        d.taille.disconnect();
         decors.delete(d);
         eteindre(d);
         d.anim?.cancel?.();
@@ -2164,12 +2165,12 @@
         continue;
       }
       const lancNeuf = d.hote.id === "pcv-lancement" && d.vu !== !d.hote.hidden;
-      if (t - d.verif > 500 && !window.__pcvLancement?.etat?.() || d.vu === void 0 || lancNeuf) {
+      if (!window.__pcvGrilleBouge?.() && (t - d.verif > 500 && !window.__pcvLancement?.etat?.() || d.vu === void 0 || lancNeuf)) {
         d.verif = t;
         d.vu = vivant && visible(d.hote);
         d.ech = d.apercu ? 1 : R.fondEchelle || 1;
-        d.w = Math.round(d.cv.clientWidth * d.ech);
-        d.h = Math.round(d.cv.clientHeight * d.ech);
+        d.w = Math.round(d.largeur * d.ech);
+        d.h = Math.round(d.hauteur * d.ech);
         const p = !d.apercu && pleine(d.hote);
         if (p !== d.plein) {
           d.plein = p;
@@ -2251,7 +2252,10 @@
   fins.push(() => {
     cancelAnimationFrame(boucleId);
     clearTimeout(attente);
-    decors.forEach((d) => d.anim?.cancel?.());
+    decors.forEach((d) => {
+      d.taille.disconnect();
+      d.anim?.cancel?.();
+    });
     decors.clear();
     removeEventListener("pcv-charge", relire);
   });
@@ -2259,6 +2263,7 @@
     if (!hote2) return null;
     const dans2 = hote2.shadowRoot || hote2;
     for (const d2 of decors) if (d2.hote === hote2) {
+      d2.taille.disconnect();
       montrer(d2, 0);
       d2.anim?.cancel?.();
       decors.delete(d2);
@@ -2278,6 +2283,15 @@
       off = 0;
     }
     const d = { hote: hote2, cv, off, x: off ? null : cv.getContext("2d"), espace: o.espace, theme: o.theme, apercu: o.apercu, cle: "", verif: 0, der: 0 };
+    d.largeur = d.hauteur = 0;
+    d.taille = new ResizeObserver(([e]) => {
+      if (!e) return;
+      d.largeur = e.contentRect.width;
+      d.hauteur = e.contentRect.height;
+      d.vu = void 0;
+      relancer();
+    });
+    d.taille.observe(cv);
     d.plein = !d.apercu && pleine(hote2);
     cv.classList.toggle("pcv-fond-plein", d.plein);
     decors.add(d);

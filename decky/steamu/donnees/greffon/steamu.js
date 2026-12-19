@@ -169,7 +169,11 @@
       `  SD \u25B6 gm9 \u25B6 out \u25B6 romfs
   SD \u25B6 gm9 \u25B6 out \u25B6 boot9.bin
            \u2193
-   [ ${imp} ]`
+   [ ${imp} ]`,
+      "",
+      "",
+      "",
+      ""
     ] },
     { id: "sons3ds", c: "#2fb8ff", ico: ICO.sons, pret: true, schemas: [
       "  \u266A \u2026.flac  \u2026.wav  \u2026.ogg  \u2026.mp3\n  \u266A \u2026.bcstm",
@@ -413,6 +417,7 @@
     
     #pcv-steamu :is(.liste, .apparence > .reglages) { padding: var(--pcv-marge-ombre); margin: calc(var(--pcv-marge-ombre) * -1); scroll-padding: var(--pcv-marge-ombre); pointer-events: none;
       -webkit-mask-image: var(--pcv-masque-marge); mask-image: var(--pcv-masque-marge); } #pcv-steamu :is(.liste, .apparence > .reglages) > * { pointer-events: auto; }
+    #pcv-steamu .apparence > .reglages { margin-block: 0; }
     #pcv-steamu .ligne { flex: none; height: calc(var(--u) * 44); border-radius: calc(var(--u) * 22); padding: 0 calc(var(--u) * 22); font-size: calc(var(--u) * 19); justify-content: space-between; box-shadow: var(--pcv-reflet); }
     #pcv-steamu .ligne b { font-weight: 900; } #pcv-steamu .ligne b i { font-style: normal; color: var(--pcv-cyan-plein, #2fb8ff); padding: 0 calc(var(--u) * 8); }
     #pcv-steamu .info { margin: 0; font-size: calc(var(--u) * 17); font-weight: 800; line-height: 1.3; color: var(--t2); }
@@ -557,12 +562,12 @@
     }
     return svg || `<small>${esc(url)}</small>`;
   };
-  const dessinerSchema = (sc) => !sc.qr ? `<pre>${esc(sc)}</pre>` : `<div class="schema-qr"><pre>${esc(sc.texte)}</pre>${sc.qr.map(([cle, url]) => `<figure><div class="code">${codeQR(url)}</div><figcaption>${T(cle)}</figcaption></figure>`).join("")}</div>`;
+  const dessinerSchema = (sc) => !sc ? "" : !sc.qr ? `<pre>${esc(sc)}</pre>` : `<div class="schema-qr"><pre>${esc(sc.texte)}</pre>${sc.qr.map(([cle, url]) => `<figure><div class="code">${codeQR(url)}</div><figcaption>${T(cle)}</figcaption></figure>`).join("")}</div>`;
   const dessinerGuideInterne = () => {
     const g = guide(), n = S.etape + 1, total = g.schemas.length, pr = `steamu.guide.${g.id}.prudence`;
     return `<div class="guide"><div class="tete"><i class="pastille" style="--c:${g.c}">${ico(g.ico)}</i>${T(`steamu.guide.${g.id}.titre`)}${bientot(g)}<small>${T("steamu.guide.etape", { n, total })}</small></div>
       <div class="pas"><div class="num">${n}</div><p>${T(`steamu.guide.${g.id}.${n}`)}</p></div>${dessinerSchema(g.schemas[S.etape])}
-      <div class="pied"><button class="bouton" data-a="retour-import">${touche(2)}${T("touche.retour")}</button><span class="prudence">${T(pr) === pr ? T("steamu.guide.prudence") : T(pr)}</span>
+      <div class="pied"><button class="bouton" data-a="retour-import">${touche(2)}${T("touche.retour")}</button>${T(pr) !== pr ? `<span class="prudence">${T(pr)}</span>` : g.schemas[S.etape] ? `<span class="prudence">${T("steamu.guide.prudence")}</span>` : ""}
         <button class="bouton" data-a="avant">\u25C0</button><button class="bouton" data-a="apres">${touche(1)}${n < total ? "\u25B6" : T("touche.terminer")}</button></div></div>`;
   };
   const dessinerImport = () => `<div class="vue import${S.og === "import" ? " on" : ""}"><div class="imp-corps">${S.vueImport === "guide" ? dessinerGuideInterne() : dessinerImportListe()}</div></div>`;
@@ -1576,6 +1581,7 @@
     if (r.mii_autres) l.push(T("steamu.import.autres", { n: r.mii_autres }));
     if (r.visages) l.push(T("steamu.import.visages"));
     if (r.cle3ds) l.push(T("steamu.import.cle"));
+    if (r.aes) l.push(T("steamu.import.aes"));
     if (r.logo_mii) l.push(T("steamu.import.logo_mii"));
     for (const [f, n] of Object.entries(r.sons || {})) if (n) l.push(T("steamu.import.sons." + f, { n }));
     if (r.connus) l.push(T("steamu.import.connus", { n: r.connus }));
@@ -1596,6 +1602,7 @@
     if (r.wiiu_chiffre) l.push(T("steamu.import.wiiuchiffre"));
     if (r.archives_fermees) l.push(T("steamu.import.archivefermee", { n: r.archives_fermees }));
     if (r.sans_semaine) l.push(T("steamu.import.sanssemaine"));
+    if (r.badge_arcade && r.badges === 0) l.push(T("steamu.import.sansbadges"));
     if (r.audio_impossible) l.push(r.audio_outils?.length ? T("steamu.import.audio_outils", { outils: r.audio_outils.join(", ") }) : T(r.audio_erreur === "analyse" ? "steamu.import.audio_analyse" : "steamu.import.audio_references"));
     if (r.abimes?.length) l.push(T("steamu.import.abimes", { noms: r.abimes.join(", ") + (r.abimes_n > r.abimes.length ? "\u2026" : "") }));
     if (r.inconnus) l.push(T("steamu.import.inconnus", { n: r.inconnus }));

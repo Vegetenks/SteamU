@@ -489,7 +489,7 @@ def poser_avant_connexion(DOSSIER, cibles, carte, journal):
         v_page, s_page = deja(c, "theme-clair")
         if v_page != v_theme and evaluer(c, poser_style("theme-clair", theme, v_theme)): journal("thème (avant connexion) →", t)
         if s_page == version: continue
-        evaluer(c, GREFFON_JS)
+        evaluer(c, GREFFON_JS + ";window.__pcvGreffon.empreinte = " + json.dumps(version))
         for n, (code, _) in scripts.items():
             erreur = evaluer(c, code, erreur=True)[1]
             if erreur: journal("greffon : erreur à la pose de", n, "(avant connexion) →", t, ":", erreur[:160])
@@ -614,7 +614,7 @@ def boucle(DOSSIER, ecrire=None):
                 if v_page != v_theme and evaluer(c, poser_style("theme-clair", theme, v_theme)): journal("thème →", t)
                 if liste and s_page != v_scripts:
                     secours.posee(); poses = etat_scripts[t] = {}
-                    evaluer(c, GREFFON_JS)   
+                    evaluer(c, GREFFON_JS + ";window.__pcvGreffon.empreinte = " + json.dumps(v_scripts))   
                     try:
                         for n in liste:
                             if secours.pause or arreter: break

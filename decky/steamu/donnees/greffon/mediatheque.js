@@ -33,8 +33,8 @@
     for (const s of l) {
       const g = String(s.strGameID);
       if (!par.has(g)) {
-        const a = appDe(g), steam2 = !a && appidDe(g) === CLIENT_STEAM;
-        par.set(g, { id: g, a, steam: steam2, nom: a?.display_name || s.strShortcutName || T(steam2 ? "steam" : "jeu_inconnu"), l: [] });
+        const a = appDe(g), steam = !a && appidDe(g) === CLIENT_STEAM;
+        par.set(g, { id: g, a, steam, nom: a?.display_name || s.strShortcutName || T(steam ? "steam" : "jeu_inconnu"), l: [] });
       }
       par.get(g).l.push(s);
     }
@@ -91,19 +91,8 @@
     peindreVision();
     if (premiere) window.__pcvApparition?.(m.$(".menus"), false, ".visionneuse");
   };
-  const steam = (motif, test) => {
-    try {
-      const r = window.__pcvBridge.webpack();
-      for (const id of Object.keys(r.m)) {
-        if (!String(r.m[id]).includes(motif)) continue;
-        for (const v of Object.values(r(id) || {})) if (test(v)) return v;
-      }
-    } catch (x) {
-    }
-    return null;
-  };
-  const versSteam = () => steam("strShortcutName", (v) => typeof v === "function" && /type:"screenshot"/.test(String(v)));
-  const feuilleDePartage = () => steam("ScreenshotUploader_SaveImage", (v) => typeof v === "function" && /showConfirmationOverride/.test(String(v)));
+  const versSteam = () => window.__pcvBridge.module("menuCapture");
+  const feuilleDePartage = () => window.__pcvBridge.module("partageCapture");
   const S = () => O.SteamClient.Screenshots, ou = () => m.$(".cel.sel, .visionneuse img") || document.body;
   const appel = (methode, ...a) => window.__pcvBridge.callPlugin(window.__pcvGreffon.nom, methode, ...a);
   let finPartage = 0, suiviPartage = 0, avalerMenu = false;
@@ -220,7 +209,7 @@
     .visionneuse .fleche-v { position:absolute;top:50%;transform:translateY(-50%);width:${u(64)};height:${u(64)};border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:${u(28)};color:var(--pcv-texte); }
     .visionneuse .fleche-v.g { left:${u(24)}; } .visionneuse .fleche-v.g svg { transform:scaleX(-1); } .visionneuse .fleche-v.d { right:${u(24)}; }`,
     // la porte : toutes les captures ; une étagère par jeu (sa jaquette, puis ses captures), du plus récent
-    porte: () => ({ liste: toutes, titre: T("toutes"), nombre: T(new Intl.PluralRules(window.__pcvLocale?.() || "fr-FR").select(toutes.length) === "one" ? "une" : "nb", { n: toutes.length }), ouvrir: () => ouvrirGrille(toutes, T("toutes"), true) }),
+    porte: () => ({ liste: toutes, titre: T("toutes"), nombre: T(window.__pcvPluriel(toutes.length, "une", "nb"), { n: toutes.length }), ouvrir: () => ouvrirGrille(toutes, T("toutes"), true) }),
     chargement: () => chargement,
     avant: () => message() ? `<div class="message" role="status">${chargement ? window.__pcvChargement.html() : ""}${e(message())}</div>` : "",
     etageres: () => jeux.map((j) => ({

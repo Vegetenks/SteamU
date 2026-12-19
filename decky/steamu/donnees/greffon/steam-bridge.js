@@ -5,7 +5,9 @@ try {
 try {
   const S = (window.opener || window).SteamClient;
   window.__pcvAbonnementJeuDevant = S?.System?.UI?.RegisterForFocusChangeEvents?.((e) => {
-    const id = Number(e?.focusedApp?.appid) >>> 0, devant = !!id && id !== 769 && id === Number(window.__pcvBridge?.runningApp()?.appid) >>> 0;
+    const O = window.opener || window, id = Number(e?.focusedApp?.appid) >>> 0;
+    const devant = !!id && id !== 769 && !!window.__pcvBridge?.runningApps()?.some((a) => +a.appid >>> 0 === id);
+    if (devant) O.__pcvJeuActif = id;
     if (devant !== !!window.__pcvJeuDevant) {
       window.__pcvJeuDevant = devant;
       window.dispatchEvent(new CustomEvent("pcv-jeu-devant", { detail: devant }));
@@ -423,6 +425,11 @@ window.__pcvApparition = /* @__PURE__ */ (() => {
 }
 window.__pcvBridge = (() => {
   const O = window.opener || window;
+  const versionCaches = window.__pcvGreffon?.empreinte ?? window.__pcvGreffon?.nouveautes?.version;
+  if (O.__pcvVersionCaches !== versionCaches) {
+    for (const cle of ["Req", "Modules", "ModulesManquants", "ViteExports", "Unifideck", "BatterieSysteme", "ReseauSysteme", "DeckyInstalles", "LogoOfficiel"]) delete O["__pcv" + cle];
+    O.__pcvVersionCaches = versionCaches;
+  }
   const req = () => O.__pcvReq || (O.__pcvReq = O.webpackChunksteamui ? (() => {
     let r;
     O.webpackChunksteamui.push([[/* @__PURE__ */ Symbol("pcv-bridge")], {}, (q) => {
@@ -451,7 +458,10 @@ window.__pcvBridge = (() => {
     const texte = (v) => {
       try {
         if (typeof v === "function") return src.call(v);
-        if (v && typeof v === "object") return (typeof v.constructor === "function" && v.constructor !== Object ? src.call(v.constructor) : "") + " " + Object.keys(v).join(" ");
+        if (v && typeof v === "object") return (typeof v.constructor === "function" && v.constructor !== Object ? src.call(v.constructor) : "") + " " + Object.keys(v).map((k) => {
+          const d = Object.getOwnPropertyDescriptor(v, k);
+          return k + (typeof d?.value === "function" ? " " + src.call(d.value) : "");
+        }).join(" ");
       } catch (e) {
       }
       return "";
@@ -476,22 +486,81 @@ window.__pcvBridge = (() => {
   };
   const viteExports = () => {
     if (O.__pcvViteExports || !O.performance) return;
-    O.__pcvViteExports = [];
+    const exports = O.__pcvViteExports = [];
     const urls = new Set(O.performance.getEntriesByType("resource").map((e) => e.name).filter((u) => /\/chunk~[^/?#]+\.js(\?|$)/.test(u)));
-    for (const u of urls) import(u).then((ns) => O.__pcvViteExports.push(ns), () => {
+    for (const u of urls) import(u).then((ns) => exports.push(ns), () => {
     });
   };
   const found = O.__pcvModules ||= {};
   const manquants = O.__pcvModulesManquants ||= /* @__PURE__ */ new Map(), ATTENTE_MODULE = 1e3;
-  const findModule = (key, signature, test) => {
-    if (found[key] != null) return found[key];
+  const formeToast = (f) => {
+    const s = Function.prototype.toString.call(f).slice(0, 400);
+    if (!s.includes("eType")) return null;
+    return /\{[^{}=]*\bgroup:[\w$]+[^{}=]*\}=/.test(s) ? "group" : /\{[^{}=]*\bnotification:[\w$]+[^{}=]*\}=/.test(s) ? "notification" : null;
+  };
+  const sourceFonction = (v) => Function.prototype.toString.call(v).replace(/`/g, '"');
+  const RECHERCHES = {
+    flou: ["SetForceSuppressBlur", (v) => typeof v?.SetForceSuppressBlur === "function" && typeof v?.SetBlurEnabled === "function"],
+    gamescope: ["SetBlurParams", (v) => typeof v?.SetBlurParams === "function" && typeof v?.GetState === "function"],
+    steamos: ["SwitchToDesktop", (v) => typeof v?.SwitchToDesktop === "function" && typeof v?.GetState === "function"],
+    audioDirection: ["AllOutput", (v) => typeof v?.Input === "number" && typeof v?.Output === "number"],
+    navigation: ["GetShowingLockScreen", (v) => typeof v?.GetShowingLockScreen === "function"],
+    notifications: ["m_rgNotificationRollups", (v) => Array.isArray(v?.m_rgNotificationRollups)],
+    plateauNotifications: [["m_rgNotificationTray", "GetNotificationsInTray"], (v) => typeof v?.GetNotificationsInTray === "function"],
+    fileToasts: [["PopNextToastNotification(", "ClearAllToastNotifications(){"], (v) => typeof v?.PopNextToastNotification === "function"],
+    contenuToast: ["k_ESteamNotificationType_", (v, x) => typeof v === "function" && v === (Object.values(x).find((f) => typeof f === "function" && formeToast(f) === "group") || Object.values(x).find((f) => typeof f === "function" && formeToast(f) === "notification"))],
+    souhaits: ["Wishlist.GetWishlistSortedFiltered#1", (v) => typeof v?.RemoveFromWishlist === "function" && typeof v?.GetWishlistSortedFiltered === "function"],
+    preferencesMagasin: ["Store.GetStorePreferences#1", (v) => typeof v?.GetStorePreferences === "function"],
+    menuCapture: ["strShortcutName", (v) => typeof v === "function" && /type:\s*"screenshot"/.test(sourceFonction(v))],
+    partageCapture: ["ScreenshotUploader_SaveImage", (v) => typeof v === "function" && v.length === 0 && /useCallback/.test(sourceFonction(v)) && /showConfirmationOverride/.test(sourceFonction(v)) && /screenshot:/.test(sourceFonction(v)) && /summoningElement:/.test(sourceFonction(v))],
+    invitations: ["GetFriendInviteTokens", (v) => typeof v?.GetFriendInviteTokens === "function"],
+    chatAmi: ["AckChatMsgOnServer(", (v) => typeof v?.prototype?.OnReceivedNewMessage === "function" && typeof v.prototype.AckChatMsgOnServer === "function"],
+    sonsNavigation: ["BasicNav", (v) => typeof v?.PlayNavSound === "function"],
+    typesSons: ["BasicNav", (v) => v?.BasicNav === 24],
+    bt: ["SetDiscovering", (v) => typeof v?.SetDiscovering === "function" && typeof v?.Pair === "function" && typeof v?.GetDeviceDetails === "function"],
+    settingsWriter: ["BinaryWriter", (f) => typeof f === "function" && /BinaryWriter[\s\S]*SetSetting\(/.test(String(f))],
+    perf: ["SetGameSpecificProfileEnabled", (v) => typeof v?.Get === "function" && typeof v.Get()?.SetFPSLimit === "function"],
+    activer: ["RegisterCDKey", (f, x) => {
+      if (typeof f !== "function" || f.length !== 1) return false;
+      const m = /return\s+[\w$]+\([\s\S]*(?:\.jsx\)?|jsx)\(([\w$]+),\{\}\),[\w$]+,\{\}\)/.exec(sourceFonction(f));
+      if (!m) return false;
+      const dialogue = x[m[1]];
+      return typeof dialogue === "function" ? ["RegisterCDKey", "#Settings_Library_ProdKey_EnterProductCode"].every((jeton) => sourceFonction(dialogue).includes(jeton)) : !req()?.vite;
+    }],
+    veille: ["ForceScreensaver", (v) => typeof v?.ForceScreensaver === "function"],
+    libraryContextMenu: ["GetPrimaryActionMenuItem", (v) => typeof v === "function" && v.length === 1 && /^function\b/.test(sourceFonction(v)) && /navigator:\s*[\w$]+,\s*instance:\s*[\w$]+,\s*\.\.\.[\w$]+/.test(sourceFonction(v))],
+    libraryContextOptions: ["GetPrimaryActionMenuItem", (v) => typeof v === "function" && v.length === 0 && /\breturn\s*\{[^{}]*\bstrClassName\s*:/.test(sourceFonction(v)) && (/\bbFitToWindow\s*:\s*(?:!0|true)/.test(sourceFonction(v)) || /LibraryContextMenu/.test(sourceFonction(v)))],
+    showContextMenu: ["CreateContextMenuInstance", (v) => typeof v === "function" && v.length >= 2 && sourceFonction(v).includes(".GetContextMenuManagerFromWindow") && sourceFonction(v).includes(".CreateContextMenuInstance(")],
+    reactCreateElement: ["react.transitional.element", (v, x) => v === x.createElement && typeof x.useState === "function"],
+    etapeTelech: ["k_EAppUpdateProgress_Download", (v) => typeof v?.k_EAppUpdateProgress_Download === "number"],
+    cacheMagasin: ["async QueueAppRequest(", (v) => typeof v?.Get === "function" && typeof v.Get()?.QueueAppRequest === "function"],
+    audio: ["m_mapAudioDevices", (v) => typeof v?.m_mapAudioDevices?.get === "function"],
+    createRoot: ["createRoot", (v, x) => typeof v === "function" && v === x.createRoot || typeof v?.createRoot === "function"],
+    "global:settingsStore": ["UpdateFriendSetting", (v) => typeof (v?.prototype || v)?.UpdateFriendSetting === "function" && typeof (v?.prototype || v)?.ToggleNotificationPreference === "function"],
+    "global:SystemStoragStore": ["SystemStoragStore", (v) => typeof v?.Get === "function" && "s_Singleton" in v && sourceFonction(v).includes("SystemStoragStore")],
+    "global:SystemPowerStore": ["SystemPowerStore", (v) => typeof v?.Get === "function" && "s_Singleton" in v && sourceFonction(v).includes("SystemPowerStore")],
+    "global:SystemNetworkStore": ["SystemNetworkStore", (v) => typeof v?.Get === "function" && "s_Singleton" in v && sourceFonction(v).includes("SystemNetworkStore")]
+  };
+  const etatsRecherches = /* @__PURE__ */ new Map();
+  const resultatRecherche = (cle, valeur) => {
+    const trouve = valeur != null;
+    if (window.__pcvJournal && etatsRecherches.get(cle) !== trouve) {
+      etatsRecherches.set(cle, trouve);
+      window.__pcvJournal.noter("recherche", { cle, trouve });
+    }
+    return valeur;
+  };
+  const findModule = (key) => {
+    const [signature, test] = RECHERCHES[key];
+    if (found[key] != null) return resultatRecherche(key, found[key]);
     const maintenant = Date.now();
-    if (maintenant - (manquants.get(key) ?? -Infinity) < ATTENTE_MODULE) return null;
+    if (maintenant - (manquants.get(key) ?? -Infinity) < ATTENTE_MODULE) return resultatRecherche(key, null);
     manquants.set(key, maintenant);
     const r = req();
-    if (!r) return null;
+    if (!r) return resultatRecherche(key, null);
+    const motifs = [].concat(signature);
     for (const id of Object.keys(r.m)) {
-      if (!String(r.m[id]).includes(signature)) continue;
+      if (!motifs.every((motif) => String(r.m[id]).includes(motif))) continue;
       let x;
       try {
         x = r(id);
@@ -503,23 +572,27 @@ window.__pcvBridge = (() => {
         try {
           if (test(v, x)) {
             manquants.delete(key);
-            return found[key] = v;
+            return resultatRecherche(key, found[key] = v);
           }
         } catch (e) {
         }
       }
     }
-    return null;
+    return resultatRecherche(key, null);
   };
   const globalStore = (name) => {
-    if (O[name]) return O[name];
-    const cle = "global:" + name, maintenant = Date.now();
-    if (maintenant - (manquants.get(cle) ?? -Infinity) < ATTENTE_MODULE) return void 0;
+    const cle = "global:" + name;
+    if (O[name]) {
+      manquants.delete(cle);
+      return resultatRecherche(cle, O[name]);
+    }
+    const [signature, test] = RECHERCHES[cle], maintenant = Date.now();
+    if (maintenant - (manquants.get(cle) ?? -Infinity) < ATTENTE_MODULE) return resultatRecherche(cle, void 0);
     manquants.set(cle, maintenant);
     const r = req();
-    if (!r) return void 0;
+    if (!r) return resultatRecherche(cle, void 0);
     for (const id of Object.keys(r.m)) {
-      if (!String(r.m[id]).includes("window." + name + "=")) continue;
+      if (!String(r.m[id]).includes(signature)) continue;
       let x;
       try {
         x = r(id);
@@ -528,19 +601,23 @@ window.__pcvBridge = (() => {
       }
       for (const v of Object.values(x || {})) {
         try {
-          if (typeof v?.Get === "function" && "s_Singleton" in v) {
-            v.Get();
-            if (O[name]) return O[name];
+          if (test(v)) {
+            const magasin = typeof v.Get === "function" ? v.Get() : v;
+            if (O[name] || magasin) {
+              manquants.delete(cle);
+              return resultatRecherche(cle, O[name] || magasin);
+            }
           }
         } catch (e) {
         }
       }
     }
-    return O[name];
+    return resultatRecherche(cle, O[name]);
   };
-  const bt = () => findModule("bt", "SetDiscovering", (v) => typeof v?.SetDiscovering === "function" && typeof v?.Pair === "function" && typeof v?.GetDeviceDetails === "function");
-  const settingsWriter = () => findModule("settingsWriter", "BinaryWriter", (f) => typeof f === "function" && /BinaryWriter[\s\S]*SetSetting\(/.test(String(f)));
+  const bt = () => findModule("bt");
+  const settingsWriter = () => findModule("settingsWriter");
   const clientSettings = () => globalStore("settingsStore")?.m_ClientSettings;
+  const diagnosticRecherches = () => Object.keys(RECHERCHES).filter((cle) => !(cle.startsWith("global:") ? globalStore(cle.slice(7)) : findModule(cle)));
   const menuStore = () => {
     try {
       return O.SteamUIStore.WindowStore.GamepadUIMainWindowInstance.MenuStore;
@@ -561,21 +638,12 @@ window.__pcvBridge = (() => {
     // (17/12) LA recherche d'un module de Steam par la forme de son code, pour tout le greffon : résultat gardé (O.__pcvModules[cle])
     // et absences temporisées ; ne jamais parcourir webpack() soi-même (test acces-require.cjs)
     module: findModule,
-    // createRoot de react-dom/client (dessiner un élément React hors de l'arbre de Steam) : dans webpack, le gros module de
-    // react-dom ; dans Vite, l'objet { default, createRoot } d'un morceau
-    createRoot: () => O.__pcvCreerRacine ||= (() => {
-      const r = req();
-      if (!r) return void 0;
-      for (const id of Object.keys(r.m)) {
-        if (r.vite) {
-          const v = Object.values(r(id)).find((x) => typeof x?.createRoot === "function");
-          if (v) return v.createRoot;
-          continue;
-        }
-        const s = r.m[id].toString();
-        if (s.length > 5e4 && s.includes("react.dev/errors") && s.includes("createRoot") && r(id).createRoot) return r(id).createRoot;
-      }
-    })(),
+    magasin: globalStore,
+    diagnosticRecherches,
+    createRoot: () => {
+      const v = findModule("createRoot");
+      return typeof v === "function" ? v : v?.createRoot;
+    },
     // Contrats pour nos écrans : données simples, jamais un objet observable de Steam ni son DOM.
     // null signifie « profil pas encore disponible » ; un avatar vide est une valeur valide.
     compteCourant: () => {
@@ -875,23 +943,22 @@ window.__pcvBridge = (() => {
       }
     },
     // the app running in the foreground (null if none) ; appOverview() : its full card (name, playtime, images...)
-    runningApp: () => {
+    runningApps: () => {
       try {
-        return O.SteamUIStore.RunningApps.find((a) => !O.__pcvOutilsFinis?.has(+a.appid)) || null;
+        return O.SteamUIStore.RunningApps.filter((a) => !O.__pcvOutilsFinis?.has(+a.appid));
       } catch (e) {
-        return null;
+        return [];
       }
+    },
+    runningApp: () => {
+      const apps = window.__pcvBridge.runningApps();
+      return apps.find((a) => +a.appid >>> 0 === O.__pcvJeuActif) || apps[0] || null;
     },
     outilFini: (appid) => !!O.__pcvOutilsFinis?.has(+appid),
     // la page « jeu en cours » de Steam (celle de « Reprendre ») : sa fenêtre passe devant dès qu'elle existe
-    allerAuJeuEnCours: () => {
-      try {
-        O.SteamUIStore.NavigateToRunningApp();
-      } catch (e) {
-      }
-    },
+    allerAuJeuEnCours: (appid) => window.__pcvBridge.resumeApp(appid ?? window.__pcvBridge.runningApp()?.appid),
     // (13/11) le magasin des performances de Steam (limite d'images), trouvé comme dans acces-rapide.js (même clé, même cache)
-    perf: () => findModule("perf", "SetGameSpecificProfileEnabled", (v) => typeof v?.Get === "function" && typeof v.Get()?.SetFPSLimit === "function")?.Get(),
+    perf: () => findModule("perf")?.Get(),
     appOverview: (appid) => {
       try {
         return O.appStore.GetAppOverviewByAppID(appid) || null;
@@ -913,6 +980,12 @@ window.__pcvBridge = (() => {
       } catch (e) {
       }
     },
+    openHome: () => {
+      try {
+        menuStore()?.OpenSideMenu(1);
+      } catch (e) {
+      }
+    },
     // switches the tab shown inside the Quick Access side menu (0..N, Steam's own tab indices)
     openQuickAccessTab: (index) => {
       try {
@@ -927,18 +1000,23 @@ window.__pcvBridge = (() => {
       }
     },
     // brings a running app's window to the front (used for "open the app" from a notification/media player card)
-    resumeApp: (appid) => {
+    resumeApp: async (appid) => {
       try {
-        const id = String(appid), a = O.SteamClient.Apps;
-        if (typeof a.RaiseWindowForGame === "function") return a.RaiseWindowForGame(id);
-        return a.NavigateToRunningApp?.(id);
+        const id = +appid >>> 0;
+        if (!id) return;
+        if (await O.__pcvJeuReprendre?.(false, id) === false) return;
+        O.SteamUIStore.SetRunningApp(id);
+        O.__pcvJeuActif = id;
+        menuStore()?.CloseSideMenus();
+        return O.SteamUIStore.NavigateToRunningApp();
       } catch (e) {
       }
     },
     // a page of Steam's own Settings ("Internet", "Display", "Controller"...)
     navigate: (page) => {
       try {
-        navigator_()?.Settings(page);
+        if (page === "Account") O.SteamUIStore.Navigate("/account");
+        else navigator_()?.Settings(page);
       } catch (e) {
       }
     },
@@ -1077,14 +1155,14 @@ window.__pcvBridge = (() => {
     },
     activerProduit: () => {
       try {
-        findModule("activer", "#Settings_Library_ProdKey_Info_Title", (f) => typeof f === "function" && /^function\b/.test(String(f)) && String(f).length < 120)?.(window);
+        findModule("activer")?.(window);
       } catch (e) {
       }
     },
     // (29/10) l'aperçu de l'écran de veille choisi : ce que fait le bouton « Prévisualiser » de Steam (Personnalisation)
     apercuVeille: () => {
       try {
-        findModule("veille", "ForceScreensaver", (v) => typeof v?.ForceScreensaver === "function")?.ForceScreensaver({ enabled: true });
+        findModule("veille")?.ForceScreensaver({ enabled: true });
       } catch (e) {
       }
     },
@@ -1262,11 +1340,10 @@ window.__pcvBridge = (() => {
     menuJeuSteam: (appid, ancre) => {
       const overview = O.appStore?.GetAppOverviewByAppID(+appid);
       if (!overview || !ancre) return false;
-      const signature = "GetPrimaryActionMenuItem";
-      const menu = findModule("libraryContextMenu", signature, (v) => typeof v === "function" && /navigator:.*instance:/.test(String(v)));
-      const options = findModule("libraryContextOptions", signature, (v) => typeof v === "function" && String(v).includes("LibraryContextMenu"));
-      const ouvrir = findModule("showContextMenu", "CreateContextMenuInstance", (v) => typeof v === "function" && String(v).includes(".CreateContextMenuInstance("));
-      const element = O.SP_REACT?.createElement || findModule("reactCreateElement", "react.transitional.element", (v, x) => v === x.createElement && typeof x.useState === "function");
+      const menu = findModule("libraryContextMenu");
+      const options = findModule("libraryContextOptions");
+      const ouvrir = findModule("showContextMenu");
+      const element = O.SP_REACT?.createElement || findModule("reactCreateElement");
       if (!menu || !options || !ouvrir || !element) return false;
       return !!ouvrir(element(menu, { overview, client: "mostavailable", launchSource: 1e3, bInGamepadUI: true, ownerWindow: window }), ancre, options());
     },
@@ -1430,7 +1507,7 @@ window.__pcvBridge = (() => {
     telech: /* @__PURE__ */ (() => {
       const D = () => O.SteamClient.Downloads, S = () => O.downloadsStore, BANC = () => window.__pcvTelechBanc;
       const pctDe = (x) => x.update_type_info?.find((u) => u.has_update)?.overall_percent_complete || 0;
-      const ETAPE = () => findModule("etapeTelech", "k_EAppUpdateProgress_Download", (v) => typeof v?.k_EAppUpdateProgress_Download === "number")?.k_EAppUpdateProgress_Download;
+      const ETAPE = () => findModule("etapeTelech")?.k_EAppUpdateProgress_Download;
       const octets = (progress) => {
         const p = progress?.[ETAPE()];
         return p ? [+p.bytes_in_progress || 0, +p.bytes_total || 0] : [0, 0];
@@ -2131,7 +2208,7 @@ window.__pcvHomeIcones = (() => {
     if (svg) {
       svg.querySelectorAll("script,foreignObject,image,use,style,animate,animateTransform").forEach((n) => n.remove());
       for (const n of [svg, ...svg.querySelectorAll("*")]) for (const a of [...n.attributes]) {
-        if (/^on|href|style|class|id/i.test(a.name)) n.removeAttribute(a.name);
+        if (/^(on.*|href|xlink:href|style|class|id)$/i.test(a.name)) n.removeAttribute(a.name);
         else if ((a.name === "fill" || a.name === "stroke") && a.value !== "none") n.setAttribute(a.name, "currentColor");
       }
       const f = svg.getAttribute("fill"), t = svg.getAttribute("stroke"), e = svg.getAttribute("stroke-width");
@@ -2195,10 +2272,14 @@ window.__pcvHomeIcones = (() => {
   const version = (nom = window.__pcvGreffon?.nom) => installes().find((p) => p.name === nom)?.version;
   window.__pcvDecky = { liste, dessin, marque, relief, version, pret: () => !!O.DeckyPluginLoader?.deckyState };
 })();
+if (window.__pcvJournal && window.__pcvJournal.empreinte !== window.__pcvGreffon?.empreinte) {
+  window.__pcvJournal.retirer?.();
+  window.__pcvJournal = void 0;
+}
 window.__pcvJournal ||= (() => {
   const S = window.__pcvGreffon?.journal;
   if (typeof addEventListener !== "function" || typeof setTimeout !== "function" || !window.__pcvGreffon?.nom || !S) return void 0;
-  const LOT = S.lot, DELAI = 2e3, IMAGE_LENTE = 250;
+  const LOT = S.lot, DELAI = 2e3, IMAGE_LENTE = 250, ENVOI_MAX = 1e4;
   const pages = new Set(S.pages), jeuxGenres = new Set(S.jeux), erreurs = new Set(S.erreurs);
   const raisons = { lancement: new Set(S.raisons.lancement), fermeture: new Set(S.raisons.fermeture) };
   const fichiers = new Set(window.__pcvGreffon?.fichiers || []);
@@ -2208,11 +2289,18 @@ window.__pcvJournal ||= (() => {
     if (enCours || !file.length) return;
     enCours = true;
     const lot = file.splice(0, LOT);
+    let delai = 0;
     try {
-      await window.__pcvBridge.callPlugin(window.__pcvGreffon.nom, "journal_interface", lot);
+      await Promise.race([
+        window.__pcvBridge.callPlugin(window.__pcvGreffon.nom, "journal_interface", lot),
+        new Promise((_, non) => {
+          delai = setTimeout(() => non(new Error("journal sans r\xE9ponse")), ENVOI_MAX);
+        })
+      ]);
     } catch (e) {
       file = lot.concat(file).slice(-LOT);
     } finally {
+      clearTimeout(delai);
       enCours = false;
       if (file.length && !tic) tic = setTimeout(envoyer, DELAI);
     }
@@ -2237,6 +2325,10 @@ window.__pcvJournal ||= (() => {
       nombre("ligne", d.ligne);
       const f = String(d.fichier || "").split(/[?#]/)[0].split("/").pop();
       if (fichiers.has(f)) e.fichier = f;
+    } else if (type === "recherche") {
+      if (!(S.recherches || []).includes(d.cle) || typeof d.trouve !== "boolean") return;
+      e.cle = d.cle;
+      e.trouve = d.trouve;
     } else if (type !== "rechargement") return;
     file.push(e);
     if (file.length > LOT) file.shift();
@@ -2254,11 +2346,20 @@ window.__pcvJournal ||= (() => {
   O.removeEventListener?.("pcv-journal-erreur", O.__pcvJournalErreur);
   O.__pcvJournalErreur = (e) => noter("erreur", e.detail);
   O.addEventListener?.("pcv-journal-erreur", O.__pcvJournalErreur);
-  addEventListener("error", (e) => noter("erreur", { message: e.error?.name, fichier: e.filename, ligne: e.lineno }));
-  addEventListener("unhandledrejection", (e) => noter("erreur", { message: e.reason?.name }));
-  addEventListener("pagehide", envoyer);
+  const ecoutes = {
+    error: (e) => noter("erreur", { message: e.error?.name, fichier: e.filename, ligne: e.lineno }),
+    unhandledrejection: (e) => noter("erreur", { message: e.reason?.name }),
+    pagehide: envoyer
+  };
+  for (const k in ecoutes) addEventListener(k, ecoutes[k]);
+  const retirer = () => {
+    for (const k in ecoutes) removeEventListener(k, ecoutes[k]);
+    clearTimeout(tic);
+    file = [];
+  };
   noter("rechargement");
-  return { noter, jeux, image: (ms) => {
+  return { empreinte: window.__pcvGreffon.empreinte, retirer, noter, jeux, image: (ms) => {
     if (ms > IMAGE_LENTE && !document.hidden && !window.__pcvJeuDevant) noter("image-lente", { ms });
   } };
 })();
+if (window.__pcvJournal) setTimeout(() => window.__pcvBridge?.diagnosticRecherches?.(), 3e4);

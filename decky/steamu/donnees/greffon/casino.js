@@ -13736,6 +13736,27 @@ if (window.__pcvCasinoPhysique?.version !== "417cd8e3405c") {
   const images = /* @__PURE__ */ new Map();
   const CHARGEMENT_MAX = 3e4;
   let chargement = null;
+  const compilations = /* @__PURE__ */ new Map();
+  const compiler = (r, ...a) => {
+    const p = r.compileAsync(...a);
+    let attentes = compilations.get(r);
+    if (!attentes) compilations.set(r, attentes = /* @__PURE__ */ new Set());
+    attentes.add(p);
+    return p.finally(() => {
+      attentes.delete(p);
+      if (!attentes.size) compilations.delete(r);
+    });
+  };
+  const libererRendu = (r, objets) => {
+    const liberer = () => {
+      for (const x of objets) x.dispose?.();
+      r?.dispose();
+      r?.forceContextLoss?.();
+    };
+    const attentes = compilations.get(r);
+    if (attentes?.size) Promise.allSettled([...attentes]).then(liberer);
+    else liberer();
+  };
   const preparer = (p) => {
     const c = chargement;
     if (c && !c.pret) {
@@ -21179,7 +21200,7 @@ if (window.__pcvCasinoPhysique?.version !== "417cd8e3405c") {
         m.maj(0);
         const e = { m, k, nom: M.invites[i].nom || Tr("casino.invite_n", { n: k + 1 }), dir: [x / Math.hypot(x, z), z / Math.hypot(x, z)], regard, expr: S2.expressions[k], a: accorderMii(m.objet) };
         l[l.length - 1] = e;
-        await rendu.compileAsync?.(m.objet, camera, scene).catch(() => {
+        await compiler(rendu, m.objet, camera, scene).catch(() => {
         });
         if (!ouvert || racine !== salle) return fini();
         scene.add(m.objet);
@@ -22011,7 +22032,7 @@ if (window.__pcvCasinoPhysique?.version !== "417cd8e3405c") {
       } while (c.attentes.size || machines.some((m) => m.monde?.preroule));
       for (const bo of bornes) bo.cadre = new T.Box3().setFromObject(bo.groupe).expandByScalar(3);
       if (meuble) meuble.cadre = new T.Box3().setFromObject(meuble.groupe).expandByScalar(3);
-      await rendu.compileAsync(scene, camera);
+      await compiler(rendu, scene, camera);
       if (!ouvert || chargement !== c) return false;
       const textures = /* @__PURE__ */ new Set(), voir = (t) => {
         if (t?.isTexture && !t.isRenderTargetTexture) textures.add(t);
@@ -22092,10 +22113,12 @@ if (window.__pcvCasinoPhysique?.version !== "417cd8e3405c") {
     affiche = null;
     finSeance = null;
     texturesIU.clear();
-    luigi?.liberer();
+    const ressources = [
+      ...[luigi, ...miiTable.map((e) => e.m)].filter(Boolean).map((m) => ({ dispose: () => m.liberer() })),
+      ...bornes.map((bo) => ({ dispose: () => defaireRepos(bo, true) }))
+    ];
     luigi = null;
     luigiObj = null;
-    for (const e of miiTable) e.m.liberer();
     miiTable = [];
     decorTable = null;
     Object.assign(JEUX[0], JEU_TABLE_SEUL);
@@ -22111,7 +22134,6 @@ if (window.__pcvCasinoPhysique?.version !== "417cd8e3405c") {
     coffre = null;
     meuble = null;
     retour = null;
-    for (const bo of bornes) defaireRepos(bo, true);
     for (const m of machines) {
       m.monde = null;
       m.jeu = null;
@@ -22121,14 +22143,12 @@ if (window.__pcvCasinoPhysique?.version !== "417cd8e3405c") {
     bornes = [];
     nuages.length = 0;
     geoBouffee = geoEtoile = null;
-    for (const x of jetables.splice(0)) x.dispose?.();
+    libererRendu(rendu, [...ressources, ...jetables.splice(0)]);
     matsAuto.clear();
     texVraies.clear();
     post = null;
     masquables = null;
     rangeeFusion = [];
-    rendu?.dispose();
-    rendu?.forceContextLoss?.();
     rendu = null;
     scene = null;
     decor = null;

@@ -190,7 +190,7 @@
     const a = acc();
     if (!a && !o.pres || !choix2.length) return false;
     menuEl.innerHTML = choix2.map((c, k) => `<button data-k="${k}">${rond(c.ic, c)}${echap(c.nom)}</button>`).join("");
-    legendeBas(null);
+    legendeBas([[2, T("touche.retour")], [1, T("touche.choisir")]]);
     montrer({ genre: "menu", choix: choix2, k: 0, dessous: o.dessous, ailleurs: o.ailleurs });
     dessinerMenu();
     window.__pcvIcones.placerBulle(menuEl, (o.pres || a.grille().children[i])?.getBoundingClientRect(), o.sous);

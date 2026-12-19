@@ -1,25 +1,34 @@
 {
- "version": "0.3.3",
- "url": "https://github.com/Vegetenks/SteamU/releases/download/v0.3.3/SteamU-v0.3.3.zip",
- "sha256": "2d151630ad3b06eb3b369fc526bea7669337af2e94f93ec266ff0fd0de33bf87",
+ "version": "0.3.4",
+ "url": "https://github.com/Vegetenks/SteamU/releases/download/v0.3.4/SteamU-v0.3.4.zip",
+ "sha256": "72ae0e2b9935365fdbb4c2afb1d13f24855cccd003d3543e3d6cd893d6cc369b",
  "notes": {
   "en": [
-   "The plaza runs smoothly again with the Steam client of December 16: SteamU no longer searches Steam's modules over and over.",
-   "In the quick access menu, Decky plugins and Steam's Performance tab show up in full again.",
-   "\"Go back to the stable version\" shows the full release notes, in the player's language.",
-   "The diagnostic report now includes a log of the last 10 minutes of the interface, without game names or personal data."
+   "The home screen scrolls smoothly again, by touch and with the controller, even at low power (#57).",
+   "Zooming the grid with LB and RB no longer overlaps two sizes when you press quickly in a row.",
+   "Opening the keyboard or the Library during a game no longer shows \"Closing…\": only a game that really closes shows it (#49, #56).",
+   "With two games running, \"Resume\" on a game's tile on the home screen brings back that game, and closing one of them opens the HOME menu on the other (#45).",
+   "\"More options\" in the Start menu opens again (#59) and the focused tile stays sharp (#60).",
+   "Badge Arcade import: the guide and the import message say which files bring the badges (#51).",
+   "Fixes for the Steam client of December 16: controller configurator, Settings, plugin icons, Joy-Con."
   ],
   "fr": [
-   "La place est de nouveau fluide avec le Steam du 16 décembre : SteamU ne fouille plus sans cesse les modules de Steam.",
-   "Dans le menu rapide, les greffons Decky et l'onglet Performances de Steam s'affichent de nouveau en entier.",
-   "« Revenir à la version stable » affiche les notes de version complètes, dans la langue du joueur.",
-   "Le rapport de diagnostic joint un journal des 10 dernières minutes de l'interface, sans nom de jeu ni donnée personnelle."
+   "L'accueil défile de nouveau avec fluidité au doigt comme à la manette, même en basse consommation (#57).",
+   "Le zoom de la grille avec LB et RB ne superpose plus deux tailles quand on enchaîne les appuis.",
+   "Ouvrir le clavier ou la Bibliothèque pendant un jeu n'affiche plus « Fermeture de… » : seul un jeu vraiment fermé le montre (#49, #56).",
+   "Avec deux jeux lancés, « Reprendre » sur la tuile d'un jeu de l'accueil ramène bien ce jeu, et fermer l'un des deux ouvre le menu HOME sur l'autre (#45).",
+   "« Plus d'options » du menu Start s'ouvre de nouveau (#59) et la tuile choisie reste nette (#60).",
+   "Import Badge Arcade : le guide et le message d'import indiquent quels fichiers apportent les badges (#51).",
+   "Retouches avec le Steam du 16 décembre : configurateur de manette, Paramètres, icônes des greffons, Joy-Con."
   ],
   "es": [
-   "La plaza vuelve a ir fluida con el Steam del 16 de diciembre: SteamU ya no rebusca sin parar en los módulos de Steam.",
-   "En el menú de acceso rápido, los complementos de Decky y la pestaña Rendimiento de Steam vuelven a verse enteros.",
-   "«Volver a la versión estable» muestra las notas de versión completas, en el idioma del jugador.",
-   "El informe de diagnóstico incluye un registro de los últimos 10 minutos de la interfaz, sin nombres de juegos ni datos personales."
+   "El inicio vuelve a desplazarse con fluidez, con el dedo y con el mando, incluso en bajo consumo (#57).",
+   "El zoom de la cuadrícula con LB y RB ya no superpone dos tamaños al encadenar pulsaciones.",
+   "Abrir el teclado o la Biblioteca durante un juego ya no muestra «Cerrando…»: solo aparece si el juego se cierra de verdad (#49, #56).",
+   "Con dos juegos abiertos, «Reanudar» en la casilla de un juego del inicio trae ese juego, y cerrar uno de los dos abre el menú HOME en el otro (#45).",
+   "«Más opciones» del menú Start vuelve a abrirse (#59) y la casilla seleccionada se ve nítida (#60).",
+   "Importación de Badge Arcade: la guía y el mensaje de importación indican qué archivos aportan las insignias (#51).",
+   "Ajustes para el Steam del 16 de diciembre: configurador del mando, Ajustes, iconos de los complementos, Joy-Con."
   ]
  }
 }

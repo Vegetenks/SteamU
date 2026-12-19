@@ -40,55 +40,9 @@ window.__pcvPE = (() => {
     }
   })();
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-  const req = () => window.__pcvBridge.webpack();
-  const magasin = (nom) => {
-    if (O[nom]) return O[nom];
-    const r = req();
-    if (!r) return void 0;
-    for (const id of Object.keys(r.m)) {
-      if (!String(r.m[id]).includes("window." + nom + "=")) continue;
-      let x;
-      try {
-        x = r(id);
-      } catch (e) {
-        continue;
-      }
-      for (const v of Object.values(x || {})) {
-        try {
-          if (typeof v?.Get === "function" && "s_Singleton" in v) {
-            v.Get();
-            if (O[nom]) return O[nom];
-          }
-        } catch (e) {
-        }
-      }
-    }
-    return O[nom];
-  };
-  const trouves = O.__pcvModules ||= {};
-  const module = (cle, motif, test) => {
-    if (cle in trouves) return trouves[cle];
-    const r = req();
-    for (const id of Object.keys(r.m)) {
-      if (!String(r.m[id]).includes(motif)) continue;
-      let x;
-      try {
-        x = r(id);
-      } catch (e) {
-        continue;
-      }
-      if (!x || typeof x !== "object") continue;
-      for (const v of Object.values(x)) {
-        try {
-          if (test(v)) return trouves[cle] = v;
-        } catch (e) {
-        }
-      }
-    }
-    return trouves[cle] = null;
-  };
-  const flou = () => module("flou", "SetForceSuppressBlur", (v) => typeof v?.SetForceSuppressBlur === "function" && typeof v?.SetBlurEnabled === "function");
-  const gamescope = () => module("gamescope", "SetBlurParams", (v) => typeof v?.SetBlurParams === "function" && typeof v?.GetState === "function");
+  const module = (cle) => window.__pcvBridge.module(cle), magasin = (nom) => window.__pcvBridge.magasin(nom);
+  const flou = () => module("flou");
+  const gamescope = () => module("gamescope");
   const FLOU = (mode) => ({ mode, radius: 32, fade_duration_ms: 300 });
   const unOuvert = () => Object.values(O.__pcvFlouFen || {}).some(Boolean);
   const flouter = (id, oui) => {
@@ -491,6 +445,8 @@ window.__pcvPE = (() => {
     let famille = "";
     const legende = () => {
       $(".retour").textContent = !voile() && o.legende?.() || T("touche.retour");
+      const pause = $(".pause-leg");
+      if (pause) pause.hidden = !!voile();
       const y = focus?.dataset.y;
       $(".y-leg").classList.toggle("montre", !!y);
       if (y) $(".y-txt").textContent = focus.dataset.yNom || T("menus.reglages") || "R\xE9glages";
@@ -1098,5 +1054,5 @@ window.__pcvPE = (() => {
       versScene
     };
   };
-  return { O, principale, devant, esc, req, module, magasin, flou, flouSuspendre, flouCoupe, flouCoupeFin, photo, brute, apresEntree, floue, ico, pastille, pile, etat, bouton, liste, listeChoisir, ecran, voisin };
+  return { O, principale, devant, esc, module, magasin, flou, flouSuspendre, flouCoupe, flouCoupeFin, photo, brute, apresEntree, floue, ico, pastille, pile, etat, bouton, liste, listeChoisir, ecran, voisin };
 })();

@@ -178,9 +178,10 @@
     if (!p) return "";
     return texte(p.children, n + 1) || texte(p.name, n + 1) || texte(Object.values(p).flatMap((v) => v && typeof v === "object" ? Object.entries(v) : []).find(([k]) => /LocalizationToken$/.test(k))?.[1], n + 1);
   };
+  const texteDOM = (e) => !e ? "" : e.nodeType === 3 ? e.textContent : Array.from(e.childNodes || []).map(texteDOM).filter(Boolean).join(" ");
   const ligneSteam = (l) => {
     const ren = l.querySelector("[data-pcv-renomme]"), d = l.querySelector("{{FieldChildrenInner@FieldIcon}}");
-    let aide = plat(l.querySelector("{{FieldDescription@FieldLabel}}")?.textContent), lab = plat(l.querySelector("{{FieldLabel@FieldLeftColumn}}")?.textContent) || plat(l.textContent);
+    let aide = plat(l.querySelector("{{FieldDescription@FieldLabel}}")?.textContent), lab = plat(texteDOM(l.querySelector("{{FieldLabel@FieldLeftColumn}}"))) || plat(l.textContent);
     if (aide && lab.endsWith(aide) && lab !== aide) lab = lab.slice(0, -aide.length).trim();
     if (aide === lab) aide = "";
     const man = l.querySelector("{{ControllerLabel@Dongle}}");
@@ -203,7 +204,7 @@
       } };
       const o = p.rgOptions, k = o.findIndex((y) => y.data === p.selectedOption), noms = o.map((y) => plat(texte(y.label)) || String(y.data));
       const v = k >= 0 ? k : noms.findIndex((y) => y && droite.startsWith(y));
-      return { ...x, g, val: v >= 0 ? noms[v] : droite, faire: () => window.__pcvDossiers?.liste?.({ ailleurs: true, titre: nom, choix: noms, v, ok: (i) => o[i] && p.onChange(o[i]) }) };
+      return { ...x, g, val: v >= 0 ? noms[v] : droite || T("touche.choisir"), faire: () => window.__pcvDossiers?.liste?.({ ailleurs: true, titre: nom, choix: noms, v, ok: (i) => o[i] && p.onChange(o[i]) }) };
     }
     const r = l.matches("[role=radio]") ? l : l.querySelector("[role=radio]");
     if (r) return { ...x, g: "radio", val: r.getAttribute("aria-checked") === "true", faire: () => r.click() };
@@ -281,6 +282,7 @@
       titre(plat(id && document.getElementById(id)?.textContent));
       out.push(x);
     }
+    reste ||= !av && !corps.querySelector(LIGNE);
     reste ||= !av && [...corps.querySelectorAll(".Focusable")].some((e) => dehors(e) && !e.closest("[role=radio], .DialogButton") && !e.querySelector(".Focusable, button, [role=radio]"));
     if (reste) out.push({ g: "ouvrir", nom: T("parametres.dans_steam"), aide: T("parametres.dans_steam.aide"), cle: "steam", faire: () => ouvrirDehors() });
     return out;
@@ -560,7 +562,7 @@
       if (!g) return;
       const ie = S.ecoVoulu ? g.findIndex((x) => x.eco) : -1;
       if (ie >= 0) Object.assign(S, { ecoVoulu: false, grp: ie, cur: 0, zone: "lignes", manette: true });
-      S.grp = Math.min(S.grp, g.length - 1);
+      S.grp = Math.max(0, Math.min(S.grp, g.length - 1));
       v = g[S.grp]?.l || [];
       const m = g.map((x, i) => window.__pcvOnglet("g:" + i, false, ...pastille(x, i), esc(x.nom), esc(x.sous ?? x.l.filter((y) => y.g !== "titre").slice(0, 2).map((y) => y.nom).join(", ")))).join("");
       if (m !== avantColonne) {
@@ -822,7 +824,17 @@
     }
     return true;
   };
-  let sale = true, lu = 0;
+  let sale = true, lu = 0, corpsSuivi = null;
+  window.__pcvParametresSuivi?.disconnect();
+  const suiviValeurs = window.__pcvParametresSuivi = new MutationObserver(() => {
+    if (couvre()) rafraichir();
+  });
+  const suivreValeurs = (corps) => {
+    if (corps === corpsSuivi) return;
+    suiviValeurs.disconnect();
+    corpsSuivi = corps;
+    if (corps) suiviValeurs.observe(corps, { subtree: true, childList: true, characterData: true });
+  };
   const maj = () => {
     const dejaLa = S.route;
     S.route = document.body.dataset.pcvPage === "parametres";
@@ -860,6 +872,7 @@
         if (dejaLa) S.entre = ENTREE;
       }
     }
+    suivreValeurs(c ? window.__pcvReglages?.corps?.() : null);
     const t0 = performance.now();
     if (c && (sale || t0 - lu > 2e3) && dessiner()) {
       sale = false;

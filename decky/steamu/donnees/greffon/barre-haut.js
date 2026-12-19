@@ -360,9 +360,9 @@
       return Promise.race([p, delai(4e3)]);
     };
     let veille = 0;
-    O.__pcvJeuReprendre = (parLaGarde) => {
+    O.__pcvJeuReprendre = (parLaGarde, appid) => {
       if (!parLaGarde) veille = Date.now() + 1e4;
-      if (O.__pcvReprise) return O.__pcvReprise;
+      if (O.__pcvReprise) return appid ? O.__pcvReprise.then(() => O.__pcvJeuReprendre(parLaGarde, appid)) : O.__pcvReprise;
       const p = O.__pcvReprise = (async () => {
         for (let i = 0; i < 10; i++) {
           if (O.__pcvPauseEnVol) {
@@ -370,7 +370,7 @@
             continue;
           }
           try {
-            const a = appidJeu(), pid = O.__pcvHomePid || a && await pidDe(a);
+            const a = appid ?? appidJeu(), pid = appid ? await pidDe(a) : O.__pcvHomePid || a && await pidDe(a);
             if (!pid) return true;
             publierPause(0);
             await Promise.race([appelPCV("reprendre_jeu", pid), delai(4e3)]).catch(() => {
@@ -655,30 +655,7 @@
     if (r && img && r.getAttribute("src") !== img) r.setAttribute("src", img);
   };
   window.__pcvImageMoi = () => document.documentElement.classList.contains("pcv-avatar-mii") && teteURL || document.querySelector("#header_profile img")?.src || "";
-  const oy = () => {
-    const O = window.opener;
-    if (O.__pcvOy !== void 0) return O.__pcvOy;
-    let t = null;
-    const r = requis.req();
-    for (const id of Object.keys(r.m)) {
-      if (!String(r.m[id]).includes("GetShowingLockScreen")) continue;
-      let x;
-      try {
-        x = r(id);
-      } catch (e) {
-        continue;
-      }
-      t = Object.values(x || {}).find((v) => {
-        try {
-          return typeof v?.GetShowingLockScreen === "function";
-        } catch (e) {
-          return false;
-        }
-      });
-      if (t) break;
-    }
-    return O.__pcvOy = t || null;
-  };
+  const oy = () => window.__pcvBridge.module("navigation");
   window.__pcvEnvoyer = (button) => {
     try {
       const nm = oy().NavigationManager, d = { button, source: 1, is_repeat: false };
@@ -721,7 +698,12 @@
     }
     return modaleVue;
   };
-  const requis = { req: () => window.__pcvBridge.webpack() };
+  try {
+    const V = (window.__pcvW ||= (window.opener || window).SteamUIStore.WindowStore.GamepadUIMainWindowInstance).VirtualKeyboardManager;
+    window.__pcvClavierAbo ||= V.IsShowingVirtualKeyboard.Subscribe((v) => document.documentElement.classList.toggle("pcv-clavier", !!v));
+    document.documentElement.classList.toggle("pcv-clavier", !!V.IsShowingVirtualKeyboard.Value);
+  } catch (e) {
+  }
   window.__pcvClavier = (champ2) => {
     if (!champ2) return false;
     if (champ2.getRootNode().activeElement !== champ2) champ2.focus();
@@ -745,7 +727,6 @@
         champ2.setSelectionRange?.(c, c);
         champ2.dispatchEvent(new Event("input", { bubbles: true }));
       };
-      window.__pcvClavierAbo ||= V.IsShowingVirtualKeyboard.Subscribe((v) => document.documentElement.classList.toggle("pcv-clavier", !!v));
       window.__pcvClavierFin = () => {
         if (champ2.getRootNode().activeElement === champ2) champ2.blur();
       };
@@ -1724,6 +1705,7 @@
     let avant = "";
     const LEG = (page, O = window.__pcvPresentation.ONGLETS) => ({
       parametres: [O, [4, "touche.rechercher"], [2, "touche.retour"], [1, "touche.choisir"]],
+      compte: [[2, "touche.retour"], [1, "touche.choisir"]],
       recherche: [[2, "touche.retour"], [1, "touche.choisir"]],
       "eco-niveau": [["gd", "eco.niveau"], [2, "touche.retour"], [1, "touche.choisir"]],
       onglets: [O, [2, "touche.retour"], [1, "touche.choisir"]]
@@ -2321,36 +2303,14 @@
     });
     const fins = window.__pcvOsdFins = [];
     const O = window.opener, I = window.__pcvIcones;
-    const magasin = (nom) => {
-      if (O[nom]) return O[nom];
-      const r = window.__pcvBridge.webpack();
-      for (const id of Object.keys(r.m)) {
-        if (!String(r.m[id]).includes("window." + nom + "=")) continue;
-        let x;
-        try {
-          x = r(id);
-        } catch (e) {
-          continue;
-        }
-        for (const v of Object.values(x || {})) {
-          try {
-            if (typeof v?.Get === "function" && "s_Singleton" in v) {
-              v.Get();
-              if (O[nom]) return O[nom];
-            }
-          } catch (e) {
-          }
-        }
-      }
-      return O[nom];
-    };
+    const magasin = (nom) => window.__pcvBridge.magasin(nom);
     document.getElementById("pcv-osd")?.remove();
     const osd = document.createElement("div");
     osd.id = "pcv-osd";
     osd.innerHTML = '<span class="ico-o"></span><span class="barre"><i></i><u></u></span><b></b>';
     document.body.appendChild(osd);
     fins.push(() => osd.remove());
-    const audio = () => window.__pcvBridge.module("audio", "m_mapAudioDevices", (v) => typeof v?.m_mapAudioDevices?.get === "function");
+    const audio = () => window.__pcvBridge.module("audio");
     const sortie = () => {
       const a = audio();
       return a?.m_mapAudioDevices.get(a.m_activeOutputDeviceId);

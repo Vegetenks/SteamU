@@ -78,37 +78,13 @@
   const IMG = (id, f) => `https://steamloopback.host/assets/${id}/${f}`;
   const CDN = (id, f) => `https://shared.steamstatic.com/store_item_assets/steam/apps/${id}/${f}`;
   const echappe = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-  const magasin = () => {
-    try {
-      const req = window.__pcvBridge.webpack();
-      for (const id of Object.keys(req.m)) {
-        const m = req.m[id].toString();
-        if (!m.includes("m_rgNotificationRollups")) continue;
-        const e = req(id);
-        for (const k of Object.keys(e)) if (e[k] && typeof e[k] === "object" && "m_rgNotificationRollups" in e[k]) return e[k];
-      }
-    } catch (e) {
-    }
-    return null;
-  };
-  const plateau = () => {
-    try {
-      const req = window.__pcvBridge.webpack();
-      for (const id of Object.keys(req.m)) {
-        const m = req.m[id].toString();
-        if (!m.includes("m_rgNotificationTray") || !m.includes("GetNotificationsInTray")) continue;
-        const e = req(id);
-        for (const k of Object.keys(e)) if (e[k] && typeof e[k] === "object" && typeof e[k].GetNotificationsInTray === "function") return e[k];
-      }
-    } catch (e) {
-    }
-    return null;
-  };
+  const magasin = () => window.__pcvBridge.module("notifications");
+  const plateau = () => window.__pcvBridge.module("plateauNotifications");
   let store = null, casier = null, cache = null;
   const noms = {};
   const cacheMagasin = () => {
     try {
-      return window.__pcvBridge.module("cacheMagasin", "async QueueAppRequest(", (v) => typeof v?.Get === "function" && typeof v.Get()?.QueueAppRequest === "function")?.Get() || null;
+      return window.__pcvBridge.module("cacheMagasin")?.Get() || null;
     } catch (e) {
       return null;
     }
@@ -180,6 +156,7 @@
     #pcv-notifs .annonce-corps figure { margin: ${u(16)} 0; text-align: center; }
     #pcv-notifs .annonce-corps svg { width: ${u(220)}; height: ${u(220)}; }
     #pcv-notifs .annonce-corps figcaption { font-size: ${u(14)}; color: var(--pcv-texte2); }
+    #pcv-notifs .tout { flex: none; }
     #pcv-notifs :is(.tout, .histo) { display: block; margin: ${u(6)} auto ${u(10)}; padding: ${u(12)} ${u(28)}; border-radius: ${u(24)}; font-size: ${u(16)}; font-weight: 900;
       background: var(--pcv-verre); box-shadow: var(--pcv-reflet), 0 ${u(6)} ${u(18)} rgb(from var(--pcv-ombre-c) r g b / .13); }
     body:not(.pcv-barre-main) #pcv-notifs .tout.sel { box-shadow: var(--pcv-reflet), 0 0 0 ${u(4)} var(--pcv-anneau-c), 0 0 0 ${u(9)} var(--pcv-cyan-plein); }
@@ -903,9 +880,16 @@
       html = `<h3>${T("notifs.aujourdhui")}</h3>`;
       if (!piles.length) html += `<div class="vide">${T("notifs.vide")}</div>`;
       html += `<div class="piles">${piles.map(pileHtml).join("")}</div>`;
-      if (items.length > 0) html += `<button class="tout${sel === piles.length ? " sel" : ""}" data-tout>${T("notifs.tout_effacer", "Tout effacer")}</button>`;
     }
+    racine.querySelector(".tout")?.remove();
     racine.querySelector(".liste").innerHTML = html;
+    if (vue !== "historique" && items.length) {
+      const tout = document.createElement("button");
+      tout.className = "tout" + (sel === piles.length ? " sel" : "");
+      tout.dataset.tout = "";
+      tout.textContent = T("notifs.tout_effacer", "Tout effacer");
+      racine.querySelector(".liste").after(tout);
+    }
     racine.classList.toggle("sans-n", !items.length);
     racine.classList.toggle("vue-historique", vue === "historique");
     ecrireLegende();
@@ -1036,7 +1020,7 @@
   const voirSel = () => {
     const l = racine.querySelector(".liste"), el = racine.querySelector(":is(.tout, .feuille, .ligne).sel");
     if (!el || !l) return;
-    if (el.classList.contains("tout")) l.scrollTo?.({ top: l.scrollHeight });
+    if (el.classList.contains("tout")) return;
     else if ((el.dataset.l ? +el.dataset.l === 0 : +el.dataset.k < 4) && !ouverte) l.scrollTo?.({ top: 0 });
     else el.scrollIntoView?.({ block: "nearest" });
   };
@@ -1458,36 +1442,12 @@
   clearInterval(window.__pcvToastsVeille);
   const echappe = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const lesPieces = () => window.__pcvToastsPieces ||= { React: O.SP_REACT };
-  const forme = (f) => {
-    const s = Function.prototype.toString.call(f).slice(0, 400);
-    if (!s.includes("eType")) return null;
-    return /\{[^{}=]*\bgroup:[\w$]+[^{}=]*\}=/.test(s) ? "group" : /\{[^{}=]*\bnotification:[\w$]+[^{}=]*\}=/.test(s) ? "notification" : null;
-  };
   const chercher = () => {
-    const p = lesPieces();
-    if (p.file && p.Contenu && p.creerRacine && p.React?.createElement) return p;
-    let req;
-    try {
-      req = window.__pcvBridge.webpack();
-    } catch (e) {
-      return p;
-    }
+    const p = lesPieces(), B = window.__pcvBridge;
     p.React ||= O.SP_REACT;
-    p.creerRacine ||= window.__pcvBridge.createRoot();
-    try {
-      for (const id of Object.keys(req.m)) {
-        const s = req.m[id].toString();
-        if (!p.file && s.includes("PopNextToastNotification(") && s.includes("ClearAllToastNotifications(){")) {
-          const e = req(id);
-          for (const k of Object.keys(e)) if (typeof e[k]?.PopNextToastNotification === "function") p.file = e[k];
-        } else if (!p.Contenu && s.includes("k_ESteamNotificationType_")) {
-          const e = req(id), f = Object.values(e).filter((x) => typeof x === "function");
-          p.Contenu = f.find((x) => forme(x) === "group") || f.find((x) => forme(x) === "notification");
-        }
-        if (p.file && p.Contenu && p.creerRacine) break;
-      }
-    } catch (e) {
-    }
+    p.creerRacine ||= B.createRoot();
+    p.file ||= B.module("fileToasts");
+    p.Contenu ||= B.module("contenuToast");
     return p;
   };
   const pieces = () => {

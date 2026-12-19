@@ -151,7 +151,7 @@
   "steamu.import.logo_mii": "The Mii logo is stored: it's the Mii Maker icon.",
   "steamu.import.mauvaise": "This is a console sound, but its quality is too low: find a better copy ({noms})",
   "steamu.import.pas_wiiu": "This sound is not a console sound SteamU knows: {n}",
-  "steamu.import.verrouilles": "This 3DS file is still locked: the 3DS key is needed first ({n})",
+  "steamu.import.verrouilles": "This 3DS file is still locked: first you need boot9.bin, the 3DS key ({n})",
   "steamu.import.trop": "Left aside, too big or too many: {n}",
   "steamu.etat.wiiu": "Wii U music: {n} of {sur}",
   "steamu.etat.compte": "{n} of {sur}",
@@ -1068,6 +1068,11 @@
   "steamu.guide.moteur.qr2": "The real bodies (extra)",
   "steamu.guide.luigi.6": "Turn the 3DS off. Put its SD card here, then Import files: gm9 › out.",
   "steamu.guide.badges.6": "Turn the 3DS off. Put its SD card here, then Import files: gm9 › out. Add boot9.bin too (3DS key guide) for locked files.",
+  "steamu.guide.badges.7": "The RomFS provides the claw, sounds and interface, but no badges. For badges, get Badge Arcade extra / SpotPass data from your dump or your Citra / Azahar folders.",
+  "steamu.guide.badges.8": "The allbadge file (for example EUR_allbadge_v131.dat) provides all the badges. The weekly files (data_vXXX.dat) add the real machines. Already decrypted .sarc files work too.",
+  "steamu.guide.badges.9": "For encrypted .dat files (BOSS), add boot9.bin (3DS Key guide); aes_keys.txt does not decrypt these SpotPass files. No key is needed for already decrypted .sarc files.",
+  "steamu.guide.badges.10": "Choose the folder containing these files in Import files. SteamU also searches its subfolders, whatever their names.",
+  "steamu.import.sansbadges": "No badges added. The RomFS does not include badges: import the allbadge file (.dat with boot9.bin, or an already decrypted .sarc), and the weekly files (data) for the real machines. See the Badge Arcade guide.",
   "steamu.guide.sons3ds.prudence": "Only the sounds SteamU recognizes are kept.",
   "steamu.import.themes": "3DS themes added: {n}",
   "steamu.guide.moteur.prudence": "Nothing is downloaded without your OK.",
@@ -2851,5 +2856,7 @@
   "uf.dlc_err_rien": "No DLC waiting.",
   "uf.ea_indispo": "EA is unavailable: sign in from Unifideck.",
   "uf.ea_absent": "This game is not in the account's EA library.",
-  "credits.lieserl.cheznous": "Unifideck support, EA, Xbox PC DLC and Unifideck settings."
+  "credits.lieserl.cheznous": "Unifideck support, EA, Xbox PC DLC and Unifideck settings.",
+  "steamu.import.aes": "The extra keys (aes_keys.txt) have been stored.",
+  "steamu.conseil.ba-bornes-data": "For the real machines, you also need Badge Arcade weekly files (data)."
 }

@@ -174,7 +174,7 @@
     if (appVue === a.appid) return;
     appVue = a.appid;
     $(".logo").textContent = "";
-    $("h1").textContent = (a.display_name || "").replace(/\s*:\s+/, " :\n");
+    $("h1").textContent = (a.display_name || "").replace(/(\s*:)\s+/, "$1\n");
     $(".fermer h2").textContent = T("home.fermer_titre", "Fermer {nom} ?", { nom: a.display_name || T("home.logiciel", "le logiciel") });
     poserImage("--pcv-home-logo", [...perso("GetCustomLogoImageURLs", a), IMG(a.appid, "logo.png"), CDN(a.appid, "logo.png")], LOGO_MAX);
   };
@@ -471,17 +471,15 @@
       }
     }, 400);
   };
-  const reprendreJeu = () => {
+  const reprendreJeu = async () => {
     const p = !jeu() && appli();
     if (p) {
       p.reprendre?.();
       return fermerMenu();
     }
-    return jeu() ? entree("resume").then((el) => {
-      if (el) return el.click();
-      O.__pcvAller?.("appli");
-      fermerMenu();
-    }) : fermerMenu();
+    const a = jeu();
+    if (a) await B.resumeApp(a.appid);
+    return fermerMenu();
   };
   const ZOOM_MS = 300, SURECHELLE_MAX = 1.02;
   const FONDU_FIN = 0.8;
@@ -542,7 +540,6 @@
     if (sortie) return;
     sortie = setTimeout(() => {
       sortie = 0;
-      O.__pcvJeuReprendre?.();
       reprendreJeu();
     }, ZOOM_MS);
     try {

@@ -2,13 +2,6 @@
   window.__pcvAlimFin?.();
   window.__pcvAlimObs?.disconnect();
   const O = window.opener;
-  const requis = (n) => {
-    try {
-      return window.__pcvBridge.webpack()(n);
-    } catch (e) {
-      return null;
-    }
-  };
   const loc = (t) => {
     try {
       return (O.LocalizationManager || window.LocalizationManager).LocalizeString(t);

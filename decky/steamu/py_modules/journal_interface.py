@@ -14,10 +14,11 @@ CHOIX = {
     "lancement": {"jeu": {"jeu Steam", "jeu non Steam", "jeu Unifideck", "appli"}, "raison": {"action", "route", "appli", "essai"}},
     "fermeture": {"jeu": {"jeu Steam", "jeu non Steam", "jeu Unifideck"}, "raison": {"demande", "fin-running", "route"}},
     "erreur": {"message": {"Error", "TypeError", "ReferenceError", "SyntaxError", "RangeError", "URIError", "EvalError", "erreur caviardée"}},
+    "recherche": {"cle": {"flou", "gamescope", "steamos", "audioDirection", "navigation", "notifications", "plateauNotifications", "fileToasts", "contenuToast", "souhaits", "preferencesMagasin", "menuCapture", "partageCapture", "invitations", "chatAmi", "sonsNavigation", "typesSons", "bt", "settingsWriter", "perf", "activer", "veille", "libraryContextMenu", "libraryContextOptions", "showContextMenu", "reactCreateElement", "etapeTelech", "cacheMagasin", "audio", "createRoot", "global:settingsStore", "global:SystemStoragStore", "global:SystemPowerStore", "global:SystemNetworkStore"}},
     "running": {}, "image-lente": {}, "rechargement": {}, "session": {},
 }
 def pour_greffon():
-    return {"lot": LOT, "pages": sorted(CHOIX["page"]["page"] - {"autre"}), "jeux": sorted(CHOIX["lancement"]["jeu"]),
+    return {"recherches": sorted(CHOIX["recherche"]["cle"]), "lot": LOT, "pages": sorted(CHOIX["page"]["page"] - {"autre"}), "jeux": sorted(CHOIX["lancement"]["jeu"]),
             "raisons": {k: sorted(CHOIX[k]["raison"]) for k in ("lancement", "fermeture")},
             "erreurs": sorted(CHOIX["erreur"]["message"] - {"erreur caviardée"})}
 
@@ -34,6 +35,9 @@ def filtrer(e, maintenant):
     for k in NOMBRES.get(genre, ()):
         v = e.get(k)
         if type(v) is int and 0 <= v <= 100000: r[k] = v
+    if genre == "recherche":
+        if not isinstance(e.get("cle"), str) or e["cle"] not in CHOIX["recherche"]["cle"] or type(e.get("trouve")) is not bool: return None
+        r["trouve"] = e["trouve"]
     if genre == "erreur":
         f = e.get("fichier")
         if isinstance(f, str) and f in FICHIERS: r["fichier"] = f

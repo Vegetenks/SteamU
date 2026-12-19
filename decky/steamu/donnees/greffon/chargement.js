@@ -3,7 +3,7 @@
   const web = ":is(.throbber, .LoadingThrobber)", barres = `${web} > div`;
   const plein = "{{SpinnerLoaderContainer@LoadingStatus}}:has(> img)", image = `${plein} > img`;
   const pre = "{{ThreeDots@PreloadThrobber}}", dot = `${pre} > {{Dot@PreloadThrobber}}`;
-  const svg = "svg{{Spinner@SpinnerSpokeFade}}", chemins = `${svg} > path:nth-child(-n+3)`;
+  const svg = "svg{{Spinner@LegacySizing}}", chemins = `${svg} > path:nth-child(-n+3)`;
   const css = `
     .pcv-points, ${steam}, ${pre}, ${web}, ${plein} { --pcv-point: 1.5vh; --pcv-points-couleur: var(--pcv-cyan-plein); }
     .pcv-points, ${pre} { position: relative; display: inline-block; width: calc(var(--pcv-point) * 5); height: calc(var(--pcv-point) * 2.6); vertical-align: middle; flex: none; }

@@ -20,15 +20,15 @@
       return "fr-FR";
     }
   };
-  const audio = () => module("audio", "m_mapAudioDevices", (v) => typeof v?.m_mapAudioDevices?.get === "function");
-  const steamos = () => module("steamos", "SwitchToDesktop", (v) => typeof v?.SwitchToDesktop === "function" && typeof v?.GetState === "function");
-  const gamescope = () => module("gamescope", "SetBlurParams", (v) => typeof v?.SetBlurParams === "function" && typeof v?.GetState === "function");
-  const perf = () => module("perf", "SetGameSpecificProfileEnabled", (v) => typeof v?.Get === "function" && typeof v.Get()?.SetFPSLimit === "function")?.Get();
-  const reglage = (k, v) => module("reglage", "BinaryWriter", (f) => typeof f === "function" && /BinaryWriter[\s\S]*SetSetting\(/.test(String(f)))?.(k, v);
+  const audio = () => module("audio");
+  const steamos = () => module("steamos");
+  const gamescope = () => module("gamescope");
+  const perf = () => module("perf")?.Get();
+  const reglage = (k, v) => module("settingsWriter")?.(k, v);
   const client = () => magasin("settingsStore").m_ClientSettings, systeme = () => magasin("SystemStoragStore"), reseau = () => magasin("SystemNetworkStore");
   const val = (s) => s?.Value ?? s?.m_currentValue;
   const SORTIE = 1, ENTREE = 0;
-  const directionAudio = (sens) => module("audioDirection", "AllOutput", (v) => typeof v?.Input === "number" && typeof v?.Output === "number")?.[sens === ENTREE ? "Input" : "Output"];
+  const directionAudio = (sens) => module("audioDirection")?.[sens === ENTREE ? "Input" : "Output"];
   const appareil = (sens) => {
     const a = audio();
     return a?.m_mapAudioDevices.get(sens === ENTREE ? a.m_activeInputDeviceId : a.m_activeOutputDeviceId);
@@ -539,6 +539,7 @@
   const ouvrirDecky = () => {
     peindreListe();
     ouvrirSous("decky");
+    e.$('[data-sous="decky"] .defile').scrollTop = 0;
   };
   const rangerGreffon = (el) => el.matches(".liste-greffons .tuile-g") && { verbe: T("touche.deplacer", "D\xE9placer"), poser: (ordre) => {
     try {
