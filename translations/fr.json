@@ -289,6 +289,8 @@
   "steamu.reg.musique_casino": "Musique du casino",
   "steamu.reg.film": "Vidéo de démarrage SteamU",
   "steamu.reg.film.aide": "Choisie dans Steam à ta place. Coupée, Steam reprend la vidéo d'avant.",
+  "steamu.reg.journal": "Afficher l'état du lancement",
+  "steamu.reg.journal.aide": "Montre ce que fait Steam pendant le démarrage d'un jeu et permet de passer le traitement des shaders Vulkan.",
   "steamu.credits.decky": "Plugins Decky",
   "steamu.credits.bibliotheques": "Bibliothèques",
   "steamu.credits.mii": "Mii",
