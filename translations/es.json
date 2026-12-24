@@ -289,6 +289,8 @@
   "steamu.reg.musique_casino": "Música del casino",
   "steamu.reg.film": "Vídeo de inicio de SteamU",
   "steamu.reg.film.aide": "Se elige en Steam por ti. Desactivado, Steam vuelve al vídeo anterior.",
+  "steamu.reg.journal": "Mostrar el estado de inicio",
+  "steamu.reg.journal.aide": "Muestra lo que hace Steam mientras se inicia un juego y permite omitir el procesamiento de sombreadores de Vulkan.",
   "steamu.credits.decky": "Plugins de Decky",
   "steamu.credits.bibliotheques": "Bibliotecas",
   "steamu.credits.mii": "Mii",

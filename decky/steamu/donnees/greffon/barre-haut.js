@@ -1608,6 +1608,7 @@
         e.stopPropagation();
         e.preventDefault();
       }
+      if (b === 1) window.__pcvLancement.passer?.();
       return;
     }
     if (b === 14 && document.body.dataset.pcvPage === "fiche" && !window.__pcvEcran?.ouvert?.() && !window.__pcvSteamDessus()) {

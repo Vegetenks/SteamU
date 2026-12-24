@@ -209,6 +209,7 @@
     "steamu.guides": ["garder"],
     "steamu.importer": ["garder"],
     "steamu.interface": ["deplacer", "steamu.debug"],
+    "steamu.journal-lancement": ["garder"],
     "steamu.led-jeu": ["garder"],
     "steamu.led": ["garder"],
     "steamu.maj": ["garder"],

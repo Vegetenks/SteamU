@@ -4148,7 +4148,7 @@
       animation: pcvLancSouffle 1s ease-in-out infinite; will-change: opacity, transform; }
     #pcv-lancement .decor-jeu, #pcv-lancement .plateforme { display: none; }
     #pcv-lancement.jeu { background: var(--pcv-fond-page); }
-    #pcv-lancement.jeu > :not(style):not(.decor-jeu):not(.plateforme) { display: none; }
+    #pcv-lancement.jeu > :not(style):not(.decor-jeu):not(.plateforme):not(.journal) { display: none; }
     #pcv-lancement.jeu .decor-jeu { display: block; position: absolute; inset: 0; background-size: cover; background-position: center; }
     #pcv-lancement.jeu .plateforme:not(:empty) { --h: calc(var(--u) * 132); --lt: 2.2s cubic-bezier(.25,.8,.3,1) both; display: block; position: absolute;
       left: calc(var(--u) * 32); top: calc(var(--u) * 28); color: var(--pcv-texte); animation: pcvLancTuile var(--lt); }
@@ -4188,6 +4188,13 @@
     @keyframes pcvLancNom { from { opacity: 0; } to { opacity: 1; } }
     @media (prefers-reduced-motion: reduce) { #pcv-lancement.jeu .plateforme, #pcv-lancement .plateforme :is(.f, .verre, .texte), #pcv-lancement .plateforme .verre::after { animation: none; } }
     
+    #pcv-lancement .journal { position: absolute; left: calc(var(--u) * 32); bottom: calc(var(--u) * 28); display: flex; align-items: center; gap: calc(var(--u) * 18); max-width: calc(100% - var(--u) * 64);
+      box-sizing: border-box; padding: calc(var(--u) * 12) calc(var(--u) * 24); border-radius: calc(var(--u) * 26); background: var(--pcv-carte); color: var(--pcv-texte); font-size: calc(var(--u) * 21); font-weight: 800; }
+    #pcv-lancement .journal[hidden], #pcv-lancement .journal button[hidden] { display: none; }
+    #pcv-lancement .journal span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    #pcv-lancement .journal button { flex: none; display: flex; align-items: center; gap: calc(var(--u) * 10); margin: 0; padding: calc(var(--u) * 8) calc(var(--u) * 20); border: 0; border-radius: calc(var(--u) * 22);
+      background: var(--pcv-creux); color: inherit; font: inherit; cursor: pointer; }
+    #pcv-lancement .journal u { display: grid; place-items: center; min-width: 1.5em; height: 1.5em; border-radius: 1em; color: #fff; font-size: .85em; text-decoration: none; }
     #pcv-lancement .nom { margin-top: calc(var(--u) * 78); max-width: 70%; text-align: center; color: color-mix(in srgb, var(--lanc-a) 55%, var(--pcv-texte)); font-size: calc(var(--u) * 24); font-weight: 800;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: pcvLancFond .2s .12s ease-out backwards; }
     #pcv-lancement .etat { margin-top: calc(var(--u) * 12); color: var(--pcv-texte2); font-size: calc(var(--u) * 18); }
@@ -4216,7 +4223,7 @@
     @keyframes pcvLancFond { from { opacity: 0 } }
     @keyframes pcvLancVol { from { transform: translate(var(--dx, 0), var(--dy, 0)) scale(var(--s, .6)); } }
     @keyframes pcvLancSouffle { 0%, 100% { opacity: .35; transform: scale(.985); } 50% { opacity: 1; transform: scale(1.025); } }
-  </style><div class="decor-jeu" aria-hidden="true"></div><div class="plateforme" aria-hidden="true"></div><div class="eshop" aria-hidden="true"></div><div class="ic"><div class="halo"></div><div class="fond"></div></div><div class="nom"></div><div class="etat" role="status"></div>`;
+  </style><div class="decor-jeu" aria-hidden="true"></div><div class="plateforme" aria-hidden="true"></div><div class="eshop" aria-hidden="true"></div><div class="ic"><div class="halo"></div><div class="fond"></div></div><div class="nom"></div><div class="etat" role="status"></div><div class="journal" hidden><span role="status"></span><button type="button" tabindex="-1" hidden><u></u><b></b></button></div>`;
   document.body.appendChild(lanc);
   window.__pcvFond?.(lanc, { theme: () => lanc.dataset.appli === "eshop" ? window.__pcvThemes?.boutique?.() : null });
   const ESHOP_DECO = [
@@ -4309,6 +4316,70 @@
     if (s) s.textContent = lancEtape;
     return true;
   };
+  const lancJournal = lanc.querySelector(".journal"), lancJournalTexte = lancJournal.querySelector("span"), lancPasser = lancJournal.querySelector("button");
+  const JOURNAL_PAS = 250, OMBRES = "ProcessingShaderCache";
+  const ETAPES_SIMPLES = /* @__PURE__ */ new Set(["UpdatingAppInfo", "ShowEula", "UpdatingDRM", "GettingLegacyKey", "SynchronizingCloud", "VerifyingFiles", "CreatingProcess", "WaitingGameWindow", "ConnectingToSteam"]);
+  const ETAPES_POURCENT = /* @__PURE__ */ new Set(["DownloadingDepots", "DownloadingWorkshop", "DelayLaunch", OMBRES]);
+  const locLancement = (cle, v = "") => {
+    let t = "";
+    try {
+      t = O.LocalizationManager.LocalizeString("#LaunchApp_Action_" + cle) || "";
+    } catch (e) {
+    }
+    return t.split("%1$s").join(v);
+  };
+  const texteEtape = (d) => {
+    const n = d.strTaskName, fait = parseInt(d.strNumDone) || 0, total = parseInt(d.strNumTotal) || 0;
+    if (ETAPES_SIMPLES.has(n)) return locLancement(n);
+    if (ETAPES_POURCENT.has(n)) return locLancement(n, total > 0 && fait <= total ? Math.floor(fait * 100 / total) : 0);
+    if (n === "RunningInstallScript") return d.strTaskDetails ? locLancement(n, d.strTaskDetails) : locLancement(n + "_NoParens");
+    return locLancement("Starting");
+  };
+  const journalVider = () => {
+    lancJournal.hidden = lancPasser.hidden = true;
+    lancJournalTexte.textContent = "";
+  };
+  const journalRecu = (e, d) => {
+    if (lancEtat !== e || d?.strActionName !== "LaunchApp" || !d.strTaskName || d.strTaskName === "Completed") return;
+    const avance = `${d.strTaskName} ${d.strNumDone}/${d.strNumTotal}`;
+    if (avance !== e.avance || d.strTaskName === OMBRES) e.depuis = Date.now();
+    e.avance = avance;
+    e.tache = d.strTaskName;
+    const t = texteEtape(d);
+    if (t !== lancJournalTexte.textContent) lancJournalTexte.textContent = t;
+    lancJournal.hidden = !t;
+    const passer = e.tache === OMBRES && !e.passe;
+    if (passer && lancPasser.hidden) {
+      const [, c, s] = window.__pcvTouche?.(1) || ["", "#2fbf71", "A"], u = lancPasser.querySelector("u");
+      u.style.background = c;
+      u.innerHTML = s;
+      lancPasser.querySelector("b").textContent = locLancement("SkipProcessingShaderCache");
+    }
+    lancPasser.hidden = !passer;
+  };
+  const journalSuivre = (e) => {
+    if (e.action == null || Date.now() - (e.journalVu || 0) < JOURNAL_PAS) return;
+    e.journalVu = Date.now();
+    if (!lire("pcv-journal-lancement", false)) return;
+    try {
+      SC.Apps.GetGameActionDetails(e.action, (d) => journalRecu(e, d));
+    } catch (x) {
+    }
+  };
+  const journalPasser = () => {
+    const e = lancEtat;
+    if (!e?.jeu || e.action == null || e.tache !== OMBRES || e.passe || lancPasser.hidden) return false;
+    try {
+      SC.Apps.ContinueGameAction(e.action, "SkipShaders");
+    } catch (x) {
+      return false;
+    }
+    e.passe = true;
+    lancPasser.hidden = true;
+    noter({ passe: "shaders" });
+    return true;
+  };
+  lancPasser.addEventListener("click", journalPasser);
   const lancRetirer = (vite, pourquoi) => {
     if (!lancEtat) return;
     if (lancEtat.jeu) noter({ retire: pourquoi || "?" });
@@ -4356,6 +4427,7 @@
     lancDecor = decorNeuf;
     lancMarque.innerHTML = "";
     lancEtape = "";
+    journalVider();
     if (jeu) lancIllustrer(jeu, decorNeuf).catch(() => {
     });
     const r = depuis?.getBoundingClientRect?.(), u = innerHeight / 800, L = 168 * u;
@@ -4410,6 +4482,7 @@
       if (e.jeu) {
         if (pageAct() !== e.page && !pageSteam(e.appid) && !EN_COURS.test(pageAct())) return lancRetirer(false, "page " + pageAct());
         versJeu(e);
+        journalSuivre(e);
         if (age > (e.etape ? LANCEMENT.etapeMax : tourne(e.appid) || e.action != null ? LANCEMENT.jeuLong : LANCEMENT.jeuMax)) echecLancement(e.appid, "d\xE9lai");
         return;
       }
@@ -4978,6 +5051,7 @@
     bloque: () => !!lancEtat?.jeu,
     // (27/11) un jeu se lance : aucune touche pour l'accueil ni pour Steam (barre-haut.js)
     etape: lancEtapeMontrer,
+    passer: journalPasser,
     etat: () => lancEtat && { ...lancEtat, pret: void 0 },
     journal
   };

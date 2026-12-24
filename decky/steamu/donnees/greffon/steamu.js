@@ -1026,7 +1026,8 @@
         ecrireBool(CLE_FILM, !filmActif());
         appel("film_demarrage", [filmActif()], 2e4);
       }
-    }
+    },
+    { cle: "pcv-journal-lancement", def: false, ic: "info", nom: "steamu.reg.journal", aide: "steamu.reg.journal.aide" }
   ];
   const valeur = (r) => lireBool(r.cle, r.def);
   const ligneReglage = (r, a) => r.choix ? `<button class="bouton ligne-reg" data-a="${a}"><i class="pastille" style="--c:var(--c-autres)">${ico(ICO[r.ic])}</i><span>${T(r.nom)}</span><em>${T(r.nom + "." + valeur(r))}</em></button>` : `<button class="bouton confid-ligne${(r.oui ? r.oui() : valeur(r)) ? " oui" : ""}${r.eteint ? " eteint" : ""}" data-a="${a}"><i class="pastille" style="--c:${r.c || "var(--c-autres)"}">${ico(ICO[r.ic])}</i>

@@ -289,6 +289,8 @@
   "steamu.reg.musique_casino": "Casino Music",
   "steamu.reg.film": "SteamU startup video",
   "steamu.reg.film.aide": "Selected in Steam for you. When off, Steam goes back to your previous video.",
+  "steamu.reg.journal": "Show Launch Status",
+  "steamu.reg.journal.aide": "Shows what Steam is doing while a game starts, and lets you skip Vulkan shader processing.",
   "steamu.credits.decky": "Decky plugins",
   "steamu.credits.bibliotheques": "Libraries",
   "steamu.credits.mii": "Mii",
